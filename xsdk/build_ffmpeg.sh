@@ -6,7 +6,8 @@
 #   XSDK=<xsdk checkout, built> xsdk/build_ffmpeg.sh [out, default ~/build/ffmpeg-xsdk]
 #
 # The out folder gets lib/*.a, include/ (FFmpeg's public headers), config.h and ffbuild/config.log from configure,
-# and ffmpeg-xenon.commit: the commit the libraries were built from.
+# ffmpeg-xenon.commit: the commit the libraries were built from, and COPYING.LGPLv2.1: their licence, which a title
+# that links them ships (README.md, "Licence").
 #
 # LGPL only: no --enable-gpl, no --enable-nonfree and no external libraries (autodetection is off, so not even zlib).
 # A title links these statically; xsdk/README.md has what that asks of it.
@@ -71,4 +72,5 @@ if [ -n "$dropped" ]; then
 fi
 # The commit the libraries were built from. A tree with changes not committed says so.
 { git -C "$src" rev-parse HEAD; git -C "$src" diff --quiet HEAD -- . || echo changed; } > "$out/ffmpeg-xenon.commit"
+cp "$src/COPYING.LGPLv2.1" "$out/"
 echo "ffmpeg (xsdk): $(ls "$out"/lib/*.a | tr '\n' ' ')"
