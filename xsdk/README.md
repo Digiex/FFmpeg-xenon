@@ -1,0 +1,238 @@
+# FFmpeg for the Xbox 360 (xsdk)
+
+This branch, `xenon`, is FFmpeg's 9.1 release (tag `n9.1`, `74e4393595`) with what the Xbox 360 needs as commits on
+it. It builds FFmpeg's libraries with [xsdk](https://github.com/xenosworks/xsdk)'s toolchain, for media playback in
+Xbox 360 titles: the Xbox 360 ADK's apps, Silverdash among them. This folder holds the console's build of it, its
+checks and their results.
+
+The commits on `n9.1`:
+
+| Commit | What |
+|---|---|
+| `avformat/network: build where getaddrinfo has no getnameinfo or TCP_MAXSEG` | xsdk's sockets have neither |
+| `ppc: a xenon CPU, without the AltiVec code VMX128 can't run` | `--cpu=xenon` and `HAVE_VMX128` (below) |
+| `avutil/random_seed, avformat/network: getentropy, and no clock() or pipe()` | xsdk's C library |
+| `avutil/thread: place FFmpeg's threads on the hardware threads under xsdk` | see "Threads" below |
+| `xsdk: ...` | this folder: the build script, the checks and their results |
+
+## Building
+
+In WSL (or Linux), with xsdk checked out and built at `~/xsdk` and its GCC at `~/xsdk-gcc`. Use the `adk` branch of
+[jessenic/xsdk](https://github.com/jessenic/xsdk/tree/adk), as the ADK does:
+
+```sh
+git clone -b xenon <this repository> ~/build/ffmpeg-xenon
+XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh    # ~/build/ffmpeg-xsdk
+```
+
+The out folder gets `lib/` (`libavformat.a`, `libavcodec.a`, `libswscale.a`, `libswresample.a`, `libavutil.a`),
+`include/`, and `ffmpeg-xenon.commit`: the commit the libraries were built from (with `changed` on a second line if the
+tree had changes not committed). A clean build takes about a minute on 16 cores.
+
+What `build_ffmpeg.sh` sets:
+- **The CPU:** `--arch=ppc --cpu=xenon`, which this branch adds to `configure`: `-mcpu=cell`, without `ldbrx` and VSX,
+  which Xenon lacks (`configure`'s own `cell` turns `ldbrx` on, though the Cell's PPE lacks it too), and with
+  `HAVE_VMX128` (below). Pointers are 32-bit (`ARCH_PPC64` is 0), the CPU big-endian (`HAVE_BIGENDIAN`).
+- **Flags:** `-fno-pic -mstrict-align -fno-tree-vectorize -fno-tree-slp-vectorize`, as Skia's xsdk build has them:
+  GCC's vectoriser reaches for the integer vector multiplies VMX128 lacks.
+- **What's in it:** the playback set in `components.sh`, and nothing else (`--disable-everything`):
+  - decoders: H.264, HEVC, MPEG-4 Part 2 (and H.263), MPEG-1/2, VP8, VP9; AAC, MP3, MP2, AC-3, E-AC-3, Vorbis, Opus,
+    FLAC, PCM (s16/s24/s32/u8/f32, A-law, µ-law). AAC, MP3, MP2 and AC-3 come as both FFmpeg's float decoders and its
+    fixed-point ones (`aac_fixed`, `mp3`, `mp2`, `ac3_fixed`);
+  - demuxers: MP4/MOV, Matroska/WebM, AVI, MPEG-TS, MPEG-PS, MPEG video, MP3, Ogg, WAV, and raw AAC, AC-3, E-AC-3,
+    FLAC, H.264, HEVC and MPEG-4;
+  - parsers for each codec; the `file`, `http` and `tcp` protocols (below); libswscale and libswresample.
+- **Tables:** `--enable-hardcoded-tables`. Without it, the decoders fill their tables at run time with newlib's libm,
+  whose results differ from glibc's in the last bit here and there, and AAC came out 1 sample in 94 frames off the PC.
+  With it, the tables are computed on the PC at build time, and also cost no time or memory when a decoder opens.
+- **The gate:** after building, the script checks every library for instructions VMX128 lacks (`vmule*`, `vmulo*`,
+  `vmladduhm`, `vmsum*`, `vmhadd*`, `vmhraddshs`, `vsum*`) and fails if it finds one, as Skia's does.
+
+`FFMPEG_ALTIVEC=0` builds without FFmpeg's AltiVec code (`--disable-altivec`). The checks don't need that build: the
+default one turns AltiVec off at run time too (`av_force_cpu_flags(0)` while a decoder opens).
+
+### Licence
+
+LGPL 2.1 or later only. `build_ffmpeg.sh` passes no `--enable-gpl`, `--enable-nonfree` or `--enable-version3`, and
+links no external library (`--disable-autodetect`; not even zlib, so MOV's compressed headers and Matroska's
+zlib-compressed tracks aren't read). Configure's summary says `License: LGPL version 2.1 or later`.
+
+A title links these libraries statically, so it carries the LGPL's obligations for a "work that uses the Library"
+combined with it (LGPL 2.1, section 6). Whoever distributes a title built with them must:
+- say that the title uses FFmpeg under the LGPL 2.1 or later, and ship the licence's text (`COPYING.LGPLv2.1`) with the
+  title, for example in its folder and its about page;
+- give FFmpeg's source as built: this branch at the commit in `ffmpeg-xenon.commit`, with these scripts, or a written
+  offer of it valid three years (a link to this repository at that commit is the usual way);
+- let users relink the title with a changed FFmpeg: ship the title's own object files (or its source) and how to link
+  them, so that a rebuilt `lib*.a` can go into a new XEX. For an ADK app this is the app's assemblies plus the host's
+  objects and its link command (see "Using it from the ADK");
+- not forbid, in the title's own terms, changing it for one's own use or reverse engineering it to debug such changes.
+
+None of this asks for the title's own source. The ADK should produce the relinking kit and the notices with each build.
+
+## AltiVec on Xenon: what runs
+
+Xenon's VMX128 runs AltiVec, but lacks its integer vector multiplies and sums. FFmpeg's PowerPC code uses them a
+lot: `vec_mladd` (`vmladduhm`), `vec_msum`, `vec_mule`/`vec_mulo` and `vec_mradds` (`vmhraddshs`). On the console they
+are illegal instructions; Xenia may well run them, so only the gate catches them. `HAVE_VMX128` keeps every function
+that uses them out of the build, so FFmpeg's C code runs there instead:
+
+| Library | AltiVec that stays | AltiVec kept out (C instead) |
+|---|---|---|
+| libavcodec | H.264 IDCTs (4x4, 8x8, DC) and luma loop filter; hpeldsp (MPEG-1/2/4 half-pel MC); blockdsp; videodsp; VP8 full-pel copy; MPEG audio (MP2/MP3) and Vorbis DSP | H.264 chroma MC, qpel (luma MC) and weighted prediction; the HEVC 4x4 IDCT; the MPEG IDCT; MPEG-4 GMC; H.263 dequantisation; VP8 subpel MC; me_cmp (an encoder's) |
+| libavutil | float_dsp (AAC, AC-3, Opus, Vorbis) | |
+| libswscale | float writers, yuv2yuv | the horizontal scaler, `yuv2planeX`, the packed RGB writers, UYVY to RGB32 |
+
+HEVC, VP9 and libswresample have no AltiVec code in FFmpeg at all.
+
+## The checks
+
+`tests/` holds a test title and what it needs:
+
+1. `make_samples.sh` encodes the clips with the PC's ffmpeg (a full build: libx264, libx265, libvpx, libmp3lame,
+   libvorbis, libopus): a 2-second Mandelbrot zoom (detail and motion everywhere) at 30 fps in each video codec at 480p
+   (854x480, 1.5 Mb/s), 720p (3 Mb/s) and 1080p (6 Mb/s), the 480p ones with audio, and 10 seconds of tones and noise in
+   each audio codec. H.264 is High profile with CABAC and B-frames in MP4, HEVC Main in Matroska, MPEG-4 ASP with
+   B-frames in AVI, MPEG-2 in MPEG-PS (480p) and MPEG-TS, VP8 and VP9 in WebM; AAC in MP4, MP3, AC-3 in MPEG-PS, E-AC-3
+   in Matroska, Vorbis in Ogg, Opus, FLAC and WAV.
+2. `build_host.sh` builds this tree for the PC, C code only (no x86 assembly), as the reference.
+3. `build_check.sh` decodes every clip on the PC with `ffcheck_host` (`ffcheck/host.c`), which writes each clip's
+   `.ref` (frame count and MD5s, frame by frame for video) and, for audio, its samples (`.pcm`); checks the `.ref`'s
+   video frames against the PC's `ffmpeg -f framemd5` of the same clip (`framemd5_check.sh`: all 18 match); and builds
+   the title, `ffcheck.xex` (`ffcheck/title.c`). Both halves decode with the same code, `ffcheck/check.c`.
+4. `run_xenia.ps1` runs the stage folder in xenia-edge (`--writable_code_segments`, `--unattended`, a storage root of
+   its own). On a devkit (XBDM), rename `ffcheck.xex` to `default.xex`, convert it with `xextool -r a -m d`, send the
+   folder to `HDD:\XSDK\ffcheck\` and start it with `magicboot`; the log is `default.log` beside it.
+
+```sh
+PC_FFMPEG=/mnt/c/.../ffmpeg.exe xsdk/tests/make_samples.sh     # ~/build/ffcheck/samples
+xsdk/tests/build_host.sh                                       # ~/build/ffmpeg-host
+XSDK=~/xsdk xsdk/tests/build_check.sh                          # ~/build/ffcheck/stage
+```
+
+The title demuxes each clip into memory first, so only decoding is timed (`avcodec_send_packet` and
+`avcodec_receive_frame`). For each video clip it decodes four times with frame MD5s, as C or AltiVec and with 1 or 6
+threads (frame and slice threading, `thread_count` set, not guessed), and compares each with the PC's; it converts the
+first frame to BGRA with libswscale and compares that too. Then it decodes four times more without the MD5s, timed.
+Audio is decoded with the fixed-point decoders where FFmpeg has them, and converted to interleaved s16 with
+libswresample; the samples are compared one by one with the PC's. The float decoders (Vorbis, Opus, E-AC-3) may round
+differently on PowerPC (fused multiply-adds, another libm), so they pass within 2 (of 32768) of the PC's samples; the
+rest must match exactly. `ffcheck.txt` beside the XEX picks clips and passes (its header says how). The log is
+`ffcheck.log` beside the XEX.
+
+### Results
+
+**Xenia (xenia-edge `c48460b4b`), 2026-12-08:** 225 checks passed, none failed (`results/2026-12-08-xenia/ffcheck.log`).
+- Every video clip, all 18, decodes bit-exactly as on the PC, frame by frame, in all four ways (C or AltiVec, 1 or 6
+  threads), and libswscale's BGRA conversion of its first frame matches the PC's with and without AltiVec.
+- Audio: AAC, MP3, MP2 and AC-3 (fixed-point decoders), E-AC-3, Vorbis, FLAC and PCM are bit-exact. Opus is within
+  1 of the PC's samples: 323 of 960,000 samples differ by 1 (63 of 192,000 in the 480p VP9 clip's track).
+- A clip demuxed over HTTP (`http://127.0.0.1:8000/vp9_480.webm`, the PC's `python -m http.server`) gives the same
+  161 packets, byte for byte, as the file.
+
+Xenia's results are not evidence of the console's speed, or of its correctness either: Xenia runs AltiVec on the PC's
+SSE, may run instructions the console lacks, and runs each thread on a PC core of its own. They show that the code
+decodes correctly through the console's compiler, endianness and threads, and they rank the decoders against each
+other. The table is Xenia's, for that:
+
+| clip | decoder | size | frames | C, 1 thread | AltiVec, 1 thread | C, 6 threads | AltiVec, 6 threads | MB, 1 thread | MB, 6 threads |
+|---|---|---|---|---|---|---|---|---|---|
+| h264_480.mp4 | h264 | 854x480 | 60 | 121.2 | 116.5 | 449.1 | 469.3 | 5 | 13 |
+| hevc_480.mkv | hevc | 854x480 | 60 | 67.0 | 65.8 | 203.8 | 205.5 | 6 | 15 |
+| mpeg4_480.avi | mpeg4 | 854x480 | 60 | 590.4 | 539.4 | 1478.1 | 1526.0 | 3 | 10 |
+| mpeg2_480.mpg | mpeg2video | 854x480 | 60 | 732.4 | 721.1 | 1878.7 | 1863.4 | 2 | 2 |
+| vp8_480.webm | vp8 | 854x480 | 60 | 94.4 | 99.7 | 395.8 | 394.8 | 2 | 6 |
+| vp9_480.webm | vp9 | 854x480 | 60 | 71.7 | 72.1 | 185.0 | 187.2 | 3 | 7 |
+| h264_720.mp4 | h264 | 1280x720 | 60 | 55.5 | 55.0 | 218.5 | 226.2 | 10 | 26 |
+| hevc_720.mkv | hevc | 1280x720 | 60 | 32.2 | 31.9 | 120.3 | 119.5 | 13 | 32 |
+| mpeg4_720.avi | mpeg4 | 1280x720 | 60 | 249.6 | 265.5 | 759.4 | 752.1 | 6 | 21 |
+| mpeg2_720.ts | mpeg2video | 1280x720 | 60 | 325.1 | 326.4 | 1181.9 | 956.8 | 4 | 4 |
+| vp8_720.webm | vp8 | 1280x720 | 60 | 48.9 | 48.6 | 202.3 | 206.7 | 5 | 12 |
+| vp9_720.webm | vp9 | 1280x720 | 60 | 35.9 | 36.6 | 128.8 | 128.2 | 6 | 14 |
+| h264_1080.mp4 | h264 | 1920x1080 | 60 | 25.5 | 25.3 | 104.9 | 106.1 | 22 | 54 |
+| hevc_1080.mkv | hevc | 1920x1080 | 60 | 15.2 | 15.2 | 62.6 | 60.9 | 29 | 71 |
+| mpeg4_1080.avi | mpeg4 | 1920x1080 | 60 | 115.9 | 118.6 | 346.7 | 353.3 | 13 | 44 |
+| mpeg2_1080.ts | mpeg2video | 1920x1080 | 60 | 154.1 | 145.8 | 436.6 | 440.9 | 9 | 9 |
+| vp8_1080.webm | vp8 | 1920x1080 | 60 | 29.4 | 29.6 | 118.2 | 121.0 | 12 | 27 |
+| vp9_1080.webm | vp9 | 1920x1080 | 60 | 20.8 | 20.4 | 81.9 | 80.3 | 13 | 31 |
+
+Video in frames a second; MB is malloc's peak while decoding, in use in its heap plus the blocks it mapped (Xenia's
+kernel page counts don't move, so the title's kernel figure only means something on the console). Audio, decoded by
+FFmpeg's default (float) decoders in the timed runs, ran 110 to 570 times real time with 1 thread (FLAC fastest, Opus
+slowest) and under 1 MB. libswscale's YUV to BGRA took 5-6 ms a 480p frame, 11-12 ms at 720p and 21-28 ms at 1080p,
+AltiVec or not, in Xenia.
+
+What the table says, Xenia's numbers being what they are:
+- **Threads:** 6 threads decode 2.5 to 4.1 times faster than 1: H.264 and VP8 about 4 times at every size, HEVC and VP9
+  from 3 times at 480p to 4 at 1080p, MPEG-4 2.5 to 3 times, MPEG-2 (slice threading) 2.6 to 3.6 times. Before this branch placed FFmpeg's threads (`libavutil/thread.h`), they all ran on the creator's
+  hardware thread, and 6 threads were no faster than 1 (`results/2026-12-08-xenia/ffcheck-unplaced.log`).
+- **AltiVec:** no difference in Xenia, which translates it to SSE as it translates scalar code. What's left of FFmpeg's
+  AltiVec on VMX128 (above) is the H.264 IDCT and loop filter, MPEG half-pel MC and the audio DSP; the console has to
+  say what it's worth.
+- **Memory:** at 1080p with 6 threads HEVC takes 71 MB and H.264 54 MB (frame threading keeps reference frames for each
+  thread); with 1 thread, about 40% of that.
+
+**The devkit:** not run. The devkit (192.168.11.237) was hung throughout: XBDM's port accepted connections but never
+answered. The console's speed, its correctness, the AltiVec and threads comparison and its memory figures are still to
+be measured there; until then, nothing above is a console result. To do on it: the full run (`verify 4`, `bench 1`,
+`repeat 3`), whether `blockdsp`'s `dcbzl` probe picks the 128-byte clear (Xenia may not model Xenon's cache lines), and
+the HTTP check against the PC's address.
+
+## Using it from the ADK
+
+Nothing here plays media yet: these are the decoding libraries, checked. For an ADK app such as Silverdash to play a
+file, the ADK needs the pieces below. They are the next work, in the ADK and dotnet-runtime-xenon, not here.
+
+- **A native playback shim.** FFmpeg's API is too wide and too pointer-heavy to P/Invoke piece by piece from .NET. A
+  small C library (in the ADK's `native/`, beside its display code) should own the whole pipeline and give managed
+  code a handful of calls: open a file or URL, its duration and streams, play, pause, seek, the current position, close,
+  and events (ended, error). Inside: a demux thread (`av_read_frame`) feeding packet queues, a video decode thread and
+  an audio one, and the clock: audio is the master, and video frames are shown when the audio clock reaches them,
+  dropped when late. It registers its functions as `__Internal` P/Invokes the way the ADK's display code does
+  (dotnet-runtime-xenon's `NATIVE=... NATIVE_REGISTER=...`, `src/mono/xsdk/BUILDING.md`), and the ADK wraps it in a
+  managed `MediaElement`-like control.
+- **Linking into the host XEX.** The console loads no shared libraries, so the five `lib*.a` go into the app's host
+  XEX, as Skia's do: dotnet-runtime-xenon's `link_check.sh` needs an `FFMPEG=1` (with `FFMPEG_OUT`, default
+  `~/build/ffmpeg-xsdk`) that adds `-I$FFMPEG_OUT/include` for the shim and
+  `libavformat.a libavcodec.a libswscale.a libswresample.a libavutil.a` to the link, and an `ffmpeg-xenon.commit` there
+  that `link_check.sh` compares with the out folder's, as it does `skia-xenon.commit`. The libraries are most of `ffcheck.xex`'s
+  9 MB; a title that wants less can drop decoders from `components.sh`. The ADK's build should also write the LGPL notices and the relinking kit (above) beside the app.
+- **Threads.** FFmpeg's own threads go round-robin over the hardware threads from their creator's (this branch's
+  `libavutil/thread.h`). With the UI on hardware thread 0, start the decoders from a thread on another core and give
+  them `thread_count` 4 or 5, so the UI's core isn't shared with all of them; set `thread_type` to frame and slice
+  threading. The decode threads should run below the UI's and the audio feeder's priority (`xsdk_thread_set_priority`).
+- **Audio out through xsdk.** `xsdk/audio.h` takes 256-sample frames of 6 channels at 48 kHz, as big-endian floats a
+  channel after another (`xsdk_audio_open`, `xsdk_audio_next_frame`, `xsdk_audio_queue_frame`). libswresample does all
+  of the conversion in one `swr_convert`: to 48 kHz, `AV_SAMPLE_FMT_FLTP` (planar float, which is native big-endian on
+  the console), and the 5.1 layout in xsdk's channel order (FL, FR, FC, LFE, BL, BR: FFmpeg's `AV_CH_LAYOUT_5POINT1_BACK`
+  order), stereo upmixed or left in the front pair with the rest silent. The feeder thread fills a frame from a ring
+  of converted samples; `xsdk_audio_stats` tells whether it falls behind. Its played count is the audio clock.
+- **Video frames to the GPU.** Don't convert frames on the CPU: libswscale's YUV to BGRA took 11-12 ms a 720p frame and
+  21-28 ms a 1080p one in Xenia, a frame's whole time budget. Upload the three planes of each `yuv420p` frame as 8-bit textures (Y at full size, U
+  and V at half; `xsdk_texture_*`, or vulkan4xenon images for an Avalonia app drawing with Skia's Ganesh) and convert in
+  a pixel shader (BT.601 or BT.709 by the frame's `colorspace`, limited or full range by `color_range`), which also
+  scales to the screen. Decoders hand out frames whose rows are padded (`linesize`), so upload row by row or give the
+  decoder a `get_buffer2` that allocates rows at the texture's pitch. 10-bit formats (HEVC Main 10, VP9 profile 2)
+  decode to `yuv420p10` and need 16-bit textures; the checks cover 8-bit only.
+- **Memory within 512 MB.** The table above has the decoders' peak heap (Xenia's; the console's is still to measure).
+  The check title has 476 MB free at the start in Xenia, and in an app the .NET runtime, the app and its textures
+  need their share. Frame threading keeps a frame
+  context and its reference frames for each thread: at 1080p a frame is 3 MB, and H.264 or HEVC with 6 threads holds
+  tens of frames. Cap `thread_count` at 4 for 1080p, keep the packet queues to a few seconds (`AVFormatContext`'s
+  `max_analyze_duration` and the shim's own limit), and free the frame pool between files. Read files through FFmpeg's
+  `file` protocol (xsdk's `open`/`read`, any of `game:`, `hdd:`, `usb:`); the `http` protocol works over xsdk's sockets
+  (the HTTP check above), but there's no TLS (`https`), which would need OpenSSL or mbedTLS linked in.
+
+## xsdk gaps found
+
+What FFmpeg needed that xsdk's C library doesn't have. Each is handled in FFmpeg's `configure`, which finds them
+missing by linking, as it would on any C library without them; none is worked around in xsdk's name:
+
+- `getnameinfo` and `TCP_MAXSEG`: FFmpeg logs addresses with `inet_ntop` instead (IPv4 only) and ignores `tcp_mss`.
+- `clock()`: newlib's needs `times()`, which xsdk doesn't provide, so a call to `clock()` fails to link. FFmpeg's
+  random seed now takes `getentropy()` (which xsdk has) first, and times itself with `av_gettime_relative()` instead.
+  xsdk could implement `times()` for any other program that calls `clock()`.
+- `pipe()`: only the UDP protocol needs one (to wake a wait), and it isn't built.
+- `pthread_create` places a new thread on its creator's hardware thread (xsdk's `docs/GUIDE.md`, "Threads and where they
+  run"), as the console's kernel does. That's xsdk's design, not a bug, but a library with its own thread pool must
+  place its threads itself, as this branch now does.
