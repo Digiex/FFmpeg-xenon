@@ -210,6 +210,8 @@ int check_decode(const CheckClip *clip, int slot, const CheckOptions *options, C
 		avcodec_free_context(&context);
 		return status;
 	}
+	result->active_thread_type = context->active_thread_type;
+	result->thread_count = context->thread_count;
 	struct AVMD5 *total = av_md5_alloc();
 	av_md5_init(total);
 	AVFrame *frame = av_frame_alloc();

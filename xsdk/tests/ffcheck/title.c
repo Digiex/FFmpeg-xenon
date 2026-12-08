@@ -7,17 +7,19 @@
 //   bench 0|1      the timed decodes (default 1)
 //   repeat N       timed decodes of each clip and configuration; the fastest counts (default 1)
 //   only TEXT      only clips whose name holds TEXT (may repeat)
-#include <malloc.h>
+#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include <libavutil/avutil.h>
 #include <libavutil/cpu.h>
 #include <libavutil/pixfmt.h>
 
 #include "check.h"
+#include "xsdk/kernel.h"
 #include "xsdk/log.h"
 
 enum {
@@ -181,11 +183,45 @@ static bool float_decoder(const char *codec)
 
 static CheckResult result;
 
+// Memory: the title's free pages as the kernel counts them, every 5 ms on a thread of its own, so the peak counts the
+// blocks newlib's malloc maps outside its heap (those of 256 KB and more: frames) as well as the heap. The heap keeps
+// what it commits, so a clip's peak is above what the clips before it left committed, not above the start. Xenia's
+// count only guesses (xsdk's CLAUDE.md); the console's is the one to quote.
+static volatile uint32_t fewest_free_pages = UINT32_MAX;
+static volatile bool sampling = true;
+static uint32_t start_free_pages;
+
+static uint32_t free_pages(void)
+{
+	MM_QUERY_STATISTICS_RESULT statistics = { .size = sizeof(statistics) };
+	return NT_SUCCESS(MmQueryStatistics(&statistics)) ? statistics.title.available_pages : 0;
+}
+
+static void *sample_memory(void *unused)
+{
+	(void)unused;
+	while (sampling) {
+		const uint32_t pages = free_pages();
+		if (pages && pages < fewest_free_pages)
+			fewest_free_pages = pages;
+		const struct timespec wait = { .tv_nsec = 5000000 };
+		nanosleep(&wait, NULL);
+	}
+	return NULL;
+}
+
 static void log_memory(const char *when)
 {
-	const struct mallinfo info = mallinfo();
-	xsdk_log_write("memory %s: heap %u KB, in use %u KB", when, (unsigned)(info.arena / 1024),
-		(unsigned)(info.uordblks / 1024));
+	const uint32_t now = free_pages();
+	xsdk_log_write("memory %s: peak %u MB in use above the start, %u MB now, %u MB free", when,
+		(unsigned)((start_free_pages - fewest_free_pages) / 256), (unsigned)((start_free_pages - now) / 256),
+		(unsigned)(now / 256));
+	fewest_free_pages = now;
+}
+
+static const char *thread_type(int type)
+{
+	return type & FF_THREAD_FRAME ? "frame" : type & FF_THREAD_SLICE ? "slice" : "none";
 }
 
 // The bench lines, again at the end as one table.
@@ -218,8 +254,9 @@ static void verify_video(const CheckClip *clip, int slot, const RefStream *ref)
 			xsdk_log_write("  %s %s: %d frames (PC %d), md5 %s (PC %s), first frame that differs %d%s%s", clip->name,
 				configs[c].label, result.frames, ref->frames, md5, ref->md5, first_bad, result.error[0] ? ", " : "",
 				result.error);
-		check(same, "%s video %s %dx%d %s: %d frames as the PC decodes them", clip->name, result.codec, result.width,
-			result.height, configs[c].label, result.frames);
+		check(same, "%s video %s %dx%d %s: %d frames as the PC decodes them (threads: %d, %s)", clip->name,
+			result.codec, result.width, result.height, configs[c].label, result.frames, result.thread_count,
+			thread_type(result.active_thread_type));
 		if (result.first && ref->sws_md5[0]) {
 			uint8_t sws[16];
 			double seconds;
@@ -349,7 +386,10 @@ int main(void)
 	read_settings();
 	xsdk_log_write("ffcheck: FFmpeg %s, CPU flags 0x%x, %d CPUs; verify %d, bench %d, repeat %d", av_version_info(),
 		(unsigned)av_get_cpu_flags(), av_cpu_count(), settings.verify, settings.bench, settings.repeat);
-	log_memory("at start");
+	start_free_pages = fewest_free_pages = free_pages();
+	xsdk_log_write("memory at start: %u MB free", (unsigned)(start_free_pages / 256));
+	pthread_t sampler;
+	pthread_create(&sampler, NULL, sample_memory, NULL);
 	FILE *list = fopen("samples/list.txt", "r");
 	if (!list) {
 		check(false, "samples/list.txt opens");
@@ -403,6 +443,8 @@ int main(void)
 		for (int i = 0; i < table_rows; i++)
 			xsdk_log_write("%s", table[i]);
 	}
+	sampling = false;
+	pthread_join(sampler, NULL);
 	xsdk_log_write("checks: %u passed, %u failed", passed_count, failed_count);
 	return failed_count ? 1 : 0;
 }

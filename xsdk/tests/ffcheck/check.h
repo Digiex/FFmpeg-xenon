@@ -53,6 +53,8 @@ typedef struct {
 	uint8_t md5[16];  // over every frame's bytes in order: video planes packed, audio s16 little-endian
 	uint8_t frame_md5[CHECK_MAX_FRAMES][16];  // video, frame by frame
 	double seconds;   // time spent in avcodec_send_packet and avcodec_receive_frame
+	int active_thread_type;  // what the decoder turned on: FF_THREAD_FRAME, FF_THREAD_SLICE or 0
+	int thread_count;        // the threads it ended up with
 	AVFrame *first;   // with keep_first; the caller frees it (av_frame_free)
 	char error[128];
 } CheckResult;
