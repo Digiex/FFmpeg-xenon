@@ -27,6 +27,35 @@
 #include "libavutil/mem.h"
 #include "libavutil/ppc/util_altivec.h"
 
+
+#ifndef H264_QPEL_VMX128_OPS
+#define H264_QPEL_VMX128_OPS
+#if HAVE_VMX128
+/* VMX128 (Xenon) has no integer vector multiplies (vmladduhm, vmuleuh, vmulosh): the taps' multiplies by 20 and 5 as
+ * shifts and adds, which wrap modulo 2^16 (and 2^32) as the multiplies do, so the results are the same. */
+#define H264_MLADD20(a, v20, c) ((void)(v20), vec_add(vec_add(vec_sl(a, vec_splat_u16(4)), vec_sl(a, vec_splat_u16(2))), c))
+#define H264_MUL5(a, v5)        ((void)(v5), vec_add(vec_sl(a, vec_splat_u16(2)), a))
+/* The even and odd halfwords of a vector, sign-extended to words (big-endian: the even one is a word's high half). */
+#define H264_EVEN32(a)          vec_sra((vec_s32)(a), v16ui)
+#define H264_ODD32(a)           vec_sra(vec_sl((vec_s32)(a), v16ui), v16ui)
+#define H264_MUL20_32(v)        vec_add(vec_sl(v, vec_splat_u32(4)), vec_sl(v, vec_splat_u32(2)))
+#define H264_MUL5_32(v)         vec_add(vec_sl(v, vec_splat_u32(2)), v)
+#define H264_MULE20(a, v20)     ((void)(v20), H264_MUL20_32(H264_EVEN32(a)))
+#define H264_MULO20(a, v20)     ((void)(v20), H264_MUL20_32(H264_ODD32(a)))
+#define H264_MULE5(a, v5)       ((void)(v5), H264_MUL5_32(H264_EVEN32(a)))
+#define H264_MULO5(a, v5)       ((void)(v5), H264_MUL5_32(H264_ODD32(a)))
+#define H264_MULO1(a, v1)       ((void)(v1), H264_ODD32(a))
+#else
+#define H264_MLADD20(a, v20, c) vec_mladd(a, v20, c)
+#define H264_MUL5(a, v5)        vec_mladd(a, v5, zero_s16v)
+#define H264_MULE20(a, v20)     vec_mule(a, v20)
+#define H264_MULO20(a, v20)     vec_mulo(a, v20)
+#define H264_MULE5(a, v5)       vec_mule(a, v5)
+#define H264_MULO5(a, v5)       vec_mulo(a, v5)
+#define H264_MULO1(a, v1)       vec_mulo(a, v1)
+#endif
+#endif /* H264_QPEL_VMX128_OPS */
+
 #define ASSERT_ALIGNED(ptr) av_assert2(!((uintptr_t)ptr&0x0000000F));
 
 #if HAVE_BIGENDIAN
@@ -161,11 +190,11 @@ static void PREFIX_h264_qpel16_h_lowpass_altivec(uint8_t *dst,
         sum3A = vec_adds(srcM2A, srcP3A);
         sum3B = vec_adds(srcM2B, srcP3B);
 
-        pp1A = vec_mladd(sum1A, v20ss, v16ss);
-        pp1B = vec_mladd(sum1B, v20ss, v16ss);
+        pp1A = H264_MLADD20(sum1A, v20ss, v16ss);
+        pp1B = H264_MLADD20(sum1B, v20ss, v16ss);
 
-        pp2A = vec_mladd(sum2A, v5ss, zero_s16v);
-        pp2B = vec_mladd(sum2B, v5ss, zero_s16v);
+        pp2A = H264_MUL5(sum2A, v5ss);
+        pp2B = H264_MUL5(sum2B, v5ss);
 
         pp3A = vec_add(sum3A, pp1A);
         pp3B = vec_add(sum3B, pp1B);
@@ -264,11 +293,11 @@ static void PREFIX_h264_qpel16_v_lowpass_altivec(uint8_t *dst,
         srcP2ssA = srcP3ssA;
         srcP2ssB = srcP3ssB;
 
-        pp1A = vec_mladd(sum1A, v20ss, v16ss);
-        pp1B = vec_mladd(sum1B, v20ss, v16ss);
+        pp1A = H264_MLADD20(sum1A, v20ss, v16ss);
+        pp1B = H264_MLADD20(sum1B, v20ss, v16ss);
 
-        pp2A = vec_mladd(sum2A, v5ss, zero_s16v);
-        pp2B = vec_mladd(sum2B, v5ss, zero_s16v);
+        pp2A = H264_MUL5(sum2A, v5ss);
+        pp2B = H264_MUL5(sum2B, v5ss);
 
         pp3A = vec_add(sum3A, pp1A);
         pp3B = vec_add(sum3B, pp1B);
@@ -370,11 +399,11 @@ static void PREFIX_h264_qpel16_hv_lowpass_altivec(uint8_t *dst, int16_t *tmp,
         sum3A = vec_adds(srcM2A, srcP3A);
         sum3B = vec_adds(srcM2B, srcP3B);
 
-        pp1A = vec_mladd(sum1A, v20ss, sum3A);
-        pp1B = vec_mladd(sum1B, v20ss, sum3B);
+        pp1A = H264_MLADD20(sum1A, v20ss, sum3A);
+        pp1B = H264_MLADD20(sum1B, v20ss, sum3B);
 
-        pp2A = vec_mladd(sum2A, v5ss, zero_s16v);
-        pp2B = vec_mladd(sum2B, v5ss, zero_s16v);
+        pp2A = H264_MUL5(sum2A, v5ss);
+        pp2B = H264_MUL5(sum2B, v5ss);
 
         psumA = vec_sub(pp1A, pp2A);
         psumB = vec_sub(pp1B, pp2B);
@@ -426,18 +455,18 @@ static void PREFIX_h264_qpel16_hv_lowpass_altivec(uint8_t *dst, int16_t *tmp,
         tmpP2ssA = tmpP3ssA;
         tmpP2ssB = tmpP3ssB;
 
-        pp1Ae = vec_mule(sum1A, v20ss);
-        pp1Ao = vec_mulo(sum1A, v20ss);
-        pp1Be = vec_mule(sum1B, v20ss);
-        pp1Bo = vec_mulo(sum1B, v20ss);
+        pp1Ae = H264_MULE20(sum1A, v20ss);
+        pp1Ao = H264_MULO20(sum1A, v20ss);
+        pp1Be = H264_MULE20(sum1B, v20ss);
+        pp1Bo = H264_MULO20(sum1B, v20ss);
 
-        pp2Ae = vec_mule(sum2A, v5ss);
-        pp2Ao = vec_mulo(sum2A, v5ss);
-        pp2Be = vec_mule(sum2B, v5ss);
-        pp2Bo = vec_mulo(sum2B, v5ss);
+        pp2Ae = H264_MULE5(sum2A, v5ss);
+        pp2Ao = H264_MULO5(sum2A, v5ss);
+        pp2Be = H264_MULE5(sum2B, v5ss);
+        pp2Bo = H264_MULO5(sum2B, v5ss);
 
-        pp3Ao = vec_mulo(sum3A, v1ss);
-        pp3Bo = vec_mulo(sum3B, v1ss);
+        pp3Ao = H264_MULO1(sum3A, v1ss);
+        pp3Bo = H264_MULO1(sum3B, v1ss);
 #if !HAVE_BIGENDIAN
         sum3A = (vec_s16)vec_perm(sum3A, sum3A,vcswapi2s(0,1,2,3));
         sum3B = (vec_s16)vec_perm(sum3B, sum3B,vcswapi2s(0,1,2,3));
