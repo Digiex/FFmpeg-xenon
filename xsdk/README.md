@@ -58,18 +58,18 @@ LGPL 2.1 or later only. `build_ffmpeg.sh` passes no `--enable-gpl`, `--enable-no
 links no external library (`--disable-autodetect`; not even zlib, so MOV's compressed headers and Matroska's
 zlib-compressed tracks aren't read). Configure's summary says `License: LGPL version 2.1 or later`.
 
-A title links these libraries statically, so it carries the LGPL's obligations for a "work that uses the Library"
-combined with it (LGPL 2.1, section 6). Whoever distributes a title built with them must:
+A title or DLL links these libraries statically, so it carries the LGPL's obligations for a "work that uses the
+Library" combined with it (LGPL 2.1, section 6). Whoever distributes a title built with them must:
 - say that the title uses FFmpeg under the LGPL 2.1 or later, and ship the licence's text (`COPYING.LGPLv2.1`) with the
   title, for example in its folder and its about page;
 - give FFmpeg's source as built: this branch at the commit in `ffmpeg-xenon.commit`, with these scripts, or a written
   offer of it valid three years (a link to this repository at that commit is the usual way);
-- let users relink the title with a changed FFmpeg: ship the title's own object files (or its source) and how to link
-  them, so that a rebuilt `lib*.a` can go into a new XEX. For an ADK app this is the app's assemblies plus the host's
-  objects and its link command (see "Using it from the ADK");
+- let users run the title with a changed FFmpeg: either ship the title's own object files (or its source) and how to
+  link them, so that a rebuilt `lib*.a` can go into a new XEX, or have FFmpeg in a DLL of its own that the title
+  loads at run time and a user can replace (section 6(b)). The ADK does the latter (see "Using it from the ADK");
 - not forbid, in the title's own terms, changing it for one's own use or reverse engineering it to debug such changes.
 
-None of this asks for the title's own source. The ADK should produce the relinking kit and the notices with each build.
+None of this asks for the title's own source.
 
 ## AltiVec on Xenon: what runs
 
@@ -190,17 +190,18 @@ what each still lacks:
 
 - **The playback shim,** the ADK's `native/adk_media.c`. FFmpeg's API is too wide and too pointer-heavy to P/Invoke
   piece by piece from .NET, so the shim owns the whole pipeline and gives managed code a dozen calls (open a file or
-  URL, its streams, play, pause, seek, the position, the state, the newest frame, close), registered as `__Internal`
-  P/Invokes. Inside: a demux thread (`av_read_frame`) feeding a packet queue for each stream, a video thread and an
+  URL, its streams, play, pause, seek, the position, the state, the newest frame, close), exported by ordinal. Inside: a demux thread (`av_read_frame`) feeding a packet queue for each stream, a video thread and an
   audio one, and the clock: the audio sets it, video frames are shown when it reaches them and dropped when late, and
   it runs by itself where there is no audio. The ADK wraps it in `MediaPlayer` and a `VideoView` control.
-- **Linking into the host XEX.** The console loads no shared libraries, so the five `lib*.a` go into the app's host
-  XEX, as Skia's do: dotnet-runtime-xenon's `link_check.sh` `FFMPEG=1` (with `FFMPEG_OUT`, default
-  `~/build/ffmpeg-xsdk`) adds the headers and the libraries, and warns when the out folder's `ffmpeg-xenon.commit` isn't
-  the one in its own. They add 7.6 MB of code and 1.6 MB of tables, so the ADK links them only into a runtime profile
-  made for media (`New-RuntimeProfile.ps1 -Media`), which also puts `COPYING.LGPLv2.1` and a notice in every package.
-  The relinking kit the LGPL asks for (above) isn't made yet. A title that wants less can drop decoders from
-  `components.sh`.
+- **A DLL of its own.** The shim and the five `lib*.a` are linked into `adkmedia.dll` (the ADK's `native/media`,
+  `tools/Build-MediaDll.ps1`), a title DLL built with xsdk's `elf2xex --title-dll` at 0x8F000000: 8.3 MB, 10.2 MB
+  loaded. The DLL has its own xsdk C runtime, which its first export sets up (heap, locks, pthreads), since the title
+  that loads it, the ADK's .NET host, has one of its own. An app that sets `Adk360Media` gets it beside
+  `default.xex`, with `COPYING.LGPLv2.1` and a notice, and the .NET runtime loads it (`XexLoadImage`) the first time a
+  player opens: 74 ms in Xenia. The host stays the same for every app. The ADK's `native/media/ffmpeg-xenon.commit`
+  is the commit it was tested with, and its Makefile warns when `FFMPEG_OUT`'s differs. A title that wants a smaller
+  DLL can drop decoders from `components.sh`. dotnet-runtime-xenon's `link_check.sh` `FFMPEG=1` still links the
+  libraries into a host instead, for a title that wants them there.
 - **Threads.** `av_xsdk_set_hardware_threads()` (`libavutil/xsdk.h`, this branch's) sets the hardware threads
   FFmpeg's own threads go on, round-robin; by default they go over all six from their creator's. The ADK's shim puts
   them on 3, 4 and 5 (`thread_count` 3, frame and slice threading), off the UI's hardware thread 0 and the render's 2,
