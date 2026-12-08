@@ -127,7 +127,8 @@ What to expect: with 1 and 3 done, 720p at 30 frames a second with the player's 
   as its planes, converted by a shader (ADK `docs/media.md`).
 - **4, the toolchain** (xsdk `f448464`): GCC tuned for the cell (as xsdk builds) loads signed halfwords as `lhz` +
   `extsh`, and costs `mullw` at 11 and `mulli` at 7. Built with it, libavcodec has no `lha` (10,169 before) and 4,873
-  `mulli` (14,790); `mullw`, mostly multiplies by variables, barely moves (14,430 from 14,840).
+  `mulli` (14,790); `mullw`, mostly multiplies by variables, barely moves (14,430 from 14,840). Built with it, `ffcheck` passes all 52 in
+  Xenia (`results/2026-12-08-xenia/ffcheck-hevc-mc-newgcc.log`), bit-exact; it hasn't run on the console.
 
 The devkit, frames a second (`hevcbench-mc.log` with the current toolchain, `hevcbench-mc-newgcc.log` with the new):
 
@@ -143,7 +144,8 @@ The devkit, frames a second (`hevcbench-mc.log` with the current toolchain, `hev
 | 6 threads, new toolchain | 77.0 | 45.0 | 22.5 |
 | 6 threads, no loop filter, new toolchain | 106.4 | 60.4 | 29.2 |
 
-So 720p plays in real time on the player's 5 threads, with 10-20% to spare; 1080p doesn't. Next: CABAC and the
+So 720p decodes faster than real time on the player's 5 threads, 10-20% faster, with nothing else running; 1080p
+doesn't. Playing it in the player, with its UI and sound, wasn't measured. Next: CABAC and the
 transforms (item 5), and the loop filter, which the last two rows put at about a quarter of the time.
 
 ## Files
