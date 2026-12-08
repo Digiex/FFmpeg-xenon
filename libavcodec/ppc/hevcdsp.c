@@ -171,6 +171,15 @@ static av_always_inline int mc_filter_u8(const int luma, const int ph,
     return mc_epel_taps(ph, s[-st], s[0], s[st], s[2 * st]);
 }
 
+static av_always_inline int mc_filter_u16(const int luma, const int ph,
+                                          const uint16_t *s, ptrdiff_t st)
+{
+    if (luma)
+        return mc_qpel_taps(ph, s[-3 * st], s[-2 * st], s[-st], s[0],
+                            s[st], s[2 * st], s[3 * st], s[4 * st]);
+    return mc_epel_taps(ph, s[-st], s[0], s[st], s[2 * st]);
+}
+
 static av_always_inline int mc_filter_s32(const int luma, const int ph,
                                           const int32_t *s, ptrdiff_t st)
 {
@@ -178,6 +187,23 @@ static av_always_inline int mc_filter_s32(const int luma, const int ph,
         return mc_qpel_taps(ph, s[-3 * st], s[-2 * st], s[-st], s[0],
                             s[st], s[2 * st], s[3 * st], s[4 * st]);
     return mc_epel_taps(ph, s[-st], s[0], s[st], s[2 * st]);
+}
+
+/* The picture's sample at src (x pixels on) at bd bits, filtered along st pixels: 8 bits a byte, more 16 bits. */
+static av_always_inline int mc_filter_px(const int bd, const int luma, const int ph,
+                                         const uint8_t *src, int x, ptrdiff_t st)
+{
+    if (bd == 8)
+        return mc_filter_u8(luma, ph, src + x, st);
+    return mc_filter_u16(luma, ph, (const uint16_t *)src + x, st) >> (bd - 8);
+}
+
+static av_always_inline void mc_store(const int bd, uint8_t *dst, int x, int v)
+{
+    if (bd == 8)
+        dst[x] = av_clip_uint8(v);
+    else
+        ((uint16_t *)dst)[x] = av_clip_uintp2(v, bd);
 }
 
 #define MC_PARAMS uint8_t *dst, ptrdiff_t dststride, int16_t *dst16, int32_t *dst32, \
@@ -191,25 +217,32 @@ static av_always_inline int mc_filter_s32(const int luma, const int ph,
  * One pass of one filter phase over a block, two samples at a time (every
  * width is even): from the source's rows (h) or columns (v) or the hv
  * intermediate, to the intermediate, an int16_t block (put) or the picture
- * (uni, uni_w, bi, bi_w), as the templates compute them at 8 bits.
+ * (uni, uni_w, bi, bi_w), as the templates compute them at bd bits (8 or 10;
+ * more than 8 are 16-bit samples). The strides are in samples.
  */
-static av_always_inline void mc_block(const int luma, const int ph, const int from,
+static av_always_inline void mc_block(const int bd, const int luma, const int ph, const int from,
                                       const int to, MC_PARAMS)
 {
-    const int shift_w = denom + 6;            /* uni_w */
+    const int px = bd > 8 ? 2 : 1;            /* bytes a sample */
+    const int shift_u = 14 - bd;              /* uni */
+    const int round_u = 1 << (shift_u - 1);
+    const int shift_b = 15 - bd;              /* bi */
+    const int round_b = 1 << (shift_b - 1);
+    const int shift_w = denom + 14 - bd;      /* uni_w; bi_w's log2Wd */
     const int round_w = 1 << (shift_w - 1);
-    const int round_bw = (ox + 1) << shift_w; /* bi_w */
+    const int ox_w = ox * (1 << (bd - 8));
+    const int round_bw = (ox_w + 1) << shift_w; /* bi_w */
 
     for (int y = 0; y < height; y++) {
         for (int x = 0; x < width; x += 2) {
             int v0, v1, s0 = 0, s1 = 0;
 
             if (from == MC_FROM_H) {
-                v0 = mc_filter_u8(luma, ph, src + x, 1);
-                v1 = mc_filter_u8(luma, ph, src + x + 1, 1);
+                v0 = mc_filter_px(bd, luma, ph, src, x, 1);
+                v1 = mc_filter_px(bd, luma, ph, src, x + 1, 1);
             } else if (from == MC_FROM_V) {
-                v0 = mc_filter_u8(luma, ph, src + x, srcstride);
-                v1 = mc_filter_u8(luma, ph, src + x + 1, srcstride);
+                v0 = mc_filter_px(bd, luma, ph, src, x, srcstride);
+                v1 = mc_filter_px(bd, luma, ph, src, x + 1, srcstride);
             } else {
                 v0 = mc_filter_s32(luma, ph, tmp + x, MAX_PB_SIZE) >> 6;
                 v1 = mc_filter_s32(luma, ph, tmp + x + 1, MAX_PB_SIZE) >> 6;
@@ -236,153 +269,165 @@ static av_always_inline void mc_block(const int luma, const int ph, const int fr
                 dst16[x + 1] = v1;
                 break;
             case MC_TO_UNI:
-                dst[x]     = av_clip_uint8((v0 + 32) >> 6);
-                dst[x + 1] = av_clip_uint8((v1 + 32) >> 6);
+                mc_store(bd, dst, x,     (v0 + round_u) >> shift_u);
+                mc_store(bd, dst, x + 1, (v1 + round_u) >> shift_u);
                 break;
             case MC_TO_UNI_W:
-                dst[x]     = av_clip_uint8(((v0 * wx0 + round_w) >> shift_w) + ox);
-                dst[x + 1] = av_clip_uint8(((v1 * wx0 + round_w) >> shift_w) + ox);
+                mc_store(bd, dst, x,     ((v0 * wx0 + round_w) >> shift_w) + ox_w);
+                mc_store(bd, dst, x + 1, ((v1 * wx0 + round_w) >> shift_w) + ox_w);
                 break;
             case MC_TO_BI:
-                dst[x]     = av_clip_uint8((v0 + s0 + 64) >> 7);
-                dst[x + 1] = av_clip_uint8((v1 + s1 + 64) >> 7);
+                mc_store(bd, dst, x,     (v0 + s0 + round_b) >> shift_b);
+                mc_store(bd, dst, x + 1, (v1 + s1 + round_b) >> shift_b);
                 break;
             case MC_TO_BI_W:
-                dst[x]     = av_clip_uint8((v0 * wx1 + s0 * wx0 + round_bw) >> (shift_w + 1));
-                dst[x + 1] = av_clip_uint8((v1 * wx1 + s1 * wx0 + round_bw) >> (shift_w + 1));
+                mc_store(bd, dst, x,     (v0 * wx1 + s0 * wx0 + round_bw) >> (shift_w + 1));
+                mc_store(bd, dst, x + 1, (v1 * wx1 + s1 * wx0 + round_bw) >> (shift_w + 1));
                 break;
             }
         }
         if (from == MC_FROM_TMP)
             tmp += MAX_PB_SIZE;
         else
-            src += srcstride;
+            src += srcstride * px;
         if (to == MC_TO_TMP)
             dst32 += MAX_PB_SIZE;
         else if (to == MC_TO_PUT)
             dst16 += MAX_PB_SIZE;
         else
-            dst += dststride;
+            dst += dststride * px;
         if (to == MC_TO_BI || to == MC_TO_BI_W)
             src2 += MAX_PB_SIZE;
     }
 }
 
 /* mc_block with the phase, known only at run time, made a constant. */
-static av_always_inline void mc_pass(const int luma, int ph, const int from,
+static av_always_inline void mc_pass(const int bd, const int luma, int ph, const int from,
                                      const int to, MC_PARAMS)
 {
     if (luma) {
         switch (ph) {
-        case 1:  mc_block(1, 1, from, to, MC_ARGS); break;
-        case 2:  mc_block(1, 2, from, to, MC_ARGS); break;
-        default: mc_block(1, 3, from, to, MC_ARGS); break;
+        case 1:  mc_block(bd, 1, 1, from, to, MC_ARGS); break;
+        case 2:  mc_block(bd, 1, 2, from, to, MC_ARGS); break;
+        default: mc_block(bd, 1, 3, from, to, MC_ARGS); break;
         }
     } else {
         switch (ph) {
-        case 1:  mc_block(0, 1, from, to, MC_ARGS); break;
-        case 2:  mc_block(0, 2, from, to, MC_ARGS); break;
-        case 3:  mc_block(0, 3, from, to, MC_ARGS); break;
-        case 4:  mc_block(0, 4, from, to, MC_ARGS); break;
-        case 5:  mc_block(0, 5, from, to, MC_ARGS); break;
-        case 6:  mc_block(0, 6, from, to, MC_ARGS); break;
-        default: mc_block(0, 7, from, to, MC_ARGS); break;
+        case 1:  mc_block(bd, 0, 1, from, to, MC_ARGS); break;
+        case 2:  mc_block(bd, 0, 2, from, to, MC_ARGS); break;
+        case 3:  mc_block(bd, 0, 3, from, to, MC_ARGS); break;
+        case 4:  mc_block(bd, 0, 4, from, to, MC_ARGS); break;
+        case 5:  mc_block(bd, 0, 5, from, to, MC_ARGS); break;
+        case 6:  mc_block(bd, 0, 6, from, to, MC_ARGS); break;
+        default: mc_block(bd, 0, 7, from, to, MC_ARGS); break;
         }
     }
 }
 
 /* Both passes: rows into the int32_t intermediate, then its columns. */
-static av_always_inline void mc_hv(const int luma, int mx, int my, const int to, MC_PARAMS)
+static av_always_inline void mc_hv(const int bd, const int luma, int mx, int my, const int to, MC_PARAMS)
 {
     const int before = luma ? 3 : 1, extra = luma ? 7 : 3;
     int32_t tmp_array[(MAX_PB_SIZE + 7) * MAX_PB_SIZE];
 
-    mc_pass(luma, mx, MC_FROM_H, MC_TO_TMP, NULL, 0, NULL, tmp_array,
-            src - before * srcstride, NULL, srcstride, NULL, height + extra, width,
+    mc_pass(bd, luma, mx, MC_FROM_H, MC_TO_TMP, NULL, 0, NULL, tmp_array,
+            src - before * srcstride * (bd > 8 ? 2 : 1), NULL, srcstride, NULL, height + extra, width,
             0, 0, 0, 0);
-    mc_pass(luma, my, MC_FROM_TMP, to, dst, dststride, dst16, NULL,
+    mc_pass(bd, luma, my, MC_FROM_TMP, to, dst, dststride, dst16, NULL,
             NULL, tmp_array + before * MAX_PB_SIZE, 0, src2, height, width,
             denom, wx0, wx1, ox);
 }
 
-#define MC_DIR(luma, dir, to, mx, my, ...)                                       \
+#define MC_DIR(bd, luma, dir, to, mx, my, ...)                                   \
     do {                                                                         \
         if (dir == MC_FROM_H)                                                    \
-            mc_pass(luma, mx, MC_FROM_H, to, __VA_ARGS__);                       \
+            mc_pass(bd, luma, mx, MC_FROM_H, to, __VA_ARGS__);                   \
         else if (dir == MC_FROM_V)                                               \
-            mc_pass(luma, my, MC_FROM_V, to, __VA_ARGS__);                       \
+            mc_pass(bd, luma, my, MC_FROM_V, to, __VA_ARGS__);                   \
         else                                                                     \
-            mc_hv(luma, mx, my, to, __VA_ARGS__);                                \
+            mc_hv(bd, luma, mx, my, to, __VA_ARGS__);                            \
     } while (0)
 
-#define MC_FUNCS(pel, luma, dir, d)                                                         \
-static void put_hevc_##pel##_##d##_8_xenon(int16_t *dst, const uint8_t *src,                \
+/* The functions for bd bits; FFmpeg passes strides in bytes, which become samples here. */
+#define MC_FUNCS(bd, pel, luma, dir, d)                                                     \
+static void put_hevc_##pel##_##d##_##bd##_xenon(int16_t *dst, const uint8_t *src,           \
                                            ptrdiff_t srcstride, int height,                 \
                                            intptr_t mx, intptr_t my, int width)             \
 {                                                                                           \
-    MC_DIR(luma, dir, MC_TO_PUT, mx, my, NULL, 0, dst, NULL, src, NULL, srcstride,          \
-           NULL, height, width, 0, 0, 0, 0);                                                \
+    MC_DIR(bd, luma, dir, MC_TO_PUT, mx, my, NULL, 0, dst, NULL, src, NULL,                 \
+           srcstride / (bd > 8 ? 2 : 1), NULL, height, width, 0, 0, 0, 0);                  \
 }                                                                                           \
-static void put_hevc_##pel##_uni_##d##_8_xenon(uint8_t *dst, ptrdiff_t dststride,           \
+static void put_hevc_##pel##_uni_##d##_##bd##_xenon(uint8_t *dst, ptrdiff_t dststride,      \
                                                const uint8_t *src, ptrdiff_t srcstride,     \
                                                int height, intptr_t mx, intptr_t my,        \
                                                int width)                                   \
 {                                                                                           \
-    MC_DIR(luma, dir, MC_TO_UNI, mx, my, dst, dststride, NULL, NULL, src, NULL, srcstride,  \
-           NULL, height, width, 0, 0, 0, 0);                                                \
+    MC_DIR(bd, luma, dir, MC_TO_UNI, mx, my, dst, dststride / (bd > 8 ? 2 : 1), NULL, NULL, \
+           src, NULL, srcstride / (bd > 8 ? 2 : 1), NULL, height, width, 0, 0, 0, 0);       \
 }                                                                                           \
-static void put_hevc_##pel##_uni_w_##d##_8_xenon(uint8_t *dst, ptrdiff_t dststride,         \
+static void put_hevc_##pel##_uni_w_##d##_##bd##_xenon(uint8_t *dst, ptrdiff_t dststride,    \
                                                  const uint8_t *src, ptrdiff_t srcstride,   \
                                                  int height, int denom, int wx, int ox,     \
                                                  intptr_t mx, intptr_t my, int width)       \
 {                                                                                           \
-    MC_DIR(luma, dir, MC_TO_UNI_W, mx, my, dst, dststride, NULL, NULL, src, NULL, srcstride,\
-           NULL, height, width, denom, wx, 0, ox);                                          \
+    MC_DIR(bd, luma, dir, MC_TO_UNI_W, mx, my, dst, dststride / (bd > 8 ? 2 : 1), NULL,     \
+           NULL, src, NULL, srcstride / (bd > 8 ? 2 : 1), NULL, height, width, denom, wx,   \
+           0, ox);                                                                          \
 }                                                                                           \
-static void put_hevc_##pel##_bi_##d##_8_xenon(uint8_t *dst, ptrdiff_t dststride,            \
+static void put_hevc_##pel##_bi_##d##_##bd##_xenon(uint8_t *dst, ptrdiff_t dststride,       \
                                               const uint8_t *src, ptrdiff_t srcstride,      \
                                               const int16_t *src2, int height,              \
                                               intptr_t mx, intptr_t my, int width)          \
 {                                                                                           \
-    MC_DIR(luma, dir, MC_TO_BI, mx, my, dst, dststride, NULL, NULL, src, NULL, srcstride,   \
-           src2, height, width, 0, 0, 0, 0);                                                \
+    MC_DIR(bd, luma, dir, MC_TO_BI, mx, my, dst, dststride / (bd > 8 ? 2 : 1), NULL, NULL,  \
+           src, NULL, srcstride / (bd > 8 ? 2 : 1), src2, height, width, 0, 0, 0, 0);       \
 }                                                                                           \
-static void put_hevc_##pel##_bi_w_##d##_8_xenon(uint8_t *dst, ptrdiff_t dststride,          \
+static void put_hevc_##pel##_bi_w_##d##_##bd##_xenon(uint8_t *dst, ptrdiff_t dststride,     \
                                                 const uint8_t *src, ptrdiff_t srcstride,    \
                                                 const int16_t *src2, int height, int denom, \
                                                 int wx0, int wx1, int ox,                   \
                                                 intptr_t mx, intptr_t my, int width)        \
 {                                                                                           \
-    MC_DIR(luma, dir, MC_TO_BI_W, mx, my, dst, dststride, NULL, NULL, src, NULL, srcstride, \
-           src2, height, width, denom, wx0, wx1, ox);                                       \
+    MC_DIR(bd, luma, dir, MC_TO_BI_W, mx, my, dst, dststride / (bd > 8 ? 2 : 1), NULL,      \
+           NULL, src, NULL, srcstride / (bd > 8 ? 2 : 1), src2, height, width, denom, wx0,  \
+           wx1, ox);                                                                        \
 }
 
-MC_FUNCS(qpel, 1, MC_FROM_H,   h)
-MC_FUNCS(qpel, 1, MC_FROM_V,   v)
-MC_FUNCS(qpel, 1, MC_FROM_TMP, hv)
-MC_FUNCS(epel, 0, MC_FROM_H,   h)
-MC_FUNCS(epel, 0, MC_FROM_V,   v)
-MC_FUNCS(epel, 0, MC_FROM_TMP, hv)
+#define MC_FUNCS_BD(bd)                    \
+    MC_FUNCS(bd, qpel, 1, MC_FROM_H,   h)  \
+    MC_FUNCS(bd, qpel, 1, MC_FROM_V,   v)  \
+    MC_FUNCS(bd, qpel, 1, MC_FROM_TMP, hv) \
+    MC_FUNCS(bd, epel, 0, MC_FROM_H,   h)  \
+    MC_FUNCS(bd, epel, 0, MC_FROM_V,   v)  \
+    MC_FUNCS(bd, epel, 0, MC_FROM_TMP, hv)
 
-#define MC_SET(pel, v, h, d)                                                    \
+MC_FUNCS_BD(8)
+MC_FUNCS_BD(10)
+
+#define MC_SET(bd, pel, v, h, d)                                                \
     for (int i = 0; i < 10; i++) {                                              \
-        c->put_hevc_##pel[i][v][h]          = put_hevc_##pel##_##d##_8_xenon;          \
-        c->put_hevc_##pel##_uni[i][v][h]    = put_hevc_##pel##_uni_##d##_8_xenon;      \
-        c->put_hevc_##pel##_uni_w[i][v][h]  = put_hevc_##pel##_uni_w_##d##_8_xenon;    \
-        c->put_hevc_##pel##_bi[i][v][h]     = put_hevc_##pel##_bi_##d##_8_xenon;       \
-        c->put_hevc_##pel##_bi_w[i][v][h]   = put_hevc_##pel##_bi_w_##d##_8_xenon;     \
+        c->put_hevc_##pel[i][v][h]          = put_hevc_##pel##_##d##_##bd##_xenon;       \
+        c->put_hevc_##pel##_uni[i][v][h]    = put_hevc_##pel##_uni_##d##_##bd##_xenon;   \
+        c->put_hevc_##pel##_uni_w[i][v][h]  = put_hevc_##pel##_uni_w_##d##_##bd##_xenon; \
+        c->put_hevc_##pel##_bi[i][v][h]     = put_hevc_##pel##_bi_##d##_##bd##_xenon;    \
+        c->put_hevc_##pel##_bi_w[i][v][h]   = put_hevc_##pel##_bi_w_##d##_##bd##_xenon;  \
     }
+
+#define MC_SET_BD(bd)                \
+    MC_SET(bd, qpel, 0, 1, h)        \
+    MC_SET(bd, qpel, 1, 0, v)        \
+    MC_SET(bd, qpel, 1, 1, hv)       \
+    MC_SET(bd, epel, 0, 1, h)        \
+    MC_SET(bd, epel, 1, 0, v)        \
+    MC_SET(bd, epel, 1, 1, hv)
 
 static av_cold void hevc_dsp_init_xenon(HEVCDSPContext *c, const int bit_depth)
 {
-    if (bit_depth != 8)
-        return;
-    MC_SET(qpel, 0, 1, h)
-    MC_SET(qpel, 1, 0, v)
-    MC_SET(qpel, 1, 1, hv)
-    MC_SET(epel, 0, 1, h)
-    MC_SET(epel, 1, 0, v)
-    MC_SET(epel, 1, 1, hv)
+    if (bit_depth == 8) {
+        MC_SET_BD(8)
+    } else if (bit_depth == 10) {
+        MC_SET_BD(10)
+    }
 }
 
 /*
