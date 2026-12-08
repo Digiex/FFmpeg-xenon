@@ -38,22 +38,19 @@
 #include <pthread.h>
 
 #if defined(__XSDK__)
-#include <stdatomic.h>
-#include "xsdk/thread.h"
-
 /* xsdk (the Xbox 360) starts a thread on its creator's hardware thread, so
  * the threads of a decoder would all share one of Xenon's six. Each new one
- * goes on the next hardware thread instead, round-robin from the creator's. */
+ * is placed instead: round-robin over the hardware threads set with
+ * av_xsdk_set_hardware_threads() (libavutil/xsdk.h), or over all six from the
+ * one after its creator's. */
+void avpriv_xsdk_place_thread(pthread_t thread);
+
 static inline int ff_xsdk_pthread_create(pthread_t *thread, const pthread_attr_t *attr,
                                          void *(*start)(void *), void *arg)
 {
-    static atomic_uint created;
     int ret = pthread_create(thread, attr, start, arg);
-    if (!ret) {
-        unsigned next = atomic_fetch_add_explicit(&created, 1, memory_order_relaxed);
-        xsdk_thread_place(xsdk_pthread_handle(*thread),
-                          (xsdk_thread_hardware_thread() + 1 + next) % XSDK_HARDWARE_THREADS);
-    }
+    if (!ret)
+        avpriv_xsdk_place_thread(*thread);
     return ret;
 }
 #define pthread_create ff_xsdk_pthread_create

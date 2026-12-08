@@ -2,6 +2,7 @@ NAME = avutil
 DESC = FFmpeg utility library
 
 HEADERS = adler32.h                                                     \
+          xsdk.h                                                        \
           aes.h                                                         \
           aes_ctr.h                                                     \
           ambient_viewing_environment.h                                 \
@@ -112,6 +113,7 @@ BUILT_HEADERS = avconfig.h                                              \
                 ffversion.h
 
 OBJS = adler32.o                                                        \
+       xsdk.o                                                           \
        aes.o                                                            \
        aes_ctr.o                                                        \
        ambient_viewing_environment.o                                    \
