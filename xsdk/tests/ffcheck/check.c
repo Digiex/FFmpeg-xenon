@@ -102,9 +102,11 @@ void check_free(CheckClip *clip)
 }
 
 // A frame's planes packed row after row without padding, as av_image_copy_to_buffer(align 1) and the framemd5 muxer
-// see them.
+// see them; samples of more than 8 bits little-endian, as the PC's decoders give them (the console's, as yuv420p10be
+// and the like, are big-endian).
 static void hash_video(const AVFrame *frame, struct AVMD5 *total, uint8_t md5[16])
 {
+	static uint8_t swapped[16384];
 	struct AVMD5 *own = av_md5_alloc();
 	av_md5_init(own);
 	const AVPixFmtDescriptor *descriptor = av_pix_fmt_desc_get(frame->format);
@@ -118,6 +120,14 @@ static void hash_video(const AVFrame *frame, struct AVMD5 *total, uint8_t md5[16
 		const int rows = chroma ? AV_CEIL_RSHIFT(frame->height, descriptor->log2_chroma_h) : frame->height;
 		for (int y = 0; y < rows; y++) {
 			const uint8_t *row = frame->data[plane] + (ptrdiff_t)y * frame->linesize[plane];
+			if ((descriptor->flags & AV_PIX_FMT_FLAG_BE) && descriptor->comp[0].depth > 8 &&
+				bytes <= (int)sizeof(swapped)) {
+				for (int i = 0; i + 1 < bytes; i += 2) {
+					swapped[i] = row[i + 1];
+					swapped[i + 1] = row[i];
+				}
+				row = swapped;
+			}
 			av_md5_update(own, row, bytes);
 			av_md5_update(total, row, bytes);
 		}
