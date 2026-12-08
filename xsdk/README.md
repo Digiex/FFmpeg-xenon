@@ -129,6 +129,9 @@ rest must match exactly. `ffcheck.txt` beside the XEX picks clips and passes (it
   1 of the PC's samples: 323 of 960,000 samples differ by 1 (63 of 192,000 in the 480p VP9 clip's track).
 - A clip demuxed over HTTP (`http://127.0.0.1:8000/vp9_480.webm`, the PC's `python -m http.server`) gives the same
   161 packets, byte for byte, as the file.
+- The table below and those results are from a build of `79cbf18` with the thread placement not yet committed. The
+  libraries rebuilt at `2728a6e` (this branch with this README) pass the same 224 decode checks again, without the HTTP
+  check or the timed runs (`results/2026-12-08-xenia/ffcheck-verify-2728a6e.log`).
 
 Xenia's results are not evidence of the console's speed, or of its correctness either: Xenia runs AltiVec on the PC's
 SSE, may run instructions the console lacks, and runs each thread on a PC core of its own. They show that the code
