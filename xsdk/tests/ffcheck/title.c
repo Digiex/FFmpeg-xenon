@@ -7,6 +7,9 @@
 //   bench 0|1      the timed decodes (default 1)
 //   repeat N       timed decodes of each clip and configuration; the fastest counts (default 1)
 //   only TEXT      only clips whose name holds TEXT (may repeat)
+//   http URL       a clip to demux over HTTP too, and compare packet by packet with the file of the same name in
+//                  samples/ (serve the samples from the PC: python3 -m http.server -d <folder> 8000)
+#include <malloc.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -16,6 +19,7 @@
 
 #include <libavutil/avutil.h>
 #include <libavutil/cpu.h>
+#include <libavutil/md5.h>
 #include <libavutil/pixfmt.h>
 
 #include "check.h"
@@ -51,6 +55,7 @@ static struct {
 	int repeat;
 	char only[MAX_ONLY][64];
 	int only_count;
+	char http[160];
 } settings = { .verify = 4, .bench = true, .repeat = 1 };
 
 static unsigned passed_count, failed_count;
@@ -187,7 +192,9 @@ static CheckResult result;
 // blocks newlib's malloc maps outside its heap (those of 256 KB and more: frames) as well as the heap. The heap keeps
 // what it commits, so a clip's peak is above what the clips before it left committed, not above the start. Xenia's
 // count only guesses (xsdk's CLAUDE.md); the console's is the one to quote.
+// malloc's own count, in use in its heap plus the blocks it mapped, works in Xenia too.
 static volatile uint32_t fewest_free_pages = UINT32_MAX;
+static volatile size_t most_malloc_bytes;
 static volatile bool sampling = true;
 static uint32_t start_free_pages;
 
@@ -197,6 +204,12 @@ static uint32_t free_pages(void)
 	return NT_SUCCESS(MmQueryStatistics(&statistics)) ? statistics.title.available_pages : 0;
 }
 
+static size_t malloc_bytes(void)
+{
+	const struct mallinfo info = mallinfo();
+	return info.uordblks + info.hblkhd;
+}
+
 static void *sample_memory(void *unused)
 {
 	(void)unused;
@@ -204,6 +217,9 @@ static void *sample_memory(void *unused)
 		const uint32_t pages = free_pages();
 		if (pages && pages < fewest_free_pages)
 			fewest_free_pages = pages;
+		const size_t bytes = malloc_bytes();
+		if (bytes > most_malloc_bytes)
+			most_malloc_bytes = bytes;
 		const struct timespec wait = { .tv_nsec = 5000000 };
 		nanosleep(&wait, NULL);
 	}
@@ -213,10 +229,11 @@ static void *sample_memory(void *unused)
 static void log_memory(const char *when)
 {
 	const uint32_t now = free_pages();
-	xsdk_log_write("memory %s: peak %u MB in use above the start, %u MB now, %u MB free", when,
-		(unsigned)((start_free_pages - fewest_free_pages) / 256), (unsigned)((start_free_pages - now) / 256),
-		(unsigned)(now / 256));
+	xsdk_log_write("memory %s: malloc peak %.1f MB; kernel: peak %u MB in use above the start, %u MB now, %u MB free",
+		when, most_malloc_bytes / 1048576.0, (unsigned)((start_free_pages - fewest_free_pages) / 256),
+		(unsigned)((start_free_pages - now) / 256), (unsigned)(now / 256));
 	fewest_free_pages = now;
+	most_malloc_bytes = malloc_bytes();
 }
 
 static const char *thread_type(int type)
@@ -301,6 +318,7 @@ static void bench(const CheckClip *clip, int slot)
 {
 	const bool video = clip->streams[slot].type == AVMEDIA_TYPE_VIDEO;
 	double rate[CONFIGS] = { 0 };
+	double peak_mb[2] = { 0 };  // malloc's peak, 1 thread and 6
 	int frames = 0, width = 0, height = 0;
 	char codec[32] = "";
 	double audio_seconds = 0;
@@ -309,7 +327,13 @@ static void bench(const CheckClip *clip, int slot)
 			continue;
 		for (int r = 0; r < settings.repeat; r++) {
 			const CheckOptions options = { .threads = configs[c].threads, .altivec = configs[c].altivec };
-			if (check_decode(clip, slot, &options, &result) < 0 || result.seconds <= 0)
+			const size_t before = malloc_bytes();
+			most_malloc_bytes = before;
+			const int status = check_decode(clip, slot, &options, &result);
+			const double used = (most_malloc_bytes - before) / 1048576.0;
+			if (used > peak_mb[configs[c].threads != 1])
+				peak_mb[configs[c].threads != 1] = used;
+			if (status < 0 || result.seconds <= 0)
 				continue;
 			const double value = video ? result.frames / result.seconds
 			                           : (double)result.samples / result.sample_rate / result.seconds;
@@ -324,11 +348,11 @@ static void bench(const CheckClip *clip, int slot)
 	}
 	char *row = table[table_rows < MAX_CLIPS * 2 ? table_rows++ : table_rows - 1];
 	if (video)
-		snprintf(row, sizeof(table[0]), "| %s | %s | %dx%d | %d | %.1f | %.1f | %.1f | %.1f |", clip->name, codec, width,
-			height, frames, rate[0], rate[1], rate[2], rate[3]);
+		snprintf(row, sizeof(table[0]), "| %s | %s | %dx%d | %d | %.1f | %.1f | %.1f | %.1f | %.0f | %.0f |", clip->name,
+			codec, width, height, frames, rate[0], rate[1], rate[2], rate[3], peak_mb[0], peak_mb[1]);
 	else
-		snprintf(row, sizeof(table[0]), "| %s | %s | audio %.1f s | %d | %.1fx | %.1fx | | |", clip->name, codec,
-			audio_seconds, frames, rate[0], rate[1]);
+		snprintf(row, sizeof(table[0]), "| %s | %s | audio %.1f s | %d | %.1fx | %.1fx | | | %.1f | |", clip->name,
+			codec, audio_seconds, frames, rate[0], rate[1], peak_mb[0]);
 	xsdk_log_write("bench %s", row);
 }
 
@@ -354,10 +378,10 @@ static void read_settings(void)
 	FILE *file = fopen("ffcheck.txt", "r");
 	if (!file)
 		return;
-	char line[128];
+	char line[256];
 	while (fgets(line, sizeof(line), file)) {
-		char key[16], value[64];
-		if (sscanf(line, "%15s %63s", key, value) != 2)
+		char key[16], value[160];
+		if (sscanf(line, "%15s %159s", key, value) != 2)
 			continue;
 		if (!strcmp(key, "verify"))
 			settings.verify = atoi(value);
@@ -365,10 +389,56 @@ static void read_settings(void)
 			settings.bench = atoi(value) != 0;
 		else if (!strcmp(key, "repeat"))
 			settings.repeat = atoi(value) > 0 ? atoi(value) : 1;
+		else if (!strcmp(key, "http"))
+			snprintf(settings.http, sizeof(settings.http), "%s", value);
 		else if (!strcmp(key, "only") && settings.only_count < MAX_ONLY)
-			snprintf(settings.only[settings.only_count++], sizeof(settings.only[0]), "%s", value);
+			snprintf(settings.only[settings.only_count++], sizeof(settings.only[0]), "%.63s", value);
 	}
 	fclose(file);
+}
+
+// Every packet's stream, size and bytes, in order.
+static void hash_packets(const CheckClip *clip, uint8_t md5[16], int *packets)
+{
+	struct AVMD5 *total = av_md5_alloc();
+	av_md5_init(total);
+	*packets = 0;
+	for (int i = 0; i < clip->stream_count; i++)
+		for (int j = 0; j < clip->streams[i].packet_count; j++) {
+			const AVPacket *packet = clip->streams[i].packets[j];
+			av_md5_update(total, packet->data, packet->size);
+			(*packets)++;
+		}
+	av_md5_final(total, md5);
+	av_free(total);
+}
+
+static void check_http(const char *url)
+{
+	const char *name = strrchr(url, '/');
+	char path[192];
+	snprintf(path, sizeof(path), "samples/%s", name ? name + 1 : url);
+	CheckClip local, remote;
+	const double start = check_now();
+	const int status = check_load(url, &remote);
+	const double seconds = check_now() - start;
+	if (status < 0) {
+		check(false, "%s demuxes over HTTP: %s", url, av_err2str(status));
+		return;
+	}
+	if (check_load(path, &local) < 0) {
+		check(false, "%s demuxes", path);
+		check_free(&remote);
+		return;
+	}
+	uint8_t local_md5[16], remote_md5[16];
+	int local_packets, remote_packets;
+	hash_packets(&local, local_md5, &local_packets);
+	hash_packets(&remote, remote_md5, &remote_packets);
+	check(local_packets == remote_packets && !memcmp(local_md5, remote_md5, 16),
+		"%s demuxes over HTTP as from the file: %d packets (%.2f s)", url, remote_packets, seconds);
+	check_free(&local);
+	check_free(&remote);
 }
 
 static bool wanted(const char *name)
@@ -390,6 +460,10 @@ int main(void)
 	xsdk_log_write("memory at start: %u MB free", (unsigned)(start_free_pages / 256));
 	pthread_t sampler;
 	pthread_create(&sampler, NULL, sample_memory, NULL);
+	if (settings.http[0]) {
+		avformat_network_init();
+		check_http(settings.http);
+	}
 	FILE *list = fopen("samples/list.txt", "r");
 	if (!list) {
 		check(false, "samples/list.txt opens");
@@ -437,9 +511,10 @@ int main(void)
 	}
 	fclose(list);
 	if (table_rows) {
-		xsdk_log_write("table: video in frames a second, audio in times real time");
-		xsdk_log_write("| clip | decoder | size | frames | C, 1 thread | AltiVec, 1 thread | C, 6 threads | AltiVec, 6 threads |");
-		xsdk_log_write("|---|---|---|---|---|---|---|---|");
+		xsdk_log_write("table: video in frames a second, audio in times real time; MB: malloc's peak while decoding");
+		xsdk_log_write("| clip | decoder | size | frames | C, 1 thread | AltiVec, 1 thread | C, 6 threads | "
+			"AltiVec, 6 threads | MB, 1 thread | MB, 6 threads |");
+		xsdk_log_write("|---|---|---|---|---|---|---|---|---|---|");
 		for (int i = 0; i < table_rows; i++)
 			xsdk_log_write("%s", table[i]);
 	}
