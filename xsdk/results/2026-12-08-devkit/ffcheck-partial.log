@@ -1,0 +1,253 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\XSDK\ffcheck\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+ffcheck: FFmpeg n9.1-12-gb0ab7ae453, CPU flags 0x1, 6 CPUs; verify 4, bench 1, repeat 3
+memory at start: 463 MB free
+PASS: http://192.168.11.10:8000/vp9_480.webm demuxes over HTTP as from the file: 161 packets (0.09 s)
+PASS: h264_480.mp4 demuxes (0.05 s)
+PASS: h264_480.mp4 has the PC's decode of its 2 streams
+PASS: h264_480.mp4 video h264 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_480.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_480.mp4 video h264 854x480 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_480.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: h264_480.mp4 video h264 854x480 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_480.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_480.mp4 video h264 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_480.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+bench | h264_480.mp4 | h264 | 854x480 | 60 | 38.5 | 38.5 | 113.6 | 119.4 | 5 | 13 |
+bench swscale yuv420p 854x480 to bgra: C 33.7 fps, AltiVec 33.7 fps
+PASS: h264_480.mp4 audio aac_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: h264_480.mp4 audio aac_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+bench | h264_480.mp4 | aac | audio 2.0 s | 94 | 128.6x | 133.4x | | | 0.7 | |
+memory h264_480.mp4: malloc peak 1.2 MB; kernel: peak 21 MB in use above the start, 2 MB now, 461 MB free
+PASS: hevc_480.mkv demuxes (0.01 s)
+PASS: hevc_480.mkv has the PC's decode of its 2 streams
+PASS: hevc_480.mkv video hevc 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_480.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_480.mkv video hevc 854x480 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_480.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_480.mkv video hevc 854x480 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_480.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_480.mkv video hevc 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_480.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+bench | hevc_480.mkv | hevc | 854x480 | 60 | 13.0 | 13.0 | 31.7 | 31.3 | 6 | 15 |
+bench swscale yuv420p 854x480 to bgra: C 33.4 fps, AltiVec 33.8 fps
+PASS: hevc_480.mkv audio ac3_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: hevc_480.mkv audio ac3_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+bench | hevc_480.mkv | ac3 | audio 2.0 s | 63 | 87.0x | 89.1x | | | 0.3 | |
+memory hevc_480.mkv: malloc peak 0.8 MB; kernel: peak 23 MB in use above the start, 2 MB now, 461 MB free
+PASS: mpeg4_480.avi demuxes (0.01 s)
+PASS: mpeg4_480.avi has the PC's decode of its 2 streams
+PASS: mpeg4_480.avi video mpeg4 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_480.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_480.avi video mpeg4 854x480 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_480.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg4_480.avi video mpeg4 854x480 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_480.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_480.avi video mpeg4 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_480.avi swscale yuv420p to bgra (AltiVec) as on the PC
+bench | mpeg4_480.avi | mpeg4 | 854x480 | 60 | 139.1 | 139.0 | 318.0 | 316.6 | 3 | 10 |
+bench swscale yuv420p 854x480 to bgra: C 33.6 fps, AltiVec 33.6 fps
+PASS: mpeg4_480.avi audio mp3 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: mpeg4_480.avi audio mp3 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+bench | mpeg4_480.avi | mp3float | audio 2.0 s | 85 | 94.7x | 123.3x | | | 0.1 | |
+memory mpeg4_480.avi: malloc peak 0.6 MB; kernel: peak 18 MB in use above the start, 2 MB now, 461 MB free
+PASS: mpeg2_480.mpg demuxes (0.03 s)
+PASS: mpeg2_480.mpg has the PC's decode of its 2 streams
+PASS: mpeg2_480.mpg video mpeg2video 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_480.mpg swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_480.mpg video mpeg2video 854x480 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_480.mpg swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg2_480.mpg video mpeg2video 854x480 C/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_480.mpg swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_480.mpg video mpeg2video 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_480.mpg swscale yuv420p to bgra (AltiVec) as on the PC
+bench | mpeg2_480.mpg | mpeg2video | 854x480 | 60 | 169.1 | 168.6 | 335.0 | 443.3 | 2 | 2 |
+bench swscale yuv420p 854x480 to bgra: C 33.6 fps, AltiVec 33.7 fps
+PASS: mpeg2_480.mpg audio mp2 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: mpeg2_480.mpg audio mp2 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+bench | mpeg2_480.mpg | mp2 | audio 2.0 s | 84 | 51.6x | 51.6x | | | 0.1 | |
+memory mpeg2_480.mpg: malloc peak 0.6 MB; kernel: peak 9 MB in use above the start, 2 MB now, 461 MB free
+PASS: vp8_480.webm demuxes (0.01 s)
+PASS: vp8_480.webm has the PC's decode of its 2 streams
+PASS: vp8_480.webm video vp8 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_480.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_480.webm video vp8 854x480 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_480.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp8_480.webm video vp8 854x480 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_480.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_480.webm video vp8 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_480.webm swscale yuv420p to bgra (AltiVec) as on the PC
+bench | vp8_480.webm | vp8 | 854x480 | 60 | 36.1 | 36.2 | 107.8 | 107.7 | 2 | 6 |
+bench swscale yuv420p 854x480 to bgra: C 33.4 fps, AltiVec 33.4 fps
+PASS: vp8_480.webm audio vorbis 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: vp8_480.webm audio vorbis 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+bench | vp8_480.webm | vorbis | audio 2.0 s | 99 | 101.6x | 124.6x | | | 0.2 | |
+memory vp8_480.webm: malloc peak 0.7 MB; kernel: peak 14 MB in use above the start, 2 MB now, 461 MB free
+PASS: vp9_480.webm demuxes (0.06 s)
+PASS: vp9_480.webm has the PC's decode of its 2 streams
+PASS: vp9_480.webm video vp9 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp9_480.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp9_480.webm video vp9 854x480 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp9_480.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp9_480.webm video vp9 854x480 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp9_480.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp9_480.webm video vp9 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp9_480.webm swscale yuv420p to bgra (AltiVec) as on the PC
+bench | vp9_480.webm | vp9 | 854x480 | 60 | 11.6 | 11.6 | 23.2 | 23.2 | 3 | 7 |
+bench swscale yuv420p 854x480 to bgra: C 33.4 fps, AltiVec 33.4 fps
+  vp9_480.webm C: 101 frames (PC 101), 63 samples differ, by 1 at most
+PASS: vp9_480.webm audio opus 48000 Hz 2 ch (C): within the float tolerance of the PC
+  vp9_480.webm AltiVec: 101 frames (PC 101), 63 samples differ, by 1 at most
+PASS: vp9_480.webm audio opus 48000 Hz 2 ch (AltiVec): within the float tolerance of the PC
+bench | vp9_480.webm | opus | audio 2.0 s | 101 | 51.0x | 51.1x | | | 0.3 | |
+memory vp9_480.webm: malloc peak 0.7 MB; kernel: peak 14 MB in use above the start, 2 MB now, 461 MB free
+PASS: h264_720.mp4 demuxes (0.09 s)
+PASS: h264_720.mp4 has the PC's decode of its 1 streams
+PASS: h264_720.mp4 video h264 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_720.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_720.mp4 video h264 1280x720 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_720.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: h264_720.mp4 video h264 1280x720 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_720.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_720.mp4 video h264 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_720.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+bench | h264_720.mp4 | h264 | 1280x720 | 60 | 17.8 | 17.8 | 50.8 | 51.0 | 10 | 26 |
+bench swscale yuv420p 1280x720 to bgra: C 14.9 fps, AltiVec 14.9 fps
+memory h264_720.mp4: malloc peak 26.6 MB; kernel: peak 35 MB in use above the start, 2 MB now, 461 MB free
+PASS: hevc_720.mkv demuxes (0.01 s)
+PASS: hevc_720.mkv has the PC's decode of its 1 streams
+PASS: hevc_720.mkv video hevc 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_720.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_720.mkv video hevc 1280x720 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_720.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_720.mkv video hevc 1280x720 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_720.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_720.mkv video hevc 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_720.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+bench | hevc_720.mkv | hevc | 1280x720 | 60 | 6.2 | 6.2 | 17.0 | 17.0 | 13 | 32 |
+bench swscale yuv420p 1280x720 to bgra: C 14.8 fps, AltiVec 14.8 fps
+memory hevc_720.mkv: malloc peak 33.0 MB; kernel: peak 41 MB in use above the start, 2 MB now, 461 MB free
+PASS: mpeg4_720.avi demuxes (0.02 s)
+PASS: mpeg4_720.avi has the PC's decode of its 1 streams
+PASS: mpeg4_720.avi video mpeg4 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_720.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_720.avi video mpeg4 1280x720 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_720.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg4_720.avi video mpeg4 1280x720 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_720.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_720.avi video mpeg4 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_720.avi swscale yuv420p to bgra (AltiVec) as on the PC
+bench | mpeg4_720.avi | mpeg4 | 1280x720 | 60 | 65.2 | 65.2 | 155.0 | 155.3 | 6 | 21 |
+bench swscale yuv420p 1280x720 to bgra: C 14.7 fps, AltiVec 14.7 fps
+memory mpeg4_720.avi: malloc peak 21.6 MB; kernel: peak 30 MB in use above the start, 2 MB now, 461 MB free
+PASS: mpeg2_720.ts demuxes (0.03 s)
+PASS: mpeg2_720.ts has the PC's decode of its 1 streams
+PASS: mpeg2_720.ts video mpeg2video 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_720.ts swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_720.ts video mpeg2video 1280x720 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_720.ts swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg2_720.ts video mpeg2video 1280x720 C/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_720.ts swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_720.ts video mpeg2video 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_720.ts swscale yuv420p to bgra (AltiVec) as on the PC
+bench | mpeg2_720.ts | mpeg2video | 1280x720 | 60 | 80.2 | 80.2 | 217.3 | 172.0 | 4 | 4 |
+bench swscale yuv420p 1280x720 to bgra: C 14.7 fps, AltiVec 14.7 fps
+memory mpeg2_720.ts: malloc peak 6.5 MB; kernel: peak 13 MB in use above the start, 2 MB now, 461 MB free
+PASS: vp8_720.webm demuxes (0.01 s)
+PASS: vp8_720.webm has the PC's decode of its 1 streams
+PASS: vp8_720.webm video vp8 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_720.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_720.webm video vp8 1280x720 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_720.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp8_720.webm video vp8 1280x720 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_720.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_720.webm video vp8 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_720.webm swscale yuv420p to bgra (AltiVec) as on the PC
+bench | vp8_720.webm | vp8 | 1280x720 | 60 | 17.9 | 17.9 | 53.8 | 53.9 | 5 | 12 |
+bench swscale yuv420p 1280x720 to bgra: C 14.7 fps, AltiVec 14.7 fps
+memory vp8_720.webm: malloc peak 13.2 MB; kernel: peak 21 MB in use above the start, 2 MB now, 461 MB free
+PASS: vp9_720.webm demuxes (0.13 s)
+PASS: vp9_720.webm has the PC's decode of its 1 streams
+PASS: vp9_720.webm video vp9 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp9_720.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp9_720.webm video vp9 1280x720 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp9_720.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp9_720.webm video vp9 1280x720 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp9_720.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp9_720.webm video vp9 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp9_720.webm swscale yuv420p to bgra (AltiVec) as on the PC
+bench | vp9_720.webm | vp9 | 1280x720 | 60 | 6.1 | 6.1 | 16.0 | 16.0 | 6 | 14 |
+bench swscale yuv420p 1280x720 to bgra: C 14.8 fps, AltiVec 14.8 fps
+memory vp9_720.webm: malloc peak 15.1 MB; kernel: peak 22 MB in use above the start, 2 MB now, 461 MB free
+PASS: h264_1080.mp4 demuxes (0.16 s)
+PASS: h264_1080.mp4 has the PC's decode of its 1 streams
+PASS: h264_1080.mp4 video h264 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_1080.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_1080.mp4 video h264 1920x1080 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_1080.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: h264_1080.mp4 video h264 1920x1080 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_1080.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_1080.mp4 video h264 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_1080.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+bench | h264_1080.mp4 | h264 | 1920x1080 | 60 | 7.3 | 7.3 | 22.3 | 22.3 | 22 | 54 |
+bench swscale yuv420p 1920x1080 to bgra: C 6.4 fps, AltiVec 6.4 fps
+memory h264_1080.mp4: malloc peak 55.1 MB; kernel: peak 65 MB in use above the start, 2 MB now, 461 MB free
+PASS: hevc_1080.mkv demuxes (0.02 s)
+PASS: hevc_1080.mkv has the PC's decode of its 1 streams
+PASS: hevc_1080.mkv video hevc 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_1080.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_1080.mkv video hevc 1920x1080 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_1080.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_1080.mkv video hevc 1920x1080 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_1080.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_1080.mkv video hevc 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_1080.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+bench | hevc_1080.mkv | hevc | 1920x1080 | 60 | 3.0 | 3.0 | 8.6 | 8.6 | 29 | 71 |
+bench swscale yuv420p 1920x1080 to bgra: C 6.5 fps, AltiVec 6.4 fps
+memory hevc_1080.mkv: malloc peak 72.6 MB; kernel: peak 83 MB in use above the start, 2 MB now, 461 MB free
+PASS: mpeg4_1080.avi demuxes (0.03 s)
+PASS: mpeg4_1080.avi has the PC's decode of its 1 streams
+PASS: mpeg4_1080.avi video mpeg4 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_1080.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_1080.avi video mpeg4 1920x1080 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_1080.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg4_1080.avi video mpeg4 1920x1080 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_1080.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_1080.avi video mpeg4 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_1080.avi swscale yuv420p to bgra (AltiVec) as on the PC
+bench | mpeg4_1080.avi | mpeg4 | 1920x1080 | 60 | 27.1 | 27.1 | 74.9 | 74.4 | 13 | 44 |
+bench swscale yuv420p 1920x1080 to bgra: C 6.6 fps, AltiVec 6.6 fps
+memory mpeg4_1080.avi: malloc peak 45.3 MB; kernel: peak 55 MB in use above the start, 2 MB now, 461 MB free
+PASS: mpeg2_1080.ts demuxes (0.05 s)
+PASS: mpeg2_1080.ts has the PC's decode of its 1 streams
+PASS: mpeg2_1080.ts video mpeg2video 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_1080.ts swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_1080.ts video mpeg2video 1920x1080 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_1080.ts swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg2_1080.ts video mpeg2video 1920x1080 C/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_1080.ts swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_1080.ts video mpeg2video 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_1080.ts swscale yuv420p to bgra (AltiVec) as on the PC
+bench | mpeg2_1080.ts | mpeg2video | 1920x1080 | 60 | 32.1 | 32.0 | 92.0 | 85.1 | 9 | 9 |
+bench swscale yuv420p 1920x1080 to bgra: C 6.5 fps, AltiVec 6.5 fps
+memory mpeg2_1080.ts: malloc peak 14.0 MB; kernel: peak 20 MB in use above the start, 2 MB now, 461 MB free
+PASS: vp8_1080.webm demuxes (0.03 s)
+PASS: vp8_1080.webm has the PC's decode of its 1 streams
+PASS: vp8_1080.webm video vp8 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_1080.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_1080.webm video vp8 1920x1080 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_1080.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp8_1080.webm video vp8 1920x1080 C/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_1080.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_1080.webm video vp8 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_1080.webm swscale yuv420p to bgra (AltiVec) as on the PC
+bench | vp8_1080.webm | vp8 | 1920x1080 | 60 | 8.2 | 8.2 | 25.2 | 25.3 | 12 | 27 |
+bench swscale yuv420p 1920x1080 to bgra: C 6.5 fps, AltiVec 6.5 fps
+memory vp8_1080.webm: malloc peak 28.8 MB; kernel: peak 39 MB in use above the start, 2 MB now, 461 MB free
+PASS: vp9_1080.webm demuxes (0.27 s)
+PASS: vp9_1080.webm has the PC's decode of its 1 streams
+PASS: vp9_1080.webm video vp9 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp9_1080.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp9_1080.webm video vp9 1920x1080 AV/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp9_1080.webm swscale yuv420p to bgra (AltiVec) as on the PC

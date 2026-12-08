@@ -177,11 +177,46 @@ What the table says, Xenia's numbers being what they are:
 - **Memory:** at 1080p with 6 threads HEVC takes 71 MB and H.264 54 MB (frame threading keeps reference frames for each
   thread); with 1 thread, about 40% of that.
 
-**The devkit:** not run. The devkit (192.168.11.237) was hung throughout: XBDM's port accepted connections but never
-answered. The console's speed, its correctness, the AltiVec and threads comparison and its memory figures are still to
-be measured there; until then, nothing above is a console result. To do on it: the full run (`verify 4`, `bench 1`,
-`repeat 3`), whether `blockdsp`'s `dcbzl` probe picks the 128-byte clear (Xenia may not model Xenon's cache lines), and
-the HTTP check against the PC's address.
+**The devkit (2026-12-08), libraries at `b0ab7ae`:** `verify 4`, `bench 1`, `repeat 3`, and the HTTP check against the
+PC (`results/2026-12-08-devkit/ffcheck-partial.log`). The run was stopped after 33 minutes, in its last video clip:
+189 checks passed and none failed, and the table below has every video clip but `vp9_1080.webm`. Not reached: that
+clip's 6-thread checks and timings, and the audio-only clips (`aac.m4a` to `pcm.wav`); the 480p clips' sound tracks
+(AAC, AC-3, MP3, MP2, Vorbis, Opus) were checked and timed.
+- **Correct on the console:** every video clip checked decodes bit-exactly as on the PC in all four ways, libswscale's
+  BGRA matches, the sound tracks match (Opus within the float tolerance), and the HTTP demux gives the file's 161
+  packets.
+- **Speed:** the console decodes 3 to 7 times slower than Xenia on this PC. With 6 threads, real time (30 fps) holds
+  for H.264, VP8, MPEG-4 and MPEG-2 to 720p and for MPEG-4 and MPEG-2 at 1080p; H.264 1080p reaches 22 fps, and HEVC
+  and VP9 only 23-32 fps at 480p and 16-17 at 720p.
+- **Threads:** 6 threads are 2 to 3.1 times faster than 1: about 3 times for H.264 and VP8, 2.4 to 2.9 for HEVC, 2 to
+  2.6 for VP9, 2.3 to 2.9 for MPEG-4 and MPEG-2, more at the larger sizes.
+- **AltiVec:** no difference on the console either, within 1% with 1 thread. MPEG-2 with 6 threads swings both ways
+  (335 against 443 fps at 480p, 217 against 172 at 720p), which looks like slice threading's noise, not AltiVec.
+- **libswscale to BGRA is the bottleneck:** 33.5 fps at 480p, 14.8 at 720p, 6.5 at 1080p, AltiVec or not, on one
+  thread. Frames have to go to the GPU as YUV (a shader converts them), not through libswscale.
+- **Memory:** malloc's peak matches Xenia's (H.264 1080p 55 MB, HEVC 73 MB with 6 threads); the kernel's peak in use is
+  about 10 MB above it. 463 MB was free at the start.
+- Not answered yet: whether `blockdsp`'s `dcbzl` probe picks the 128-byte clear.
+
+| clip | decoder | size | frames | C, 1 thread | AltiVec, 1 thread | C, 6 threads | AltiVec, 6 threads | MB, 1 thread | MB, 6 threads |
+|---|---|---|---|---|---|---|---|---|---|
+| h264_480.mp4 | h264 | 854x480 | 60 | 38.5 | 38.5 | 113.6 | 119.4 | 5 | 13 |
+| hevc_480.mkv | hevc | 854x480 | 60 | 13.0 | 13.0 | 31.7 | 31.3 | 6 | 15 |
+| mpeg4_480.avi | mpeg4 | 854x480 | 60 | 139.1 | 139.0 | 318.0 | 316.6 | 3 | 10 |
+| mpeg2_480.mpg | mpeg2video | 854x480 | 60 | 169.1 | 168.6 | 335.0 | 443.3 | 2 | 2 |
+| vp8_480.webm | vp8 | 854x480 | 60 | 36.1 | 36.2 | 107.8 | 107.7 | 2 | 6 |
+| vp9_480.webm | vp9 | 854x480 | 60 | 11.6 | 11.6 | 23.2 | 23.2 | 3 | 7 |
+| h264_720.mp4 | h264 | 1280x720 | 60 | 17.8 | 17.8 | 50.8 | 51.0 | 10 | 26 |
+| hevc_720.mkv | hevc | 1280x720 | 60 | 6.2 | 6.2 | 17.0 | 17.0 | 13 | 32 |
+| mpeg4_720.avi | mpeg4 | 1280x720 | 60 | 65.2 | 65.2 | 155.0 | 155.3 | 6 | 21 |
+| mpeg2_720.ts | mpeg2video | 1280x720 | 60 | 80.2 | 80.2 | 217.3 | 172.0 | 4 | 4 |
+| vp8_720.webm | vp8 | 1280x720 | 60 | 17.9 | 17.9 | 53.8 | 53.9 | 5 | 12 |
+| vp9_720.webm | vp9 | 1280x720 | 60 | 6.1 | 6.1 | 16.0 | 16.0 | 6 | 14 |
+| h264_1080.mp4 | h264 | 1920x1080 | 60 | 7.3 | 7.3 | 22.3 | 22.3 | 22 | 54 |
+| hevc_1080.mkv | hevc | 1920x1080 | 60 | 3.0 | 3.0 | 8.6 | 8.6 | 29 | 71 |
+| mpeg4_1080.avi | mpeg4 | 1920x1080 | 60 | 27.1 | 27.1 | 74.9 | 74.4 | 13 | 44 |
+| mpeg2_1080.ts | mpeg2video | 1920x1080 | 60 | 32.1 | 32.0 | 92.0 | 85.1 | 9 | 9 |
+| vp8_1080.webm | vp8 | 1920x1080 | 60 | 8.2 | 8.2 | 25.2 | 25.3 | 12 | 27 |
 
 ## Using it from the ADK
 
