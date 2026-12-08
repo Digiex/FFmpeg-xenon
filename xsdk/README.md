@@ -12,7 +12,7 @@ The commits on `n9.1`:
 | `avformat/network: build where getaddrinfo has no getnameinfo or TCP_MAXSEG` | xsdk's sockets have neither |
 | `ppc: a xenon CPU, without the AltiVec code VMX128 can't run` | `--cpu=xenon` and `HAVE_VMX128` (below) |
 | `avutil/random_seed, avformat/network: getentropy, and no clock() or pipe()` | xsdk's C library |
-| `avutil/thread: place FFmpeg's threads on the hardware threads under xsdk` | see "Threads" below |
+| `avutil/thread: on xsdk, spread new threads over the hardware threads` | see "Threads" below |
 | `xsdk: ...` | this folder: the build script, the checks and their results |
 
 ## Building
