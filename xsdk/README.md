@@ -229,7 +229,7 @@ what each still lacks:
   audio one, and the clock: the audio sets it, video frames are shown when it reaches them and dropped when late, and
   it runs by itself where there is no audio. The ADK wraps it in `MediaPlayer` and a `VideoView` control.
 - **A DLL of its own.** The shim and the five `lib*.a` are linked into `adkmedia.dll` (the ADK's `native/media`,
-  `tools/Build-MediaDll.ps1`), a title DLL built with xsdk's `elf2xex --title-dll` at 0x8F000000: 8.3 MB, 10.2 MB
+  `tools/Build-MediaDll.ps1`), a title DLL built with xsdk's `elf2xex --title-dll` at 0x88000000: 8.3 MB, 10.2 MB
   loaded. The DLL has its own xsdk C runtime, which its first export sets up (heap, locks, pthreads), since the title
   that loads it, the ADK's .NET host, has one of its own. An app that sets `Adk360Media` gets it beside
   `default.xex`, with `COPYING.LGPLv2.1` and a notice, and the .NET runtime loads it (`XexLoadImage`) the first time a
