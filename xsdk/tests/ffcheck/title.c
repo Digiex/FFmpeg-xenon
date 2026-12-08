@@ -179,7 +179,7 @@ static void compare_pcm(void *context, const int16_t *samples, int count)
 
 static bool float_decoder(const char *codec)
 {
-	static const char *const names[] = { "vorbis", "opus", "eac3", "mp3float", "mp2float", "aac", "ac3" };
+	static const char *const names[] = { "vorbis", "opus", "eac3", "mp3float", "mp2float", "aac", "ac3", "wmav1", "wmav2", "wmapro", "dca" };
 	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
 		if (!strcmp(codec, names[i]))
 			return true;

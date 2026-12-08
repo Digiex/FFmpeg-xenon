@@ -68,6 +68,16 @@ for size in 480 720 1080; do
 		$(a -c:a libvorbis -q:a 4)
 	encode vp9_$size.webm "${video[@]:0:4}" "${audio[@]}" "${video[@]:4}" -c:v libvpx-vp9 -deadline good -cpu-used 4 \
 		-row-mt 1 $(a -c:a libopus -b:a 128k)
+	# WMV 8 with WMA 2, in ASF. FFmpeg has no WMV 9 or VC-1 encoder, so those decoders have no clip of their own.
+	encode wmv2_$size.wmv "${video[@]:0:4}" "${audio[@]}" "${video[@]:4}" -c:v wmv2 $(a -c:a wmav2 -b:a 128k)
+	if [ $size = 480 ]; then
+		# The older formats, at 480p only: MS-MPEG-4 v3 (DivX 3) with MS ADPCM in AVI, Sorenson H.263 with AAC in FLV,
+		# Motion JPEG with PCM in AVI, Theora with Vorbis in Ogg.
+		encode msmpeg4_$size.avi "${video[@]:0:4}" "${audio[@]}" "${video[@]:4}" -c:v msmpeg4 -c:a adpcm_ms
+		encode flv_$size.flv "${video[@]:0:4}" "${audio[@]}" "${video[@]:4}" -c:v flv -c:a aac -b:a 128k
+		encode mjpeg_$size.avi "${video[@]:0:4}" "${audio[@]}" "${video[@]:4:2}" -pix_fmt yuvj420p -c:v mjpeg -q:v 4 -c:a pcm_s16le
+		encode theora_$size.ogv "${video[@]:0:4}" "${audio[@]}" "${video[@]:4}" -c:v libtheora -c:a libvorbis -q:a 4
+	fi
 done
 
 tone=(-f lavfi -t $audio_seconds -i "$tones" -ac 2)
@@ -79,5 +89,10 @@ encode vorbis.ogg "${tone[@]}" -c:a libvorbis -q:a 4
 encode opus.opus "${tone[@]}" -c:a libopus -b:a 128k
 encode flac.flac "${tone[@]}" -c:a flac
 encode pcm.wav "${tone[@]}" -c:a pcm_s16le
+encode wma.wma "${tone[@]}" -c:a wmav2 -b:a 128k
+encode alac.m4a "${tone[@]}" -c:a alac
+encode dts.dts "${tone[@]}" -c:a dca -strict -2 -b:a 768k
+encode aiff.aiff "${tone[@]}" -c:a pcm_s16be
+encode adpcm_ima.wav "${tone[@]}" -c:a adpcm_ima_wav
 mv "$out/list.txt.new" "$out/list.txt"
 echo "make_samples.sh: $(wc -l < "$out/list.txt") clips in $out"

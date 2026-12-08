@@ -37,12 +37,16 @@ What `build_ffmpeg.sh` sets:
 - **Flags:** `-fno-pic -mstrict-align -fno-tree-vectorize -fno-tree-slp-vectorize`, as Skia's xsdk build has them:
   GCC's vectoriser reaches for the integer vector multiplies VMX128 lacks.
 - **What's in it:** the playback set in `components.sh`, and nothing else (`--disable-everything`):
-  - decoders: H.264, HEVC, MPEG-4 Part 2 (and H.263), MPEG-1/2, VP8, VP9; AAC, MP3, MP2, AC-3, E-AC-3, Vorbis, Opus,
-    FLAC, PCM (s16/s24/s32/u8/f32, A-law, µ-law). AAC, MP3, MP2 and AC-3 come as both FFmpeg's float decoders and its
-    fixed-point ones (`aac_fixed`, `mp3`, `mp2`, `ac3_fixed`);
-  - demuxers: MP4/MOV, Matroska/WebM, AVI, MPEG-TS, MPEG-PS, MPEG video, MP3, Ogg, WAV, and raw AAC, AC-3, E-AC-3,
-    FLAC, H.264, HEVC and MPEG-4;
-  - parsers for each codec; the `file`, `http` and `tcp` protocols (below); libswscale and libswresample.
+  - decoders: H.264, HEVC, MPEG-4 Part 2 (and H.263), MPEG-1/2, VP8, VP9, Windows Media Video 7/8/9 and VC-1 (with
+    MS-MPEG-4 v1-v3), Sorenson H.263 (Flash video), Motion JPEG, Theora; AAC, MP3, MP2, AC-3, E-AC-3, Vorbis, Opus,
+    FLAC, Windows Media Audio 1/2, Pro and Lossless, ALAC, DTS, MS and IMA ADPCM, PCM (s16/s24/s32/u8/f32, A-law,
+    µ-law). AAC, MP3, MP2 and AC-3 come as both FFmpeg's float decoders and its fixed-point ones (`aac_fixed`, `mp3`,
+    `mp2`, `ac3_fixed`);
+  - demuxers: MP4/MOV, Matroska/WebM, AVI, ASF (WMV/WMA), xWMA, FLV, MPEG-TS, MPEG-PS, MPEG video, MP3, Ogg, WAV,
+    AIFF, CAF, HLS playlists, and raw AAC, AC-3, E-AC-3, DTS, FLAC, H.264, HEVC and MPEG-4;
+  - parsers for each codec; the `file`, `http`, `tcp` and `crypto` (HLS's AES-128) protocols (below); libswscale and
+    libswresample.
+  - Not in it: RealMedia, and anything that needs TLS (`https://`, as xsdk has none to give FFmpeg).
 - **Tables:** `--enable-hardcoded-tables`. Without it, the decoders fill their tables at run time with newlib's libm,
   whose results differ from glibc's in the last bit here and there, and AAC came out 1 sample in 94 frames off the PC.
   With it, the tables are computed on the PC at build time, and also cost no time or memory when a decoder opens.
@@ -80,7 +84,7 @@ that uses them out of the build, so FFmpeg's C code runs there instead:
 
 | Library | AltiVec that stays | AltiVec kept out (C instead) |
 |---|---|---|
-| libavcodec | H.264 IDCTs (4x4, 8x8, DC) and luma loop filter; hpeldsp (MPEG-1/2/4 half-pel MC); blockdsp; videodsp; VP8 full-pel copy; MPEG audio (MP2/MP3) and Vorbis DSP | H.264 chroma MC, qpel (luma MC) and weighted prediction; the HEVC 4x4 IDCT; the MPEG IDCT; MPEG-4 GMC; H.263 dequantisation; VP8 subpel MC; me_cmp (an encoder's) |
+| libavcodec | H.264 IDCTs (4x4, 8x8, DC) and luma loop filter; hpeldsp (MPEG-1/2/4 half-pel MC); blockdsp; videodsp; VP8 full-pel copy; the VC-1 inverse transforms; MPEG audio (MP2/MP3) and Vorbis DSP | H.264 chroma MC, qpel (luma MC) and weighted prediction; the HEVC 4x4 IDCT; the MPEG IDCT; MPEG-4 GMC; H.263 dequantisation; VP8 subpel MC; VC-1 chroma MC; the VP3/Theora IDCT; me_cmp (an encoder's) |
 | libavutil | float_dsp (AAC, AC-3, Opus, Vorbis) | |
 | libswscale | float writers, yuv2yuv | the horizontal scaler, `yuv2planeX`, the packed RGB writers, UYVY to RGB32 |
 
@@ -134,6 +138,12 @@ rest must match exactly. `ffcheck.txt` beside the XEX picks clips and passes (it
   libraries rebuilt at `2728a6e` (this branch with this README) pass the same 224 decode checks again, without the HTTP
   check or the timed runs (`results/2026-12-08-xenia/ffcheck-verify-2728a6e.log`).
   So do the libraries at `b0ab7ae`, with `av_xsdk_set_hardware_threads` (`ffcheck-verify-b0ab7ae.log`).
+- With the Windows Media set and the other formats added (WMV 8 at 480p, 720p and 1080p with WMA 2; MS-MPEG-4 v3 with
+  MS ADPCM, FLV with AAC, Motion JPEG with PCM, Theora with Vorbis at 480p; WMA, ALAC, DTS, AIFF and IMA ADPCM), 38
+  clips: 324 checks passed, none failed (`ffcheck-verify-formats.log`). Every new video clip decodes bit-exactly as
+  on the PC, and ALAC, DTS, AIFF and the ADPCMs are bit-exact; WMA 2 is bit-exact in C and within 1 with AltiVec (91
+  samples). FFmpeg has no WMV 9, VC-1 or WMA Pro encoder, so those decoders build and link but have no clip. WMV 7/8
+  and MS-MPEG-4 have no frame or slice threading in FFmpeg: they decode on one thread whatever `thread_count` says.
 
 Xenia's results are not evidence of the console's speed, or of its correctness either: Xenia runs AltiVec on the PC's
 SSE, may run instructions the console lacks, and runs each thread on a PC core of its own. They show that the code

@@ -336,6 +336,8 @@ static void vc1_inv_trans_8x4_altivec(uint8_t *dest, ptrdiff_t stride,
     ADD (dest, src3, perm1)
 }
 
+/* VMX128 (Xenon) lacks the integer vector multiplies the chroma MC uses; the transforms stay. */
+#if !HAVE_VMX128
 #define PUT_OP_U8_ALTIVEC(d, s, dst) d = s
 #define AVG_OP_U8_ALTIVEC(d, s, dst) d = vec_avg(dst, s)
 
@@ -350,6 +352,7 @@ static void vc1_inv_trans_8x4_altivec(uint8_t *dest, ptrdiff_t stride,
 #include "h264chroma_template.c"
 #undef OP_U8_ALTIVEC
 #undef PREFIX_no_rnd_vc1_chroma_mc8_altivec
+#endif /* !HAVE_VMX128 */
 
 #endif /* HAVE_ALTIVEC */
 
@@ -361,7 +364,9 @@ av_cold void ff_vc1dsp_init_ppc(VC1DSPContext *dsp)
 
     dsp->vc1_inv_trans_8x8 = vc1_inv_trans_8x8_altivec;
     dsp->vc1_inv_trans_8x4 = vc1_inv_trans_8x4_altivec;
+#if !HAVE_VMX128
     dsp->put_no_rnd_vc1_chroma_pixels_tab[0] = put_no_rnd_vc1_chroma_mc8_altivec;
     dsp->avg_no_rnd_vc1_chroma_pixels_tab[0] = avg_no_rnd_vc1_chroma_mc8_altivec;
+#endif
 #endif /* HAVE_ALTIVEC */
 }
