@@ -2495,6 +2495,7 @@ SYSTEM_FUNCS="
     eventfd
     fcntl
     getaddrinfo
+    getnameinfo
     getauxval
     getenv
     gethrtime
@@ -6787,6 +6788,7 @@ fi
 
 if ! disabled network; then
     check_func getaddrinfo $network_extralibs
+    check_func getnameinfo $network_extralibs
     check_func inet_aton $network_extralibs
 
     check_type netdb.h "struct addrinfo"
@@ -6810,6 +6812,7 @@ if ! disabled network; then
         { check_func_headers winsock2.h closesocket -lws2_32 &&
             network_extralibs="-lws2_32"; } || disable winsock2_h network
         check_func_headers ws2tcpip.h getaddrinfo $network_extralibs
+        check_func_headers ws2tcpip.h getnameinfo $network_extralibs
 
         check_type ws2tcpip.h socklen_t
         check_type ws2tcpip.h "struct addrinfo"

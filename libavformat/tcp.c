@@ -134,13 +134,13 @@ static int customize_fd(void *ctx, int fd, int family)
         }
     }
 
-#if !HAVE_WINSOCK2_H
+#if !HAVE_WINSOCK2_H && defined(TCP_MAXSEG)
     if (s->tcp_mss > 0) {
         if (setsockopt (fd, IPPROTO_TCP, TCP_MAXSEG, &s->tcp_mss, sizeof (s->tcp_mss))) {
             ff_log_net_error(ctx, AV_LOG_WARNING, "setsockopt(TCP_MAXSEG)");
         }
     }
-#endif /* !HAVE_WINSOCK2_H */
+#endif /* !HAVE_WINSOCK2_H && TCP_MAXSEG */
 
     return 0;
 }

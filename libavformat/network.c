@@ -453,15 +453,32 @@ static void interleave_addrinfo(struct addrinfo *base)
     }
 }
 
+/* An address and port as numbers. A C library may have getaddrinfo but no
+ * getnameinfo; there only IPv4 addresses are written out. */
+static void numeric_address(const struct addrinfo *addr, char *host, size_t host_size,
+                            char *port, size_t port_size)
+{
+#if HAVE_GETNAMEINFO || !HAVE_GETADDRINFO
+    getnameinfo(addr->ai_addr, addr->ai_addrlen, host, host_size, port, port_size,
+                NI_NUMERICHOST | NI_NUMERICSERV);
+#else
+    snprintf(host, host_size, "?");
+    snprintf(port, port_size, "?");
+    if (addr->ai_family == AF_INET) {
+        const struct sockaddr_in *sin = (const struct sockaddr_in *)addr->ai_addr;
+        inet_ntop(AF_INET, &sin->sin_addr, host, host_size);
+        snprintf(port, port_size, "%d", ntohs(sin->sin_port));
+    }
+#endif
+}
+
 static void print_address_list(void *ctx, const struct addrinfo *addr,
                                const char *title)
 {
     char hostbuf[100], portbuf[20];
     av_log(ctx, AV_LOG_DEBUG, "%s:\n", title);
     while (addr) {
-        getnameinfo(addr->ai_addr, addr->ai_addrlen,
-                    hostbuf, sizeof(hostbuf), portbuf, sizeof(portbuf),
-                    NI_NUMERICHOST | NI_NUMERICSERV);
+        numeric_address(addr, hostbuf, sizeof(hostbuf), portbuf, sizeof(portbuf));
         av_log(ctx, AV_LOG_DEBUG, "Address %s port %s\n", hostbuf, portbuf);
         addr = addr->ai_next;
     }
@@ -553,9 +570,7 @@ int ff_connect_parallel(struct addrinfo *addrs, int timeout_ms_per_address,
     while (nb_attempts > 0 || addrs) {
         // Start a new connection attempt, if possible.
         if (nb_attempts < parallel && addrs) {
-            getnameinfo(addrs->ai_addr, addrs->ai_addrlen,
-                        hostbuf, sizeof(hostbuf), portbuf, sizeof(portbuf),
-                        NI_NUMERICHOST | NI_NUMERICSERV);
+            numeric_address(addrs, hostbuf, sizeof(hostbuf), portbuf, sizeof(portbuf));
             av_log(h, AV_LOG_VERBOSE, "Starting connection attempt to %s port %s\n",
                                       hostbuf, portbuf);
             last_err = start_connect_attempt(&attempts[nb_attempts], &addrs,
@@ -609,9 +624,7 @@ int ff_connect_parallel(struct addrinfo *addrs, int timeout_ms_per_address,
                         if (j != i)
                             closesocket(attempts[j].fd);
                     *fd = attempts[i].fd;
-                    getnameinfo(attempts[i].addr->ai_addr, attempts[i].addr->ai_addrlen,
-                                hostbuf, sizeof(hostbuf), portbuf, sizeof(portbuf),
-                                NI_NUMERICHOST | NI_NUMERICSERV);
+                    numeric_address(attempts[i].addr, hostbuf, sizeof(hostbuf), portbuf, sizeof(portbuf));
                     av_log(h, AV_LOG_VERBOSE, "Successfully connected to %s port %s\n",
                                               hostbuf, portbuf);
                     return 0;
@@ -624,9 +637,7 @@ int ff_connect_parallel(struct addrinfo *addrs, int timeout_ms_per_address,
             // Error (or timeout) for this socket; close the socket and remove
             // it from the attempts/pfd arrays, to let a new attempt start
             // directly.
-            getnameinfo(attempts[i].addr->ai_addr, attempts[i].addr->ai_addrlen,
-                        hostbuf, sizeof(hostbuf), portbuf, sizeof(portbuf),
-                        NI_NUMERICHOST | NI_NUMERICSERV);
+            numeric_address(attempts[i].addr, hostbuf, sizeof(hostbuf), portbuf, sizeof(portbuf));
             av_log(h, AV_LOG_VERBOSE, "Connection attempt to %s port %s "
                                       "failed: %s\n", hostbuf, portbuf, av_err2str(last_err));
             closesocket(attempts[i].fd);
