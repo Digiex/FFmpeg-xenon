@@ -1,0 +1,19 @@
+game:\default.log
+named after \Device\Harddisk0\Partition1\XSDK\micro\default.xex
+no net_log.txt beside the .xex, so not over the network
+to DbgPrint too, as dbgprint.txt asks
+micro: start
+micro: add, independent                   1.58 cycles each
+micro: mullw, independent                 11.21 cycles each
+micro: mullw, dependent chain             11.21 cycles each
+micro: mulli 58, independent              7.18 cycles each
+micro: slwi+add/subf (a x58 as shifts)    1.76 cycles each
+micro: lbz, independent                   2.87 cycles each
+micro: lbz then use                       1.76 cycles each
+micro: lhz, independent                   2.39 cycles each
+micro: lha, independent                   21.33 cycles each
+micro: extsb, independent                 1.56 cycles each
+micro: vaddshs (VMX), independent         1.51 cycles each
+micro: vslh (VMX), independent            1.57 cycles each
+micro: done
+exit: status 0

@@ -1,0 +1,123 @@
+# HEVC on the console: where the time goes, and how to make it faster (2026-12-08)
+
+HEVC was the slowest decoder on the console: with the three hardware threads the ADK's player gives FFmpeg, it
+decoded 480p at 18 frames a second, short of real time, and 720p at 9. This is what the devkit says it spends that time
+on, and what makes it faster. All numbers are the devkit's (192.168.11.237, kernel 17559) unless they say otherwise;
+the clips are the check's (`tests/make_samples.sh`: x265 `fast`, 8-bit Main, 1.5 Mbit/s at 480p, 3 at 720p, 6 at
+1080p, 60 frames).
+
+## Short version
+
+1. **The C code is slow on Xenon for two reasons GCC doesn't know about:** `mullw` takes 11 cycles and doesn't
+   pipeline, and `lha` (a signed 16-bit load) is microcoded at 21 cycles, against about 2 for `lhz` or an add. HEVC's
+   motion compensation, two thirds of the decode, is made of exactly those: 8 multiplies a pixel a pass, and `lha`
+   for every tap of the second pass of a 2-D filter.
+2. **Fixing that in C, bit-exact, makes HEVC 68-83% faster** (prototype below): 480p with the player's three threads
+   goes from 18.4 to 33.6 frames a second, 720p from 9.4 to 17.0, 1080p from 4.4 to 8.0.
+3. **Next, in order:** the same for the chroma filters and the bi-predicted and weighted paths; the player decoding on
+   more hardware threads while a video plays; VMX128 motion compensation; and the toolchain (`lha` and the multiply
+   costs in xsdk's GCC patch), which would help every decoder, libswscale, Skia and the runtime at once.
+
+## What the console spends HEVC's time on
+
+**Thread layouts** (`hevcbench`, decode only, frames a second; `player` is the ADK player's layout: FFmpeg's threads on
+hardware threads 3, 4 and 5, the decode called from 3):
+
+| clip | 1 thread | player, 3 on 3-5 | 4 on 2-5 | 5 on 1-5 | 6, all | 6, slice threading only |
+|---|---|---|---|---|---|---|
+| 480p | 11.9 | 18.4 | 22.7 | 28.3 | 30.1 | 20.1 |
+| 720p | 5.9 | 9.4 | 11.8 | 14.8 | 17.5 | 11.5 |
+| 1080p | 2.8 | 4.4 | 5.8 | 7.0 | 8.4 | 7.2 |
+
+- Frame threading scales with the hardware threads it gets; slice threading (WPP) is worse at every size.
+- Skipping the loop filter (`skip_loop_filter = all`, the player's first step when it falls behind) gained only 6-8%:
+  deblocking and SAO are a small part on the console. Skipping the non-reference frames as well (its second step)
+  doubles the packets a second but shows 25 of 60 frames.
+- `AV_CODEC_FLAG2_FAST` changes nothing for HEVC.
+- Throughput per pixel is the same at every size (4.9, 5.4 and 5.8 Mpixel/s with 1 thread), though a 480p frame fits
+  the 1 MB L2 and a 1080p one doesn't: HEVC isn't waiting on memory, it's computing.
+
+**The profile** (`xbdm_profile.py`, 720p on one thread, 344 samples of the decoding thread):
+
+| | console | PC (gprof, the same C code) |
+|---|---|---|
+| motion compensation (luma `put_*luma*`, `qpel`) | ~60% | |
+| motion compensation (chroma) | ~4% | |
+| motion compensation, all | **~65%** | 44% |
+| CABAC and syntax | ~13% | 30% |
+| transform (IDCT, residual) | ~8% | 6% |
+| loop filter and SAO | ~4% | 17% |
+
+The top functions: `put_uni_luma_hv_8` 15%, `put_luma_hv_8` 10%, `put_hevc_qpel_bi_hv_8` 9%,
+`put_hevc_qpel_uni_v_8` 6%, `put_uni_luma_w_hv_8` 5%.
+
+**Instruction costs** (`micro.c`, 20 million passes of 8 instructions, cycles each at 3.2 GHz, the loop included):
+
+| instruction | cycles |
+|---|---|
+| `add`, `extsb`, `slwi` + `add`/`subf` | 1.6-1.8 |
+| `lbz`, `lhz` | 2.4-2.9 |
+| `mulli` (by a constant) | 7.2 |
+| `mullw`, independent or chained alike | **11.2** |
+| `lha` | **21.3** |
+| VMX `vaddshs`, `vslh` (8 halfwords each) | 1.5 |
+
+The C filter (`LUMA_FILTER`, `QPEL_FILTER`) is 8 multiplies by coefficients from a table, so `mullw`: 90 cycles a
+pixel. The second pass of a 2-D (hv) filter reads its 16-bit intermediate rows with `lha`: another 170. GCC uses
+`mulli` for a constant (`x * 58`), as its Cell cost model thinks a multiply is cheap.
+
+## The prototype
+
+Three steps over `17dc4b7`, each measured on the devkit (frames a second, player layout / 6 threads):
+
+| | 480p | 720p | 1080p |
+|---|---|---|---|
+| `17dc4b7` | 18.4 / 30.1 | 9.4 / 17.5 | 4.4 / 8.4 |
+| 1. coefficients in locals, not reloaded each pixel | 18.5 / 30.1 | 9.5 / 17.6 | 4.5 / 8.4 |
+| 2. + 2-D filters' intermediate rows as `int32_t` (no `lha`) | 23.8 / 38.1 | 12.0 / 21.9 | 5.6 / 10.4 |
+| 3. + the three luma phases as shifts and adds | **33.6 / 51.6** | **17.0 / 29.9** | **8.0 / 14.5** |
+
+- Step 1 took 19 of the filter's ~50 instructions a pixel away and changed nothing: the cheap instructions aren't
+  where the time is.
+- Step 2 is a type: the horizontal pass's results (-6120 to 22440 at 8 bits) fit 16 bits, so 32-bit rows change no
+  value, and the second pass loads them with `lwz`.
+- Step 3 writes HEVC's luma filters out: 58x = (x<<6) - (x<<2) - (x<<1), and so on.
+- All three decode bit-exactly as before: the PC's build of the prototype gives the same frame MD5s for every frame of
+  `hevc_480.mkv`, `hevc_720.mkv`, `hevc_1080.mkv` and `h264_480.mp4`.
+- After step 3 the profile (394 samples, 720p, one thread) still has luma motion compensation on top, at about 45%
+  (`put_uni_luma_hv_8` 12%, `put_hevc_qpel_bi_hv_8` 8%, `put_luma_hv_8` 6%), then CABAC and syntax about 15%
+  (`ff_hevc_hls_residual_coding` 7%, `get_cabac` 6%), the IDCTs about 9%, chroma 7%, and `copy_forward` (memcpy)
+  4%.
+- The prototype is `results/2026-12-08-devkit/hevc-mc-prototype.diff`. It isn't the change to make as it is: it picks
+  the phase from the coefficients (`f3 == 58`) inside the template HEVC shares with VVC, where that test could match
+  another filter. Done properly it belongs in `libavcodec/ppc/hevcdsp.c`, as functions for each phase set into
+  `HEVCDSPContext` for `HAVE_VMX128`, leaving the shared templates as they are.
+
+## What to do next
+
+1. **Finish the C version, in `ppc/hevcdsp.c`** (FFmpeg-xenon): the luma filters per phase as in the prototype; the
+   chroma (epel) filters the same way (7 phases of 4 taps); `int32_t` intermediates; and the bi-predicted and weighted
+   functions, which read their other prediction (`src2`, `int16_t`) with `lha` for every pixel. Check with `ffcheck`
+   (bit-exact) and `hevcbench`.
+2. **The player (ADK `native/media/adk_media.c`):** while a video plays, the UI and render threads have little to do;
+   FFmpeg on hardware threads 1-5 instead of 3-5 decodes 50% more (28.3 against 18.4 at 480p before the prototype).
+   The conversion to BGRA on the CPU (libswscale, 33 frames a second at 480p on one thread on the console, on the same
+   three threads as the decoder) should go to the GPU as YUV planes and a shader.
+3. **VMX128 motion compensation:** VMX128 lacks AltiVec's integer multiplies (`vmladduhm`, `vmule*`, `vmsum*`), but
+   the filters need only shifts and adds, which it has at 1.5 cycles for 8 halfwords. A vector filter does 8 pixels in
+   about the instructions the scalar one needs for one.
+4. **The toolchain (xsdk's `tools/toolchain/gcc-xsdk.patch`):** have GCC load a signed halfword as `lhz` + `extsh`
+   instead of `lha`, and give `mullw`/`mulli` their real cost so it uses shifts for constants. The console's
+   libavcodec has 10,169 `lha` and 14,660 `mullw`, libswscale 1,151 and 3,472; Skia and the runtime have their own.
+5. **CABAC and the transforms** (~20% together) come after: the IDCTs multiply by their matrix (`mullw`), and
+   `ff_hevc_deblocking_boundary_strengths` has 26 `lha`.
+
+What to expect: with 1 and 3 done, 720p at 30 frames a second with the player's threads looks reachable; 1080p, at
+14.5 with all six threads after the prototype, probably not on the CPU alone. 10-bit HEVC (Main 10) wasn't measured.
+
+## Files
+
+- `results/2026-12-08-devkit/hevcbench-*.log`: the devkit's logs (baseline, steps 1-3), `micro.log`.
+- `results/2026-12-08-devkit/hevc-mc-prototype.diff`: the prototype.
+- `tests/hevcbench/`: the bench (`bench.c`, a profile window and the thread layouts) and the instruction timings
+  (`micro.c`), built like `ffcheck` (`build.sh`).

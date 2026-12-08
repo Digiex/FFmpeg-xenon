@@ -1,0 +1,43 @@
+game:\default.log
+named after \Device\Harddisk0\Partition1\XSDK\hevcbench\default.xex
+no net_log.txt beside the .xex, so not over the network
+to DbgPrint too, as dbgprint.txt asks
+hevcbench: FFmpeg n9.1-18-g17dc4b7c01, CPU flags 0x1
+profile: start (decoding hevc_720.mkv on one thread for 45 s)
+profile: end, 6 runs, 7.3 fps
+| clip | config | threads | frames | packets | fps (frames out) | packets/s |
+| hevc_480.mkv | 1t | none | 60 | 60 | 14.7 | 14.7 |
+| hevc_480.mkv | 1t nolf | none | 60 | 60 | 16.0 | 16.0 |
+| hevc_480.mkv | player 3t@345 | frame | 60 | 60 | 23.8 | 23.8 |
+| hevc_480.mkv | player 3t@345 nolf | frame | 60 | 60 | 25.9 | 25.9 |
+| hevc_480.mkv | player 3t@345 nonref | frame | 25 | 60 | 20.4 | 49.1 |
+| hevc_480.mkv | 4t@2345 | frame | 60 | 60 | 28.7 | 28.7 |
+| hevc_480.mkv | 5t@12345 | frame | 60 | 60 | 35.7 | 35.7 |
+| hevc_480.mkv | 6t@all | frame | 60 | 60 | 38.1 | 38.1 |
+| hevc_480.mkv | 6t@all nolf | frame | 60 | 60 | 46.1 | 46.1 |
+| hevc_480.mkv | 6t@all slice only | slice | 60 | 60 | 25.5 | 25.5 |
+| hevc_480.mkv | 1t fast | none | 60 | 60 | 14.7 | 14.7 |
+| hevc_720.mkv | 1t | none | 60 | 60 | 7.2 | 7.2 |
+| hevc_720.mkv | 1t nolf | none | 60 | 60 | 7.9 | 7.9 |
+| hevc_720.mkv | player 3t@345 | frame | 60 | 60 | 12.0 | 12.0 |
+| hevc_720.mkv | player 3t@345 nolf | frame | 60 | 60 | 13.0 | 13.0 |
+| hevc_720.mkv | player 3t@345 nonref | frame | 25 | 60 | 10.3 | 24.8 |
+| hevc_720.mkv | 4t@2345 | frame | 60 | 60 | 14.7 | 14.7 |
+| hevc_720.mkv | 5t@12345 | frame | 60 | 60 | 18.4 | 18.4 |
+| hevc_720.mkv | 6t@all | frame | 60 | 60 | 21.9 | 21.9 |
+| hevc_720.mkv | 6t@all nolf | frame | 60 | 60 | 24.8 | 24.8 |
+| hevc_720.mkv | 6t@all slice only | slice | 60 | 60 | 14.5 | 14.5 |
+| hevc_720.mkv | 1t fast | none | 60 | 60 | 7.2 | 7.2 |
+| hevc_1080.mkv | 1t | none | 60 | 60 | 3.4 | 3.4 |
+| hevc_1080.mkv | 1t nolf | none | 60 | 60 | 3.7 | 3.7 |
+| hevc_1080.mkv | player 3t@345 | frame | 60 | 60 | 5.6 | 5.6 |
+| hevc_1080.mkv | player 3t@345 nolf | frame | 60 | 60 | 6.1 | 6.1 |
+| hevc_1080.mkv | player 3t@345 nonref | frame | 25 | 60 | 4.9 | 11.8 |
+| hevc_1080.mkv | 4t@2345 | frame | 60 | 60 | 7.2 | 7.2 |
+| hevc_1080.mkv | 5t@12345 | frame | 60 | 60 | 8.6 | 8.6 |
+| hevc_1080.mkv | 6t@all | frame | 60 | 60 | 10.4 | 10.4 |
+| hevc_1080.mkv | 6t@all nolf | frame | 60 | 60 | 11.7 | 11.7 |
+| hevc_1080.mkv | 6t@all slice only | slice | 60 | 60 | 9.1 | 9.1 |
+| hevc_1080.mkv | 1t fast | none | 60 | 60 | 3.4 | 3.4 |
+hevcbench: done
+exit: status 0

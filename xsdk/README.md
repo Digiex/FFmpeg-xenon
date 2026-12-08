@@ -207,6 +207,8 @@ clip's 6-thread checks and timings, and the audio-only clips (`aac.m4a` to `pcm.
 - **Memory:** malloc's peak matches Xenia's (H.264 1080p 55 MB, HEVC 73 MB with 6 threads); the kernel's peak in use is
   about 10 MB above it. 463 MB was free at the start.
 - Not answered yet: whether `blockdsp`'s `dcbzl` probe picks the 128-byte clear.
+- **HEVC**, the slowest, is looked at in `HEVC.md`: two thirds of its time is motion compensation, slow on Xenon
+  because `mullw` takes 11 cycles and `lha` 21; a bit-exact C prototype without them decodes 68-83% faster.
 
 | clip | decoder | size | frames | C, 1 thread | AltiVec, 1 thread | C, 6 threads | AltiVec, 6 threads | MB, 1 thread | MB, 6 threads |
 |---|---|---|---|---|---|---|---|---|---|

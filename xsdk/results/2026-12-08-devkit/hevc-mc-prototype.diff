@@ -1,0 +1,504 @@
+diff --git a/libavcodec/h26x/h2656_inter_template.c b/libavcodec/h26x/h2656_inter_template.c
+index 864f6c7e7d..82bfbc0fb5 100644
+--- a/libavcodec/h26x/h2656_inter_template.c
++++ b/libavcodec/h26x/h2656_inter_template.c
+@@ -84,15 +84,24 @@ static void FUNC(put_uni_w_pixels)(uint8_t *_dst, const ptrdiff_t _dst_stride,
+     }
+ }
+ 
+-#define LUMA_FILTER(src, stride)                                               \
+-    (filter[0] * src[x - 3 * stride] +                                         \
+-     filter[1] * src[x - 2 * stride] +                                         \
+-     filter[2] * src[x -     stride] +                                         \
+-     filter[3] * src[x             ] +                                         \
+-     filter[4] * src[x +     stride] +                                         \
+-     filter[5] * src[x + 2 * stride] +                                         \
+-     filter[6] * src[x + 3 * stride] +                                         \
+-     filter[7] * src[x + 4 * stride])
++
++#ifndef QS_TAPS
++/* HEVC's luma filters as shifts and adds: Xenon's mullw takes 11 cycles, mulli 7, a shift or add under 2. */
++#define QS_M10(v) (((v) << 3) + ((v) << 1))
++#define QS_M58(v) (((v) << 6) - ((v) << 2) - ((v) << 1))
++#define QS_M17(v) (((v) << 4) + (v))
++#define QS_M11(v) (((v) << 3) + ((v) << 1) + (v))
++#define QS_M40(v) (((v) << 5) + ((v) << 3))
++#define QS_M5(v)  (((v) << 2) + (v))
++#define QS_TAPS(a, b, c, d, e, f, g, h)                                                     \
++    (ph == 1 ? (-(a) + ((b) << 2) - QS_M10(c) + QS_M58(d) + QS_M17(e) - QS_M5(f) + (g)) :  \
++     ph == 2 ? (-((a) + (h)) + (((b) + (g)) << 2) - QS_M11((c) + (f)) + QS_M40((d) + (e))) : \
++     ph == 3 ? ((b) - QS_M5(c) + QS_M17(d) + QS_M58(e) - QS_M10(f) + ((g) << 2) - (h)) :   \
++     (f0 * (a) + f1 * (b) + f2 * (c) + f3 * (d) + f4 * (e) + f5 * (f) + f6 * (g) + f7 * (h)))
++#endif
++#define LUMA_FILTER(src, stride) \
++    QS_TAPS((int)src[x - 3 * stride], (int)src[x - 2 * stride], (int)src[x - stride], (int)src[x],    \
++            (int)src[x + stride], (int)src[x + 2 * stride], (int)src[x + 3 * stride], (int)src[x + 4 * stride])
+ 
+ static void FUNC(put_luma_h)(int16_t *dst, const uint8_t *_src, const ptrdiff_t _src_stride,
+     const int height, const int8_t *hf, const int8_t *vf, const int width)
+@@ -100,6 +109,7 @@ static void FUNC(put_luma_h)(int16_t *dst, const uint8_t *_src, const ptrdiff_t
+     const pixel *src           = (const pixel*)_src;
+     const ptrdiff_t src_stride = _src_stride / sizeof(pixel);
+     const int8_t *filter       = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     for (int y = 0; y < height; y++) {
+         for (int x = 0; x < width; x++)
+@@ -115,6 +125,7 @@ static void FUNC(put_luma_v)(int16_t *dst, const uint8_t *_src, const ptrdiff_t
+     const pixel *src           = (pixel*)_src;
+     const ptrdiff_t src_stride = _src_stride / sizeof(pixel);
+     const int8_t *filter       = vf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     for (int y = 0; y < height; y++)  {
+         for (int x = 0; x < width; x++)
+@@ -127,11 +138,12 @@ static void FUNC(put_luma_v)(int16_t *dst, const uint8_t *_src, const ptrdiff_t
+ static void FUNC(put_luma_hv)(int16_t *dst, const uint8_t *_src, const ptrdiff_t _src_stride,
+     const int height, const int8_t *hf, const int8_t *vf, const int width)
+ {
+-    int16_t tmp_array[(MAX_PB_SIZE + LUMA_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp                = tmp_array;
++    int32_t tmp_array[(MAX_PB_SIZE + LUMA_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp                = tmp_array;
+     const pixel *src            = (const pixel*)_src;
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     src   -= LUMA_EXTRA_BEFORE * src_stride;
+     for (int y = 0; y < height + LUMA_EXTRA; y++) {
+@@ -143,6 +155,7 @@ static void FUNC(put_luma_hv)(int16_t *dst, const uint8_t *_src, const ptrdiff_t
+ 
+     tmp    = tmp_array + LUMA_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = vf;
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3]; f4 = filter[4]; f5 = filter[5]; f6 = filter[6]; f7 = filter[7]; ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     for (int y = 0; y < height; y++) {
+         for (int x = 0; x < width; x++)
+             dst[x] = LUMA_FILTER(tmp, MAX_PB_SIZE) >> 6;
+@@ -160,6 +173,7 @@ static void FUNC(put_uni_luma_h)(uint8_t *_dst,  const ptrdiff_t _dst_stride,
+     const ptrdiff_t src_stride = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride = _dst_stride / sizeof(pixel);
+     const int8_t *filter       = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     const int shift            = 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     const int offset           = 1 << (shift - 1);
+@@ -187,6 +201,7 @@ static void FUNC(put_uni_luma_v)(uint8_t *_dst,  const ptrdiff_t _dst_stride,
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = vf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     const int shift             = 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     const int offset            = 1 << (shift - 1);
+@@ -208,13 +223,14 @@ static void FUNC(put_uni_luma_hv)(uint8_t *_dst, const ptrdiff_t _dst_stride,
+     const uint8_t *_src, const ptrdiff_t _src_stride,
+     const int height, const int8_t *hf, const int8_t *vf, const int width)
+ {
+-    int16_t tmp_array[(MAX_PB_SIZE + LUMA_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp                = tmp_array;
++    int32_t tmp_array[(MAX_PB_SIZE + LUMA_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp                = tmp_array;
+     const pixel *src            = (const pixel*)_src;
+     pixel *dst                  = (pixel *)_dst;
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     const int shift             =  14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     const int offset            = 1 << (shift - 1);
+@@ -232,6 +248,7 @@ static void FUNC(put_uni_luma_hv)(uint8_t *_dst, const ptrdiff_t _dst_stride,
+ 
+     tmp    = tmp_array + LUMA_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = vf;
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3]; f4 = filter[4]; f5 = filter[5]; f6 = filter[6]; f7 = filter[7]; ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     for (int y = 0; y < height; y++) {
+         for (int x = 0; x < width; x++) {
+@@ -254,6 +271,7 @@ static void FUNC(put_uni_luma_w_h)(uint8_t *_dst,  const ptrdiff_t _dst_stride,
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     const int ox                = _ox * (1 << (BIT_DEPTH - 8));
+     const int shift             = denom + 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+@@ -280,6 +298,7 @@ static void FUNC(put_uni_luma_w_v)(uint8_t *_dst,  const ptrdiff_t _dst_stride,
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = vf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     const int ox                = _ox * (1 << (BIT_DEPTH - 8));
+     const int shift             = denom + 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+@@ -300,13 +319,14 @@ static void FUNC(put_uni_luma_w_hv)(uint8_t *_dst,  const ptrdiff_t _dst_stride,
+     const uint8_t *_src, const ptrdiff_t _src_stride, const int height, const int denom,
+     const int wx, const int _ox, const int8_t *hf, const int8_t *vf, const int width)
+ {
+-    int16_t tmp_array[(MAX_PB_SIZE + LUMA_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp                = tmp_array;
++    int32_t tmp_array[(MAX_PB_SIZE + LUMA_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp                = tmp_array;
+     const pixel *src            = (const pixel*)_src;
+     pixel *dst                  = (pixel *)_dst;
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     const int ox                = _ox * (1 << (BIT_DEPTH - 8));
+     const int shift             = denom + 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+@@ -325,6 +345,7 @@ static void FUNC(put_uni_luma_w_hv)(uint8_t *_dst,  const ptrdiff_t _dst_stride,
+ 
+     tmp    = tmp_array + LUMA_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = vf;
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3]; f4 = filter[4]; f5 = filter[5]; f6 = filter[6]; f7 = filter[7]; ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     for (int y = 0; y < height; y++) {
+         for (int x = 0; x < width; x++)
+             dst[x] = av_clip_pixel((((LUMA_FILTER(tmp, MAX_PB_SIZE) >> 6) * wx + offset) >> shift) + ox);
+@@ -334,10 +355,10 @@ static void FUNC(put_uni_luma_w_hv)(uint8_t *_dst,  const ptrdiff_t _dst_stride,
+ }
+ 
+ #define CHROMA_FILTER(src, stride)                                             \
+-    (filter[0] * src[x - stride] +                                             \
+-     filter[1] * src[x]          +                                             \
+-     filter[2] * src[x + stride] +                                             \
+-     filter[3] * src[x + 2 * stride])
++    (f0 * src[x - stride] +                                             \
++     f1 * src[x]          +                                             \
++     f2 * src[x + stride] +                                             \
++     f3 * src[x + 2 * stride])
+ 
+ static void FUNC(put_chroma_h)(int16_t *dst, const uint8_t *_src, const ptrdiff_t _src_stride,
+     const int height, const int8_t *hf, const int8_t *vf, const int width)
+@@ -345,6 +366,7 @@ static void FUNC(put_chroma_h)(int16_t *dst, const uint8_t *_src, const ptrdiff_
+     const pixel *src            = (const pixel *)_src;
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+ 
+     for (int y = 0; y < height; y++) {
+         for (int x = 0; x < width; x++)
+@@ -360,6 +382,7 @@ static void FUNC(put_chroma_v)(int16_t *dst, const uint8_t *_src, const ptrdiff_
+     const pixel *src            = (const pixel *)_src;
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const int8_t *filter        = vf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+ 
+     for (int y = 0; y < height; y++) {
+         for (int x = 0; x < width; x++)
+@@ -372,11 +395,12 @@ static void FUNC(put_chroma_v)(int16_t *dst, const uint8_t *_src, const ptrdiff_
+ static void FUNC(put_chroma_hv)(int16_t *dst, const uint8_t *_src, const ptrdiff_t _src_stride,
+     const int height, const int8_t *hf, const int8_t *vf, const int width)
+ {
+-    int16_t tmp_array[(MAX_PB_SIZE + CHROMA_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp                = tmp_array;
++    int32_t tmp_array[(MAX_PB_SIZE + CHROMA_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp                = tmp_array;
+     const pixel *src            = (const pixel *)_src;
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+ 
+     src -= CHROMA_EXTRA_BEFORE * src_stride;
+ 
+@@ -389,6 +413,7 @@ static void FUNC(put_chroma_hv)(int16_t *dst, const uint8_t *_src, const ptrdiff
+ 
+     tmp    = tmp_array + CHROMA_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = vf;
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3];
+ 
+     for (int y = 0; y < height; y++) {
+         for (int x = 0; x < width; x++)
+@@ -407,6 +432,7 @@ static void FUNC(put_uni_chroma_h)(uint8_t *_dst, const ptrdiff_t _dst_stride,
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     const int shift             = 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     const int offset            = 1 << (shift - 1);
+@@ -431,6 +457,7 @@ static void FUNC(put_uni_chroma_v)(uint8_t *_dst, const ptrdiff_t _dst_stride,
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = vf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     const int shift             = 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     const int offset            = 1 << (shift - 1);
+@@ -450,13 +477,14 @@ static void FUNC(put_uni_chroma_hv)(uint8_t *_dst, const ptrdiff_t _dst_stride,
+     const uint8_t *_src, const ptrdiff_t _src_stride,
+     const int height, const int8_t *hf, const int8_t *vf, const int width)
+ {
+-    int16_t tmp_array[(MAX_PB_SIZE + CHROMA_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp                = tmp_array;
++    int32_t tmp_array[(MAX_PB_SIZE + CHROMA_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp                = tmp_array;
+     const pixel *src            = (const pixel *)_src;
+     pixel *dst                  = (pixel *)_dst;
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     const int shift             = 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     const int offset            = 1 << (shift - 1);
+@@ -475,6 +503,7 @@ static void FUNC(put_uni_chroma_hv)(uint8_t *_dst, const ptrdiff_t _dst_stride,
+ 
+     tmp    = tmp_array + CHROMA_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = vf;
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3];
+ 
+     for (int y = 0; y < height; y++) {
+         for (int x = 0; x < width; x++)
+@@ -493,6 +522,7 @@ static void FUNC(put_uni_chroma_w_h)(uint8_t *_dst, ptrdiff_t _dst_stride,
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     const int shift             = denom + 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     const int offset            = 1 << (shift - 1);
+@@ -520,6 +550,7 @@ static void FUNC(put_uni_chroma_w_v)(uint8_t *_dst, const ptrdiff_t _dst_stride,
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = vf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     const int shift             = denom + 14 - BIT_DEPTH;
+     const int ox                = _ox * (1 << (BIT_DEPTH - 8));
+ #if BIT_DEPTH < 14
+@@ -541,13 +572,14 @@ static void FUNC(put_uni_chroma_w_hv)(uint8_t *_dst, ptrdiff_t _dst_stride,
+      const uint8_t *_src, ptrdiff_t _src_stride,  int height, int denom, int wx, int ox,
+      const int8_t *hf, const int8_t *vf, int width)
+ {
+-    int16_t tmp_array[(MAX_PB_SIZE + CHROMA_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp                = tmp_array;
++    int32_t tmp_array[(MAX_PB_SIZE + CHROMA_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp                = tmp_array;
+     const pixel *src            = (const pixel *)_src;
+     pixel *dst                  = (pixel *)_dst;
+     const ptrdiff_t src_stride  = _src_stride / sizeof(pixel);
+     const ptrdiff_t dst_stride  = _dst_stride / sizeof(pixel);
+     const int8_t *filter        = hf;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     const int shift             = denom + 14 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     const int offset            = 1 << (shift - 1);
+@@ -566,6 +598,7 @@ static void FUNC(put_uni_chroma_w_hv)(uint8_t *_dst, ptrdiff_t _dst_stride,
+ 
+     tmp    = tmp_array + CHROMA_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = vf;
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3];
+ 
+     ox     = ox * (1 << (BIT_DEPTH - 8));
+     for (int y = 0; y < height; y++) {
+diff --git a/libavcodec/hevc/dsp_template.c b/libavcodec/hevc/dsp_template.c
+index 8984fad69f..076be1ef6e 100644
+--- a/libavcodec/hevc/dsp_template.c
++++ b/libavcodec/hevc/dsp_template.c
+@@ -419,15 +419,24 @@ static void FUNC(put_hevc_pel_bi_w_pixels)(uint8_t *_dst, ptrdiff_t _dststride,
+ ////////////////////////////////////////////////////////////////////////////////
+ //
+ ////////////////////////////////////////////////////////////////////////////////
+-#define QPEL_FILTER(src, stride)                                               \
+-    (filter[0] * src[x - 3 * stride] +                                         \
+-     filter[1] * src[x - 2 * stride] +                                         \
+-     filter[2] * src[x -     stride] +                                         \
+-     filter[3] * src[x             ] +                                         \
+-     filter[4] * src[x +     stride] +                                         \
+-     filter[5] * src[x + 2 * stride] +                                         \
+-     filter[6] * src[x + 3 * stride] +                                         \
+-     filter[7] * src[x + 4 * stride])
++
++#ifndef QS_TAPS
++/* HEVC's luma filters as shifts and adds: Xenon's mullw takes 11 cycles, mulli 7, a shift or add under 2. */
++#define QS_M10(v) (((v) << 3) + ((v) << 1))
++#define QS_M58(v) (((v) << 6) - ((v) << 2) - ((v) << 1))
++#define QS_M17(v) (((v) << 4) + (v))
++#define QS_M11(v) (((v) << 3) + ((v) << 1) + (v))
++#define QS_M40(v) (((v) << 5) + ((v) << 3))
++#define QS_M5(v)  (((v) << 2) + (v))
++#define QS_TAPS(a, b, c, d, e, f, g, h)                                                     \
++    (ph == 1 ? (-(a) + ((b) << 2) - QS_M10(c) + QS_M58(d) + QS_M17(e) - QS_M5(f) + (g)) :  \
++     ph == 2 ? (-((a) + (h)) + (((b) + (g)) << 2) - QS_M11((c) + (f)) + QS_M40((d) + (e))) : \
++     ph == 3 ? ((b) - QS_M5(c) + QS_M17(d) + QS_M58(e) - QS_M10(f) + ((g) << 2) - (h)) :   \
++     (f0 * (a) + f1 * (b) + f2 * (c) + f3 * (d) + f4 * (e) + f5 * (f) + f6 * (g) + f7 * (h)))
++#endif
++#define QPEL_FILTER(src, stride) \
++    QS_TAPS((int)src[x - 3 * stride], (int)src[x - 2 * stride], (int)src[x - stride], (int)src[x],    \
++            (int)src[x + stride], (int)src[x + 2 * stride], (int)src[x + 3 * stride], (int)src[x + 4 * stride])
+ 
+ static void FUNC(put_hevc_qpel_bi_h)(uint8_t *_dst, ptrdiff_t _dststride, const uint8_t *_src, ptrdiff_t _srcstride,
+                                      const int16_t *src2,
+@@ -440,6 +449,7 @@ static void FUNC(put_hevc_qpel_bi_h)(uint8_t *_dst, ptrdiff_t _dststride, const
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+ 
+     const int8_t *filter    = ff_hevc_qpel_filters[mx];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     int shift = 14  + 1 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+@@ -468,6 +478,7 @@ static void FUNC(put_hevc_qpel_bi_v)(uint8_t *_dst, ptrdiff_t _dststride,
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+ 
+     const int8_t *filter    = ff_hevc_qpel_filters[my];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     int shift = 14 + 1 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+@@ -495,8 +506,8 @@ static void FUNC(put_hevc_qpel_bi_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+     ptrdiff_t srcstride = _srcstride / sizeof(pixel);
+     pixel *dst          = (pixel *)_dst;
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+-    int16_t tmp_array[(MAX_PB_SIZE + QPEL_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp = tmp_array;
++    int32_t tmp_array[(MAX_PB_SIZE + QPEL_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp = tmp_array;
+     int shift = 14 + 1 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     int offset = 1 << (shift - 1);
+@@ -506,6 +517,7 @@ static void FUNC(put_hevc_qpel_bi_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+ 
+     src   -= QPEL_EXTRA_BEFORE * srcstride;
+     filter = ff_hevc_qpel_filters[mx];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     for (y = 0; y < height + QPEL_EXTRA; y++) {
+         for (x = 0; x < width; x++)
+             tmp[x] = QPEL_FILTER(src, 1) >> (BIT_DEPTH - 8);
+@@ -515,6 +527,7 @@ static void FUNC(put_hevc_qpel_bi_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+ 
+     tmp    = tmp_array + QPEL_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = ff_hevc_qpel_filters[my];
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3]; f4 = filter[4]; f5 = filter[5]; f6 = filter[6]; f7 = filter[7]; ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     for (y = 0; y < height; y++) {
+         for (x = 0; x < width; x++)
+@@ -537,6 +550,7 @@ static void FUNC(put_hevc_qpel_bi_w_h)(uint8_t *_dst, ptrdiff_t _dststride,
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+ 
+     const int8_t *filter    = ff_hevc_qpel_filters[mx];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     int shift = 14  + 1 - BIT_DEPTH;
+     int log2Wd = denom + shift - 1;
+@@ -564,6 +578,7 @@ static void FUNC(put_hevc_qpel_bi_w_v)(uint8_t *_dst, ptrdiff_t _dststride,
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+ 
+     const int8_t *filter    = ff_hevc_qpel_filters[my];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     int shift = 14 + 1 - BIT_DEPTH;
+     int log2Wd = denom + shift - 1;
+@@ -590,13 +605,14 @@ static void FUNC(put_hevc_qpel_bi_w_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+     ptrdiff_t srcstride = _srcstride / sizeof(pixel);
+     pixel *dst          = (pixel *)_dst;
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+-    int16_t tmp_array[(MAX_PB_SIZE + QPEL_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp = tmp_array;
++    int32_t tmp_array[(MAX_PB_SIZE + QPEL_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp = tmp_array;
+     int shift = 14 + 1 - BIT_DEPTH;
+     int log2Wd = denom + shift - 1;
+ 
+     src   -= QPEL_EXTRA_BEFORE * srcstride;
+     filter = ff_hevc_qpel_filters[mx];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3], f4 = filter[4], f5 = filter[5], f6 = filter[6], f7 = filter[7]; int ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+     for (y = 0; y < height + QPEL_EXTRA; y++) {
+         for (x = 0; x < width; x++)
+             tmp[x] = QPEL_FILTER(src, 1) >> (BIT_DEPTH - 8);
+@@ -606,6 +622,7 @@ static void FUNC(put_hevc_qpel_bi_w_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+ 
+     tmp    = tmp_array + QPEL_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = ff_hevc_qpel_filters[my];
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3]; f4 = filter[4]; f5 = filter[5]; f6 = filter[6]; f7 = filter[7]; ph = f3 == 58 ? 1 : f3 == 40 ? 2 : f3 == 17 ? 3 : 0;
+ 
+     ox = ox * (1 << (BIT_DEPTH - 8)) + 1;
+     for (y = 0; y < height; y++) {
+@@ -622,10 +639,10 @@ static void FUNC(put_hevc_qpel_bi_w_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+ //
+ ////////////////////////////////////////////////////////////////////////////////
+ #define EPEL_FILTER(src, stride)                                               \
+-    (filter[0] * src[x - stride] +                                             \
+-     filter[1] * src[x]          +                                             \
+-     filter[2] * src[x + stride] +                                             \
+-     filter[3] * src[x + 2 * stride])
++    (f0 * src[x - stride] +                                             \
++     f1 * src[x]          +                                             \
++     f2 * src[x + stride] +                                             \
++     f3 * src[x + 2 * stride])
+ 
+ static void FUNC(put_hevc_epel_bi_h)(uint8_t *_dst, ptrdiff_t _dststride,
+                                      const uint8_t *_src, ptrdiff_t _srcstride, const int16_t *src2,
+@@ -637,6 +654,7 @@ static void FUNC(put_hevc_epel_bi_h)(uint8_t *_dst, ptrdiff_t _dststride,
+     pixel *dst          = (pixel *)_dst;
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+     const int8_t *filter = ff_hevc_epel_filters[mx];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     int shift = 14 + 1 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     int offset = 1 << (shift - 1);
+@@ -662,6 +680,7 @@ static void FUNC(put_hevc_epel_bi_v)(uint8_t *_dst, ptrdiff_t _dststride,
+     const pixel *src = (const pixel *)_src;
+     ptrdiff_t srcstride  = _srcstride / sizeof(pixel);
+     const int8_t *filter = ff_hevc_epel_filters[my];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     pixel *dst          = (pixel *)_dst;
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+     int shift = 14 + 1 - BIT_DEPTH;
+@@ -690,8 +709,9 @@ static void FUNC(put_hevc_epel_bi_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+     pixel *dst          = (pixel *)_dst;
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+     const int8_t *filter = ff_hevc_epel_filters[mx];
+-    int16_t tmp_array[(MAX_PB_SIZE + EPEL_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp = tmp_array;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
++    int32_t tmp_array[(MAX_PB_SIZE + EPEL_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp = tmp_array;
+     int shift = 14 + 1 - BIT_DEPTH;
+ #if BIT_DEPTH < 14
+     int offset = 1 << (shift - 1);
+@@ -710,6 +730,7 @@ static void FUNC(put_hevc_epel_bi_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+ 
+     tmp      = tmp_array + EPEL_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = ff_hevc_epel_filters[my];
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3];
+ 
+     for (y = 0; y < height; y++) {
+         for (x = 0; x < width; x++)
+@@ -731,6 +752,7 @@ static void FUNC(put_hevc_epel_bi_w_h)(uint8_t *_dst, ptrdiff_t _dststride,
+     pixel *dst          = (pixel *)_dst;
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+     const int8_t *filter = ff_hevc_epel_filters[mx];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     int shift = 14 + 1 - BIT_DEPTH;
+     int log2Wd = denom + shift - 1;
+ 
+@@ -754,6 +776,7 @@ static void FUNC(put_hevc_epel_bi_w_v)(uint8_t *_dst, ptrdiff_t _dststride,
+     const pixel *src = (const pixel *)_src;
+     ptrdiff_t srcstride  = _srcstride / sizeof(pixel);
+     const int8_t *filter = ff_hevc_epel_filters[my];
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
+     pixel *dst          = (pixel *)_dst;
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+     int shift = 14 + 1 - BIT_DEPTH;
+@@ -781,8 +804,9 @@ static void FUNC(put_hevc_epel_bi_w_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+     pixel *dst          = (pixel *)_dst;
+     ptrdiff_t dststride = _dststride / sizeof(pixel);
+     const int8_t *filter = ff_hevc_epel_filters[mx];
+-    int16_t tmp_array[(MAX_PB_SIZE + EPEL_EXTRA) * MAX_PB_SIZE];
+-    int16_t *tmp = tmp_array;
++    int f0 = filter[0], f1 = filter[1], f2 = filter[2], f3 = filter[3];
++    int32_t tmp_array[(MAX_PB_SIZE + EPEL_EXTRA) * MAX_PB_SIZE];
++    int32_t *tmp = tmp_array;
+     int shift = 14 + 1 - BIT_DEPTH;
+     int log2Wd = denom + shift - 1;
+ 
+@@ -797,6 +821,7 @@ static void FUNC(put_hevc_epel_bi_w_hv)(uint8_t *_dst, ptrdiff_t _dststride,
+ 
+     tmp      = tmp_array + EPEL_EXTRA_BEFORE * MAX_PB_SIZE;
+     filter = ff_hevc_epel_filters[my];
++    f0 = filter[0]; f1 = filter[1]; f2 = filter[2]; f3 = filter[3];
+ 
+     ox = ox * (1 << (BIT_DEPTH - 8)) + 1;
+     for (y = 0; y < height; y++) {
