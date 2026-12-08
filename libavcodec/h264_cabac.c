@@ -1647,6 +1647,12 @@ decode_cabac_residual_internal(const H264Context *h, H264SliceContext *sl,
 #endif
 #ifdef CABAC_ON_STACK
 #define CC &cc
+/* On Xenon the bins are read inline, so cc stays in registers (cabac_functions.h, CABAC_HELPER_INLINE). */
+#if HAVE_VMX128
+#define CC_GET_CABAC(c, state) get_cabac_inline(c, state)
+#else
+#define CC_GET_CABAC(c, state) get_cabac(c, state)
+#endif
     CABACContext cc;
     cc.range     = sl->cabac.range;
     cc.low       = sl->cabac.low;
@@ -1656,6 +1662,7 @@ decode_cabac_residual_internal(const H264Context *h, H264SliceContext *sl,
 #endif
 #else
 #define CC &sl->cabac
+#define CC_GET_CABAC(c, state) get_cabac(c, state)
 #endif
 
     significant_coeff_ctx_base = sl->cabac_state
@@ -1669,10 +1676,10 @@ decode_cabac_residual_internal(const H264Context *h, H264SliceContext *sl,
 #define DECODE_SIGNIFICANCE( coefs, sig_off, last_off ) \
         for(last= 0; last < coefs; last++) { \
             uint8_t *sig_ctx = significant_coeff_ctx_base + sig_off; \
-            if( get_cabac( CC, sig_ctx )) { \
+            if( CC_GET_CABAC( CC, sig_ctx )) { \
                 uint8_t *last_ctx = last_coeff_ctx_base + last_off; \
                 index[coeff_count++] = last; \
-                if( get_cabac( CC, last_ctx ) ) { \
+                if( CC_GET_CABAC( CC, last_ctx ) ) { \
                     last= max_coeff; \
                     break; \
                 } \
@@ -1725,7 +1732,7 @@ decode_cabac_residual_internal(const H264Context *h, H264SliceContext *sl,
  \
         int j= scantable[index[--coeff_count]]; \
  \
-        if( get_cabac( CC, ctx ) == 0 ) { \
+        if( CC_GET_CABAC( CC, ctx ) == 0 ) { \
             node_ctx = coeff_abs_level_transition[0][node_ctx]; \
             if( is_dc ) { \
                 ((type*)block)[j] = get_cabac_bypass_sign( CC, -1); \
@@ -1737,7 +1744,7 @@ decode_cabac_residual_internal(const H264Context *h, H264SliceContext *sl,
             ctx = coeff_abs_levelgt1_ctx[is_dc && chroma422][node_ctx] + abs_level_m1_ctx_base; \
             node_ctx = coeff_abs_level_transition[1][node_ctx]; \
 \
-            while( coeff_abs < 15 && get_cabac( CC, ctx ) ) { \
+            while( coeff_abs < 15 && CC_GET_CABAC( CC, ctx ) ) { \
                 coeff_abs++; \
             } \
 \

@@ -60,8 +60,17 @@ static const uint8_t * const ff_h264_lps_range = ff_h264_cabac_tables + H264_LPS
 static const uint8_t * const ff_h264_mlps_state = ff_h264_cabac_tables + H264_MLPS_STATE_OFFSET;
 static const uint8_t * const ff_h264_last_coeff_flag_offset_8x8 = ff_h264_cabac_tables + H264_LAST_COEFF_FLAG_OFFSET_8x8_OFFSET;
 
+/* On Xenon (VMX128) the refills and the bypass reads are inlined, so that a decoder that keeps its CABACContext in a
+ * local (h264_cabac.c's residual decoding) keeps it in registers: once its address goes to a call, every bin stores
+ * the context and the next loads it straight back, a load-hit-store that stalls the in-order core for tens of cycles. */
+#if HAVE_VMX128
+#define CABAC_HELPER_INLINE av_always_inline
+#else
+#define CABAC_HELPER_INLINE
+#endif
+
 #if !defined(get_cabac_bypass) || !defined(get_cabac_terminate)
-static void refill(CABACContext *c){
+static CABAC_HELPER_INLINE void refill(CABACContext *c){
 #if CABAC_BITS == 16
         c->low+= (c->bytestream[0]<<9) + (c->bytestream[1]<<1);
 #else
@@ -86,7 +95,7 @@ static inline void renorm_cabac_decoder_once(CABACContext *c){
 #endif
 
 #ifndef get_cabac_inline
-static void refill2(CABACContext *c){
+static CABAC_HELPER_INLINE void refill2(CABACContext *c){
     int i;
     unsigned x;
 #if !HAVE_FAST_CLZ
@@ -146,7 +155,7 @@ av_unused static int get_cabac(CABACContext *c, uint8_t * const state){
 }
 
 #ifndef get_cabac_bypass
-av_unused static int get_cabac_bypass(CABACContext *c){
+av_unused static CABAC_HELPER_INLINE int get_cabac_bypass(CABACContext *c){
     int range;
     c->low += c->low;
 
