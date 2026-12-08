@@ -36,7 +36,8 @@
 #include "libavcodec/mpegvideo.h"
 #include "libavcodec/mpegvideo_unquantize.h"
 
-#if HAVE_ALTIVEC
+/* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
+#if HAVE_ALTIVEC && !HAVE_VMX128
 
 /* AltiVec version of dct_unquantize_h263
    this code assumes `block' is 16 bytes-aligned */
@@ -97,15 +98,15 @@ static void dct_unquantize_h263_inter_altivec(const MPVContext *s,
 
     dct_unquantize_h263_altivec(block, nb_coeffs, qadd, qmul);
 }
-#endif /* HAVE_ALTIVEC */
+#endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
 
 av_cold void ff_mpv_unquantize_init_ppc(MPVUnquantDSPContext *s, int bitexact)
 {
-#if HAVE_ALTIVEC
+#if HAVE_ALTIVEC && !HAVE_VMX128
     if (!PPC_ALTIVEC(av_get_cpu_flags()))
         return;
 
     s->dct_unquantize_h263_intra = dct_unquantize_h263_intra_altivec;
     s->dct_unquantize_h263_inter = dct_unquantize_h263_inter_altivec;
-#endif /* HAVE_ALTIVEC */
+#endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
 }

@@ -100,9 +100,12 @@
     vf  = vec_perm(vf0, vf1, per);\
 }
 
+/* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
+#if !HAVE_VMX128
 #define FUNC(name) name ## _altivec
 #include "swscale_ppc_template.c"
 #undef FUNC
+#endif /* !HAVE_VMX128 */
 
 #undef vzero
 
@@ -238,7 +241,7 @@ av_cold void ff_sws_init_swscale_ppc(SwsInternal *c)
     if (!(av_get_cpu_flags() & AV_CPU_FLAG_ALTIVEC))
         return;
 
-#if HAVE_BIGENDIAN
+#if HAVE_BIGENDIAN && !HAVE_VMX128
     if (c->srcBpc == 8 && c->dstBpc <= 14) {
         c->hyScale = c->hcScale = hScale_real_altivec;
     }
@@ -257,7 +260,7 @@ av_cold void ff_sws_init_swscale_ppc(SwsInternal *c)
 
     /* The following list of supported dstFormat values should
      * match what's found in the body of ff_yuv2packedX_altivec() */
-    if (!(c->opts.flags & (SWS_BITEXACT | SWS_FULL_CHR_H_INT)) && !c->needAlpha) {
+    if (!HAVE_VMX128 && !(c->opts.flags & (SWS_BITEXACT | SWS_FULL_CHR_H_INT)) && !c->needAlpha) {
         switch (c->opts.dst_format) {
         case AV_PIX_FMT_ABGR:
             c->yuv2packedX = ff_yuv2abgr_X_altivec;

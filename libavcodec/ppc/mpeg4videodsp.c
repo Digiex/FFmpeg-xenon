@@ -28,7 +28,8 @@
 
 #include "libavcodec/mpeg4videodsp.h"
 
-#if HAVE_ALTIVEC
+/* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
+#if HAVE_ALTIVEC && !HAVE_VMX128
 /* AltiVec-enhanced gmc1. ATM this code assumes stride is a multiple of 8
  * to preserve proper dst alignment. */
 static void gmc1_altivec(uint8_t *dst /* align 8 */, const uint8_t *src /* align1 */,
@@ -126,14 +127,14 @@ static void gmc1_altivec(uint8_t *dst /* align 8 */, const uint8_t *src /* align
         src += stride;
     }
 }
-#endif /* HAVE_ALTIVEC */
+#endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
 
 av_cold void ff_mpeg4videodsp_init_ppc(Mpeg4VideoDSPContext *c)
 {
-#if HAVE_ALTIVEC
+#if HAVE_ALTIVEC && !HAVE_VMX128
     if (!PPC_ALTIVEC(av_get_cpu_flags()))
         return;
 
     c->gmc1 = gmc1_altivec;
-#endif /* HAVE_ALTIVEC */
+#endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
 }

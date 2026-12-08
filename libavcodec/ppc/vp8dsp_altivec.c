@@ -33,6 +33,8 @@
 #include "hpeldsp_altivec.h"
 
 #if HAVE_ALTIVEC
+/* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
+#if !HAVE_VMX128
 #define REPT4(...) { __VA_ARGS__, __VA_ARGS__, __VA_ARGS__, __VA_ARGS__ }
 
 // h subpel filter uses msum to multiply+add 4 pixel taps at once
@@ -299,6 +301,7 @@ EPEL_HV(4,  6,6)
 EPEL_HV(4,  4,6)
 EPEL_HV(4,  6,4)
 EPEL_HV(4,  4,4)
+#endif /* !HAVE_VMX128 */
 
 static void put_vp8_pixels16_altivec(uint8_t *dst, ptrdiff_t dstride, const uint8_t *src, ptrdiff_t sstride, int h, int mx, int my)
 {
@@ -336,6 +339,7 @@ av_cold void ff_vp78dsp_init_ppc(VP8DSPContext *c)
         return;
 
     c->put_vp8_epel_pixels_tab[0][0][0] = put_vp8_pixels16_altivec;
+#if !HAVE_VMX128
     c->put_vp8_epel_pixels_tab[0][0][2] = put_vp8_epel16_h6_altivec;
     c->put_vp8_epel_pixels_tab[0][2][0] = put_vp8_epel16_v6_altivec;
     c->put_vp8_epel_pixels_tab[0][2][2] = put_vp8_epel16_h6v6_altivec;
@@ -359,5 +363,6 @@ av_cold void ff_vp78dsp_init_ppc(VP8DSPContext *c)
     c->put_vp8_epel_pixels_tab[2][1][1] = put_vp8_epel4_h4v4_altivec;
     c->put_vp8_epel_pixels_tab[2][1][2] = put_vp8_epel4_h6v4_altivec;
     c->put_vp8_epel_pixels_tab[2][2][1] = put_vp8_epel4_h4v6_altivec;
+#endif /* !HAVE_VMX128 */
 #endif /* HAVE_ALTIVEC */
 }

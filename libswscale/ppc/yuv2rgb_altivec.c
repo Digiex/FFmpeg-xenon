@@ -503,6 +503,8 @@ static const vector unsigned char
 /*
  * this is so I can play live CCIR raw video
  */
+/* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
+#if !HAVE_VMX128
 static int altivec_uyvy_rgb32(SwsInternal *c, const unsigned char *const *in,
                               const int *instrides, int srcSliceY, int srcSliceH,
                               unsigned char *const *oplanes, const int *outstrides)
@@ -556,6 +558,7 @@ static int altivec_uyvy_rgb32(SwsInternal *c, const unsigned char *const *in,
     return srcSliceH;
 }
 
+#endif /* !HAVE_VMX128 */
 #endif /* HAVE_ALTIVEC */
 
 /* Ok currently the acceleration routine only supports
@@ -621,6 +624,7 @@ av_cold SwsFunc ff_yuv2rgb_init_ppc(SwsInternal *c)
 #endif /* disabled YUV2RGB acceleration */
         break;
 
+#if !HAVE_VMX128
     case AV_PIX_FMT_UYVY422:
         switch (c->opts.dst_format) {
         case AV_PIX_FMT_BGR32:
@@ -629,6 +633,7 @@ av_cold SwsFunc ff_yuv2rgb_init_ppc(SwsInternal *c)
         default: return NULL;
         }
         break;
+#endif /* !HAVE_VMX128 */
     }
 #endif /* HAVE_ALTIVEC */
 
@@ -670,7 +675,7 @@ av_cold void ff_yuv2rgb_init_tables_ppc(SwsInternal *c,
 #endif /* HAVE_ALTIVEC */
 }
 
-#if HAVE_ALTIVEC
+#if HAVE_ALTIVEC && !HAVE_VMX128
 
 static av_always_inline void yuv2packedX_altivec(SwsInternal *c,
                                                  const int16_t *lumFilter,
@@ -905,6 +910,9 @@ YUV2PACKEDX_WRAPPER(argb,  AV_PIX_FMT_ARGB);
 YUV2PACKEDX_WRAPPER(rgba,  AV_PIX_FMT_RGBA);
 YUV2PACKEDX_WRAPPER(rgb24, AV_PIX_FMT_RGB24);
 YUV2PACKEDX_WRAPPER(bgr24, AV_PIX_FMT_BGR24);
+
+#endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
+#if HAVE_ALTIVEC
 
 av_cold int ff_sws_init_altivec_bufs(SwsInternal *c)
 {

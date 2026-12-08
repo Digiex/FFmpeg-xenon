@@ -31,7 +31,8 @@
 #include "libavcodec/mpegvideo.h"
 #include "libavcodec/me_cmp.h"
 
-#if HAVE_ALTIVEC
+/* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
+#if HAVE_ALTIVEC && !HAVE_VMX128
 
 #if HAVE_BIGENDIAN
 #define GET_PERM(per1, per2, pix) {\
@@ -721,11 +722,11 @@ static int hadamard8_diff16_altivec(MPVEncContext *s, const uint8_t *dst,
     }
     return score;
 }
-#endif /* HAVE_ALTIVEC */
+#endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
 
 av_cold void ff_me_cmp_init_ppc(MECmpContext *c, AVCodecContext *avctx)
 {
-#if HAVE_ALTIVEC
+#if HAVE_ALTIVEC && !HAVE_VMX128
     if (!PPC_ALTIVEC(av_get_cpu_flags()))
         return;
 
@@ -742,5 +743,5 @@ av_cold void ff_me_cmp_init_ppc(MECmpContext *c, AVCodecContext *avctx)
 
     c->hadamard8_diff[0] = hadamard8_diff16_altivec;
     c->hadamard8_diff[1] = hadamard8_diff8x8_altivec;
-#endif /* HAVE_ALTIVEC */
+#endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
 }

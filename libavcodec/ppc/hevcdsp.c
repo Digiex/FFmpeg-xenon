@@ -28,7 +28,8 @@
 
 #include "libavcodec/hevc/dsp.h"
 
-#if HAVE_ALTIVEC
+/* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
+#if HAVE_ALTIVEC && !HAVE_VMX128
 static const vec_s16 trans4[4] = {
     { 64,  64, 64,  64, 64,  64, 64,  64 },
     { 83,  36, 83,  36, 83,  36, 83,  36 },
@@ -105,11 +106,11 @@ static av_always_inline void scale(vec_s32 res[4], vec_s16 res_packed[2],
 #define BIT_DEPTH 10
 #include "hevcdsp_template.c"
 #undef BIT_DEPTH
-#endif /* HAVE_ALTIVEC */
+#endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
 
 av_cold void ff_hevc_dsp_init_ppc(HEVCDSPContext *c, const int bit_depth)
 {
-#if HAVE_ALTIVEC
+#if HAVE_ALTIVEC && !HAVE_VMX128
     if (!PPC_ALTIVEC(av_get_cpu_flags()))
         return;
 
@@ -117,5 +118,5 @@ av_cold void ff_hevc_dsp_init_ppc(HEVCDSPContext *c, const int bit_depth)
         c->idct[0] = ff_hevc_idct_4x4_8_altivec;
     if (bit_depth == 10)
         c->idct[0] = ff_hevc_idct_4x4_10_altivec;
-#endif /* HAVE_ALTIVEC */
+#endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
 }

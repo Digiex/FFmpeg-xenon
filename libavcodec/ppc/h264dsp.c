@@ -652,6 +652,8 @@ static void h264_h_loop_filter_luma_altivec(uint8_t *pix, ptrdiff_t stride, int 
     write16x4(pix-2, stride, line1, line2, line3, line4);
 }
 
+/* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
+#if !HAVE_VMX128
 static av_always_inline
 void weight_h264_W_altivec(uint8_t *block, ptrdiff_t stride, int height,
                            int log2_denom, int weight, int offset, int w)
@@ -783,6 +785,7 @@ static void biweight_h264_pixels ## W ## _altivec(uint8_t *dst, uint8_t *src, pt
 
 H264_WEIGHT(16)
 H264_WEIGHT( 8)
+#endif /* !HAVE_VMX128 */
 #endif /* HAVE_ALTIVEC */
 
 av_cold void ff_h264dsp_init_ppc(H264DSPContext *c, const int bit_depth,
@@ -805,10 +808,12 @@ av_cold void ff_h264dsp_init_ppc(H264DSPContext *c, const int bit_depth,
         c->v_loop_filter_luma = h264_v_loop_filter_luma_altivec;
         c->h_loop_filter_luma = h264_h_loop_filter_luma_altivec;
 
+#if !HAVE_VMX128
         c->weight_pixels_tab[0]   = weight_h264_pixels16_altivec;
         c->weight_pixels_tab[1]   = weight_h264_pixels8_altivec;
         c->biweight_pixels_tab[0] = biweight_h264_pixels16_altivec;
         c->biweight_pixels_tab[1] = biweight_h264_pixels8_altivec;
+#endif
     }
 #endif /* HAVE_ALTIVEC */
 }

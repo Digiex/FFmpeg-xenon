@@ -2412,6 +2412,7 @@ ARCH_FEATURES="
     simd_align_32
     simd_align_64
     x86_sse2avx
+    vmx128
 "
 
 BUILTIN_LIST="
@@ -5845,6 +5846,16 @@ elif enabled ppc; then
             cpuflags="-mcpu=cell"
             enable ldbrx
             disable vsx
+        ;;
+        xenon)
+            # The Xbox 360's CPU: three Cell-like PPE cores, with VMX128 for
+            # AltiVec, which lacks AltiVec's integer multiplies and sums
+            # (vmule*, vmulo*, vmladduhm, vmsum*, vmhadd*, vmhraddshs, vsum*).
+            # HAVE_VMX128 keeps the code that uses them out.
+            cpuflags="-mcpu=cell"
+            disable ldbrx
+            disable vsx
+            enable vmx128
         ;;
         e500mc)
             cpuflags="-mcpu=e500mc"
