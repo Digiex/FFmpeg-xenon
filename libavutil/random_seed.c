@@ -51,6 +51,20 @@
 #define TEST 0
 #endif
 
+#if HAVE_GETENTROPY
+/* unistd.h declares it only to BSD and GNU code, not under _XOPEN_SOURCE. */
+int getentropy(void *buffer, size_t length);
+#endif
+
+#if !HAVE_CLOCK
+/* A C library without clock() (xsdk): the generic seed times itself with the
+ * monotonic clock, in microseconds, instead. */
+#include "time.h"
+#undef CLOCKS_PER_SEC
+#define CLOCKS_PER_SEC 1000000
+#define clock() ((clock_t)av_gettime_relative())
+#endif
+
 static int read_random(uint8_t *dst, size_t len, const char *file)
 {
 #if HAVE_UNISTD_H
@@ -175,6 +189,18 @@ int av_random_bytes(uint8_t* buf, size_t len)
 #if HAVE_ARC4RANDOM_BUF
     arc4random_buf(buf, len);
     return 0;
+#endif
+
+#if HAVE_GETENTROPY
+    /* getentropy() fills at most 256 bytes a call. */
+    for (size_t done = 0; done < len;) {
+        const size_t part = FFMIN(len - done, 256);
+        if (getentropy(buf + done, part) < 0)
+            break;
+        done += part;
+        if (done == len)
+            return 0;
+    }
 #endif
 
     err = read_random(buf, len, "/dev/urandom");

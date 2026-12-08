@@ -133,6 +133,9 @@ int ff_network_wakeup_open(FFNetWakeup *w)
         return AVERROR(errno);
 
     w->rfd = w->wfd = fd;
+#elif !HAVE_PIPE
+    /* No pipes (xsdk): nothing to wake a wait with. */
+    return AVERROR(ENOSYS);
 #else
     int fds[2];
 
