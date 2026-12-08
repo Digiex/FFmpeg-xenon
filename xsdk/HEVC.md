@@ -115,9 +115,41 @@ Three steps over `17dc4b7`, each measured on the devkit (frames a second, player
 What to expect: with 1 and 3 done, 720p at 30 frames a second with the player's threads looks reachable; 1080p, at
 14.5 with all six threads after the prototype, probably not on the CPU alone. 10-bit HEVC (Main 10) wasn't measured.
 
+## Done (2026-12-08): items 1-4
+
+- **1 and 3, motion compensation** (`ppc/hevcdsp.c`, `eef6e6a07a`): every 8-bit `put_hevc_{qpel,epel}_*` function
+  (plain, uni, uni weighted, bi, bi weighted; h, v, hv) per filter phase in C, with shifts and adds for the taps and
+  `int32_t` intermediates, the other prediction read as words; on top, VMX128 for the plain, uni and bi ones at widths
+  8 and 16 to 64 (shifts, adds and saturating adds; 32-bit unpacks for the hv pass), falling back to C where a
+  destination isn't 4-byte aligned. `ffcheck` passes all 52 on the devkit (`ffcheck-hevc-mc.log`), bit-exact against
+  the PC's FFmpeg on five clips, among them a weighted fade (`weightp`/`weightb`) and one with 8x8 CUs and AMP.
+- **2, the player** (ADK `065dca4`): FFmpeg decodes on hardware threads 1-5 (5 threads), and the frame goes to the GPU
+  as its planes, converted by a shader (ADK `docs/media.md`).
+- **4, the toolchain** (xsdk `f448464`): GCC tuned for the cell (as xsdk builds) loads signed halfwords as `lhz` +
+  `extsh`, and costs `mullw` at 11 and `mulli` at 7. Built with it, libavcodec has no `lha` (10,169 before) and 4,873
+  `mulli` (14,790); `mullw`, mostly multiplies by variables, barely moves (14,430 from 14,840).
+
+The devkit, frames a second (`hevcbench-mc.log` with the current toolchain, `hevcbench-mc-newgcc.log` with the new):
+
+| | 480p | 720p | 1080p |
+|---|---|---|---|
+| 1 thread, 17dc4b7 | 11.9 | 5.9 | 2.8 |
+| 1 thread, prototype step 3 | 20.2 | 9.9 | 4.7 |
+| 1 thread, now | 32.7 | 16.3 | 7.5 |
+| 1 thread, now, new toolchain | 34.5 | 17.2 | 7.9 |
+| 5 threads (the player's), 17dc4b7 | 28.3 | 14.8 | 7.0 |
+| 5 threads, now | 67.1 | 33.3 | 15.7 |
+| 5 threads, now, new toolchain | 72.8 | 36.3 | 17.1 |
+| 6 threads, new toolchain | 77.0 | 45.0 | 22.5 |
+| 6 threads, no loop filter, new toolchain | 106.4 | 60.4 | 29.2 |
+
+So 720p plays in real time on the player's 5 threads, with 10-20% to spare; 1080p doesn't. Next: CABAC and the
+transforms (item 5), and the loop filter, which the last two rows put at about a quarter of the time.
+
 ## Files
 
-- `results/2026-12-08-devkit/hevcbench-*.log`: the devkit's logs (baseline, steps 1-3), `micro.log`.
+- `results/2026-12-08-devkit/hevcbench-*.log`: the devkit's logs (baseline, steps 1-3, `-mc` and `-mc-newgcc` with
+  the motion compensation), `micro.log`; `ffcheck-hevc-mc.log`.
 - `results/2026-12-08-devkit/hevc-mc-prototype.diff`: the prototype.
 - `tests/hevcbench/`: the bench (`bench.c`, a profile window and the thread layouts) and the instruction timings
   (`micro.c`), built like `ffcheck` (`build.sh`).
