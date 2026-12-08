@@ -21,7 +21,7 @@ In WSL (or Linux), with xsdk checked out and built at `~/xsdk` and its GCC at `~
 [jessenic/xsdk](https://github.com/jessenic/xsdk/tree/adk), as the ADK does:
 
 ```sh
-git clone -b xenon <this repository> ~/build/ffmpeg-xenon
+git clone -b xenon https://github.com/Digiex/FFmpeg-xenon.git ~/build/ffmpeg-xenon
 XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh    # ~/build/ffmpeg-xsdk
 ```
 
