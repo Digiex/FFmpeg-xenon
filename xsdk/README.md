@@ -13,6 +13,7 @@ The commits on `n9.1`:
 | `ppc: a xenon CPU, without the AltiVec code VMX128 can't run` | `--cpu=xenon` and `HAVE_VMX128` (below) |
 | `avutil/random_seed, avformat/network: getentropy, and no clock() or pipe()` | xsdk's C library |
 | `avutil/thread: on xsdk, spread new threads over the hardware threads` | see "Threads" below |
+| `avutil/xsdk: the hardware threads FFmpeg's threads go on` | `av_xsdk_set_hardware_threads()` |
 | `xsdk: ...` | this folder: the build script, the checks and their results |
 
 ## Building
@@ -132,6 +133,7 @@ rest must match exactly. `ffcheck.txt` beside the XEX picks clips and passes (it
 - The table below and those results are from a build of `79cbf18` with the thread placement not yet committed. The
   libraries rebuilt at `2728a6e` (this branch with this README) pass the same 224 decode checks again, without the HTTP
   check or the timed runs (`results/2026-12-08-xenia/ffcheck-verify-2728a6e.log`).
+  So do the libraries at `b0ab7ae`, with `av_xsdk_set_hardware_threads` (`ffcheck-verify-b0ab7ae.log`).
 
 Xenia's results are not evidence of the console's speed, or of its correctness either: Xenia runs AltiVec on the PC's
 SSE, may run instructions the console lacks, and runs each thread on a PC core of its own. They show that the code
@@ -183,35 +185,35 @@ the HTTP check against the PC's address.
 
 ## Using it from the ADK
 
-Nothing here plays media yet: these are the decoding libraries, checked. For an ADK app such as Silverdash to play a
-file, the ADK needs the pieces below. They are the next work, in the ADK and dotnet-runtime-xenon, not here.
+The Xbox 360 ADK plays media with these libraries (its `docs/media.md`; run in Xenia only so far). The pieces, and
+what each still lacks:
 
-- **A native playback shim.** FFmpeg's API is too wide and too pointer-heavy to P/Invoke piece by piece from .NET. A
-  small C library (in the ADK's `native/`, beside its display code) should own the whole pipeline and give managed
-  code a handful of calls: open a file or URL, its duration and streams, play, pause, seek, the current position, close,
-  and events (ended, error). Inside: a demux thread (`av_read_frame`) feeding packet queues, a video decode thread and
-  an audio one, and the clock: audio is the master, and video frames are shown when the audio clock reaches them,
-  dropped when late. It registers its functions as `__Internal` P/Invokes the way the ADK's display code does
-  (dotnet-runtime-xenon's `NATIVE=... NATIVE_REGISTER=...`, `src/mono/xsdk/BUILDING.md`), and the ADK wraps it in a
-  managed `MediaElement`-like control.
+- **The playback shim,** the ADK's `native/adk_media.c`. FFmpeg's API is too wide and too pointer-heavy to P/Invoke
+  piece by piece from .NET, so the shim owns the whole pipeline and gives managed code a dozen calls (open a file or
+  URL, its streams, play, pause, seek, the position, the state, the newest frame, close), registered as `__Internal`
+  P/Invokes. Inside: a demux thread (`av_read_frame`) feeding a packet queue for each stream, a video thread and an
+  audio one, and the clock: the audio sets it, video frames are shown when it reaches them and dropped when late, and
+  it runs by itself where there is no audio. The ADK wraps it in `MediaPlayer` and a `VideoView` control.
 - **Linking into the host XEX.** The console loads no shared libraries, so the five `lib*.a` go into the app's host
-  XEX, as Skia's do: dotnet-runtime-xenon's `link_check.sh` needs an `FFMPEG=1` (with `FFMPEG_OUT`, default
-  `~/build/ffmpeg-xsdk`) that adds `-I$FFMPEG_OUT/include` for the shim and
-  `libavformat.a libavcodec.a libswscale.a libswresample.a libavutil.a` to the link, and an `ffmpeg-xenon.commit` there
-  that `link_check.sh` compares with the out folder's, as it does `skia-xenon.commit`. The libraries are most of `ffcheck.xex`'s
-  9 MB; a title that wants less can drop decoders from `components.sh`. The ADK's build should also write the LGPL notices and the relinking kit (above) beside the app.
-- **Threads.** FFmpeg's own threads go round-robin over the hardware threads from their creator's (this branch's
-  `libavutil/thread.h`). With the UI on hardware thread 0, start the decoders from a thread on another core and give
-  them `thread_count` 4 or 5, so the UI's core isn't shared with all of them; set `thread_type` to frame and slice
-  threading. The decode threads should run below the UI's and the audio feeder's priority (`xsdk_thread_set_priority`).
+  XEX, as Skia's do: dotnet-runtime-xenon's `link_check.sh` `FFMPEG=1` (with `FFMPEG_OUT`, default
+  `~/build/ffmpeg-xsdk`) adds the headers and the libraries, and warns when the out folder's `ffmpeg-xenon.commit` isn't
+  the one in its own. They add 7.6 MB of code and 1.6 MB of tables, so the ADK links them only into a runtime profile
+  made for media (`New-RuntimeProfile.ps1 -Media`), which also puts `COPYING.LGPLv2.1` and a notice in every package.
+  The relinking kit the LGPL asks for (above) isn't made yet. A title that wants less can drop decoders from
+  `components.sh`.
+- **Threads.** `av_xsdk_set_hardware_threads()` (`libavutil/xsdk.h`, this branch's) sets the hardware threads
+  FFmpeg's own threads go on, round-robin; by default they go over all six from their creator's. The ADK's shim puts
+  them on 3, 4 and 5 (`thread_count` 3, frame and slice threading), off the UI's hardware thread 0 and the render's 2,
+  with its demux and audio threads on 1 and its video thread on 3.
 - **Audio out through xsdk.** `xsdk/audio.h` takes 256-sample frames of 6 channels at 48 kHz, as big-endian floats a
   channel after another (`xsdk_audio_open`, `xsdk_audio_next_frame`, `xsdk_audio_queue_frame`). libswresample does all
   of the conversion in one `swr_convert`: to 48 kHz, `AV_SAMPLE_FMT_FLTP` (planar float, which is native big-endian on
   the console), and the 5.1 layout in xsdk's channel order (FL, FR, FC, LFE, BL, BR: FFmpeg's `AV_CH_LAYOUT_5POINT1_BACK`
   order), stereo upmixed or left in the front pair with the rest silent. The feeder thread fills a frame from a ring
   of converted samples; `xsdk_audio_stats` tells whether it falls behind. Its played count is the audio clock.
-- **Video frames to the GPU.** Don't convert frames on the CPU: libswscale's YUV to BGRA took 11-12 ms a 720p frame and
-  21-28 ms a 1080p one in Xenia, a frame's whole time budget. Upload the three planes of each `yuv420p` frame as 8-bit textures (Y at full size, U
+- **Video frames to the GPU** (not done yet). The ADK's shim converts frames to BGRA on its video thread for now, which
+  is fine at 480p, but libswscale's YUV to BGRA took 11-12 ms a 720p frame and 21-28 ms a 1080p one in Xenia, a frame's
+  whole time budget. Upload the three planes of each `yuv420p` frame as 8-bit textures (Y at full size, U
   and V at half; `xsdk_texture_*`, or vulkan4xenon images for an Avalonia app drawing with Skia's Ganesh) and convert in
   a pixel shader (BT.601 or BT.709 by the frame's `colorspace`, limited or full range by `color_range`), which also
   scales to the screen. Decoders hand out frames whose rows are padded (`linesize`), so upload row by row or give the
