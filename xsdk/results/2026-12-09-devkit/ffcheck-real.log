@@ -1,0 +1,72 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\XSDK\ffcheck\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+ffcheck: FFmpeg n9.1-27-gd051fd52ed, CPU flags 0x1, 6 CPUs; verify 4, bench 0, repeat 1
+memory at start: 461 MB free
+PASS: r_h264_a.mkv demuxes (0.81 s)
+PASS: r_h264_a.mkv has the PC's decode of its 2 streams
+PASS: r_h264_a.mkv video h264 1920x800 C/1t: 73 frames as the PC decodes them (threads: 1, none)
+PASS: r_h264_a.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_h264_a.mkv video h264 1920x800 AV/1t: 73 frames as the PC decodes them (threads: 1, none)
+PASS: r_h264_a.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_h264_a.mkv video h264 1920x800 C/6t: 73 frames as the PC decodes them (threads: 6, frame)
+PASS: r_h264_a.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_h264_a.mkv video h264 1920x800 AV/6t: 73 frames as the PC decodes them (threads: 6, frame)
+PASS: r_h264_a.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_h264_a.mkv audio eac3 48000 Hz 6 ch (C): bit-exact with the PC
+PASS: r_h264_a.mkv audio eac3 48000 Hz 6 ch (AltiVec): bit-exact with the PC
+memory r_h264_a.mkv: malloc peak 51.5 MB; kernel: peak 58 MB in use above the start, 3 MB now, 457 MB free
+PASS: r_h264_b.mkv demuxes (0.84 s)
+PASS: r_h264_b.mkv has the PC's decode of its 2 streams
+PASS: r_h264_b.mkv video h264 1918x802 C/1t: 73 frames as the PC decodes them (threads: 1, none)
+PASS: r_h264_b.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_h264_b.mkv video h264 1918x802 AV/1t: 73 frames as the PC decodes them (threads: 1, none)
+PASS: r_h264_b.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_h264_b.mkv video h264 1918x802 C/6t: 73 frames as the PC decodes them (threads: 6, frame)
+PASS: r_h264_b.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_h264_b.mkv video h264 1918x802 AV/6t: 73 frames as the PC decodes them (threads: 6, frame)
+PASS: r_h264_b.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_h264_b.mkv audio eac3 48000 Hz 6 ch (C): bit-exact with the PC
+PASS: r_h264_b.mkv audio eac3 48000 Hz 6 ch (AltiVec): bit-exact with the PC
+memory r_h264_b.mkv: malloc peak 50.8 MB; kernel: peak 57 MB in use above the start, 3 MB now, 457 MB free
+PASS: r_hevc10_a.mkv demuxes (0.03 s)
+PASS: r_hevc10_a.mkv has the PC's decode of its 2 streams
+PASS: r_hevc10_a.mkv video hevc 1920x802 C/1t: 74 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc10_a.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: r_hevc10_a.mkv video hevc 1920x802 AV/1t: 74 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc10_a.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+PASS: r_hevc10_a.mkv video hevc 1920x802 C/6t: 74 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc10_a.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: r_hevc10_a.mkv video hevc 1920x802 AV/6t: 74 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc10_a.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+PASS: r_hevc10_a.mkv audio eac3 48000 Hz 6 ch (C): bit-exact with the PC
+PASS: r_hevc10_a.mkv audio eac3 48000 Hz 6 ch (AltiVec): bit-exact with the PC
+memory r_hevc10_a.mkv: malloc peak 92.5 MB; kernel: peak 99 MB in use above the start, 3 MB now, 457 MB free
+PASS: r_hevc10_b.mkv demuxes (0.01 s)
+PASS: r_hevc10_b.mkv has the PC's decode of its 2 streams
+PASS: r_hevc10_b.mkv video hevc 1920x800 C/1t: 69 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc10_b.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: r_hevc10_b.mkv video hevc 1920x800 AV/1t: 69 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc10_b.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+PASS: r_hevc10_b.mkv video hevc 1920x800 C/6t: 69 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc10_b.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: r_hevc10_b.mkv video hevc 1920x800 AV/6t: 69 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc10_b.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+PASS: r_hevc10_b.mkv audio ac3_fixed 48000 Hz 6 ch (C): bit-exact with the PC
+PASS: r_hevc10_b.mkv audio ac3_fixed 48000 Hz 6 ch (AltiVec): bit-exact with the PC
+memory r_hevc10_b.mkv: malloc peak 86.6 MB; kernel: peak 93 MB in use above the start, 3 MB now, 457 MB free
+PASS: r_hevc8_a.mkv demuxes (0.02 s)
+PASS: r_hevc8_a.mkv has the PC's decode of its 2 streams
+PASS: r_hevc8_a.mkv video hevc 1920x1080 C/1t: 76 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc8_a.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_hevc8_a.mkv video hevc 1920x1080 AV/1t: 76 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc8_a.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_hevc8_a.mkv video hevc 1920x1080 C/6t: 76 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc8_a.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_hevc8_a.mkv video hevc 1920x1080 AV/6t: 76 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc8_a.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_hevc8_a.mkv audio aac_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: r_hevc8_a.mkv audio aac_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+memory r_hevc8_a.mkv: malloc peak 72.5 MB; kernel: peak 79 MB in use above the start, 3 MB now, 457 MB free
+checks: 60 passed, 0 failed
+exit: status 0

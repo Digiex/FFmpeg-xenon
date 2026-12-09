@@ -230,6 +230,14 @@ clip's 6-thread checks and timings, and the audio-only clips (`aac.m4a` to `pcm.
 | mpeg2_1080.ts | mpeg2video | 1920x1080 | 60 | 32.1 | 32.0 | 92.0 | 85.1 | 9 | 9 |
 | vp8_1080.webm | vp8 | 1920x1080 | 60 | 8.2 | 8.2 | 25.2 | 25.3 | 12 | 27 |
 
+**The devkit (2026-12-09), libraries at `d051fd52ed`:** the 60 checks on 10-second cuts of five 1080p episodes
+(two H.264 High at about 15 Mbit/s, one HEVC Main, two HEVC Main 10; the cuts aren't in the repository) all passed,
+so the VMX128 luma and chroma motion compensation, HEVC's 10-bit motion compensation and the H.264 CABAC change decode
+bit-exactly on the console as on the PC (`results/2026-12-09-devkit/ffcheck-real.log`). Malloc's peak was 51 MB for
+the H.264 cuts and 92 MB for HEVC Main 10. Timed with `tests/codecbench` on a 30-second H.264 cut: 8.8 fps on one
+thread, 25.1 on five (hardware threads 1-5, as the ADK placed them), 29.7 on five without the loop filter and 28.8
+on all six.
+
 ## Using it from the ADK
 
 The Xbox 360 ADK plays media with these libraries (its `docs/media.md`; run in Xenia only so far). The pieces, and
