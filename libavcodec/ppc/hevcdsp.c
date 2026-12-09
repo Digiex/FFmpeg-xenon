@@ -27,6 +27,7 @@
 #include "libavutil/intreadwrite.h"
 #include "libavutil/ppc/cpu.h"
 #include "libavutil/ppc/util_altivec.h"
+#include "libavutil/thread.h"
 
 #include "libavcodec/hevc/dsp.h"
 
@@ -753,6 +754,252 @@ static av_cold void hevc_dsp_init_vmx128(HEVCDSPContext *c, const int bit_depth)
     VMX_SET(epel, 1, 0, v)
     VMX_SET(epel, 1, 1, hv)
 }
+
+/*
+ * The inverse transforms of 8x8, 16x16 and 32x32 blocks, and the adding of a
+ * residual to the picture, in VMX128.  The C transform multiplies each
+ * coefficient by a table entry: a load and an 11-cycle mullw apiece, most of
+ * the 10-bit decode's time at 1080p.  VMX128 has no integer vector multiply,
+ * but each pass's sums are of integers, and a float holds every integer up to
+ * 2^24 exactly: with the transform split once into its even and odd rows, as
+ * the C one is, a sum has at most H/2 products of a coefficient by at most 90,
+ * so while no input exceeds IDCT_BOUND(H) every product and partial sum is
+ * exact and the float sums are the C sums.  They are turned to integers, added
+ * and subtracted, rounded, shifted and saturated to 16 bits there, as the C
+ * code does.  A block with a larger input in either pass goes to the C
+ * transform, which the first pass leaves untouched for it by writing elsewhere.
+ * Only the rows and columns the C transform reads are read (col_limit); the
+ * rest are zero.
+ */
+#define IDCT_BOUND(H) ((1 << 24) / (45 * (H)))
+
+/* The magnitudes of the 32-point transform's entries, by the angle j(2y+1),
+ * modulo 128 and folded to 0..32, of the cosine each approximates. */
+static const uint8_t idct_magnitude[33] = {
+    64, 90, 90, 90, 89, 88, 87, 85, 83, 82, 80, 78, 75, 73, 70, 67,
+    64, 61, 57, 54, 50, 46, 43, 38, 36, 31, 25, 22, 18, 13,  9,  4, 0,
+};
+
+/* idct_splat[j][y]: the entry for row j and column y (y < 16) in each lane;
+ * idct_row[k]: row k's first 16 entries. */
+DECLARE_ALIGNED(16, static float, idct_splat)[32][16][4];
+DECLARE_ALIGNED(16, static float, idct_row)[32][16];
+static void (*idct_c[2][4])(int16_t *coeffs, int col_limit); /* [8 bits, 10 bits][log2 size - 2] */
+static void (*add_residual_c[2][4])(uint8_t *dst, const int16_t *res, ptrdiff_t stride);
+
+static int idct_entry(int j, int y)
+{
+    int n = (j * (2 * y + 1)) & 127, m = n & 63;
+    if (!j)
+        return 64;
+    if (m > 32)
+        m = 64 - m;
+    return n > 32 && n < 96 ? -idct_magnitude[m] : idct_magnitude[m];
+}
+
+static av_cold void idct_tables_init(void)
+{
+    for (int j = 0; j < 32; j++)
+        for (int y = 0; y < 16; y++) {
+            const float t = idct_entry(j, y);
+            idct_row[j][y] = t;
+            for (int l = 0; l < 4; l++)
+                idct_splat[j][y][l] = t;
+        }
+}
+
+/* The largest magnitude among rows rows of 8-sample groups groups wide. */
+static av_always_inline int idct_max(const int16_t *src, int H, int rows, int groups)
+{
+    vec_s16 m = vec_splat_s16(0);
+    for (int j = 0; j < rows; j++)
+        for (int g = 0; g < groups; g++)
+            m = vec_max(m, vec_abss(vec_ld(0, src + j * H + g * 8)));
+    m = vec_max(m, vec_sld(m, m, 8));
+    m = vec_max(m, vec_sld(m, m, 4));
+    m = vec_max(m, vec_sld(m, m, 2));
+    DECLARE_ALIGNED(16, int16_t, out)[8];
+    vec_st(m, 0, out);
+    return out[0];
+}
+
+/* (v + add) >> shift, saturated to 16 bits, for two vectors of 32-bit sums. */
+static av_always_inline vec_s16 idct_scale(vec_s32 hi, vec_s32 lo, vec_s32 add, vec_u32 shift)
+{
+    return vec_packs(vec_sra(vec_add(hi, add), shift), vec_sra(vec_add(lo, add), shift));
+}
+
+/* The columns: dst[y][i] from src[j][i] for j < rows, i in groups of 8. */
+static av_always_inline void idct_columns(int16_t *dst, const int16_t *src, int H, int rows, int groups)
+{
+    const int scale = 32 / H;
+    const vec_s32 add = vec_sl(vec_splat_s32(1), vec_splat_u32(6));
+    const vec_u32 shift = vec_splat_u32(7);
+    vec_f x[32][2];
+    for (int g = 0; g < groups; g++) {
+        for (int j = 0; j < rows; j++) {
+            const vec_s16 v = vec_ld(0, src + j * H + g * 8);
+            x[j][0] = vec_ctf(vec_unpackh(v), 0);
+            x[j][1] = vec_ctf(vec_unpackl(v), 0);
+        }
+        for (int y = 0; y < H / 2; y++) {
+            vec_f e0 = (vec_f)vec_splat_u32(0), e1 = e0, o0 = e0, o1 = e0;
+            for (int j = 0; j < rows; j += 2) {
+                const vec_f c = vec_ld(0, idct_splat[j * scale][y]);
+                e0 = vec_madd(c, x[j][0], e0);
+                e1 = vec_madd(c, x[j][1], e1);
+            }
+            for (int j = 1; j < rows; j += 2) {
+                const vec_f c = vec_ld(0, idct_splat[j * scale][y]);
+                o0 = vec_madd(c, x[j][0], o0);
+                o1 = vec_madd(c, x[j][1], o1);
+            }
+            const vec_s32 ie0 = vec_cts(e0, 0), ie1 = vec_cts(e1, 0);
+            const vec_s32 io0 = vec_cts(o0, 0), io1 = vec_cts(o1, 0);
+            vec_st(idct_scale(vec_add(ie0, io0), vec_add(ie1, io1), add, shift), 0, dst + y * H + g * 8);
+            vec_st(idct_scale(vec_sub(ie0, io0), vec_sub(ie1, io1), add, shift), 0,
+                   dst + (H - 1 - y) * H + g * 8);
+        }
+    }
+}
+
+/* The rows: dst[y][x] from src[y][k] for k < cols (a multiple of 4, at most H). */
+static av_always_inline void idct_rows(int16_t *dst, const int16_t *src, int H, int cols, int bit_depth)
+{
+    const int scale = 32 / H, n = H / 8; /* n vectors of 4 sums each for the first H/2 outputs */
+    const vec_u32 shift = (vec_u32){ 20 - bit_depth, 20 - bit_depth, 20 - bit_depth, 20 - bit_depth };
+    const vec_s32 add = vec_sl(vec_splat_s32(1), (vec_u32){ 19 - bit_depth, 19 - bit_depth, 19 - bit_depth,
+                                                            19 - bit_depth });
+    const vec_u8 reverse = { 12, 13, 14, 15, 8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3 };
+    for (int y = 0; y < H; y++) {
+        vec_f e[4], o[4];
+        for (int v = 0; v < n; v++)
+            e[v] = o[v] = (vec_f)vec_splat_u32(0);
+        for (int k = 0; k < cols; k += 8) {
+            const vec_s16 s = vec_ld(0, src + y * H + k);
+            const vec_f a[2] = { vec_ctf(vec_unpackh(s), 0), vec_ctf(vec_unpackl(s), 0) };
+            for (int h = 0; h < 2 && k + 4 * h < cols; h++) {
+                const int kk = k + 4 * h;
+                const vec_f a0 = vec_splat(a[h], 0), a1 = vec_splat(a[h], 1);
+                const vec_f a2 = vec_splat(a[h], 2), a3 = vec_splat(a[h], 3);
+                for (int v = 0; v < n; v++) {
+                    e[v] = vec_madd(a0, vec_ld(0, &idct_row[kk * scale][4 * v]), e[v]);
+                    o[v] = vec_madd(a1, vec_ld(0, &idct_row[(kk + 1) * scale][4 * v]), o[v]);
+                    e[v] = vec_madd(a2, vec_ld(0, &idct_row[(kk + 2) * scale][4 * v]), e[v]);
+                    o[v] = vec_madd(a3, vec_ld(0, &idct_row[(kk + 3) * scale][4 * v]), o[v]);
+                }
+            }
+        }
+        /* The first half in order, the second the differences reversed. */
+        vec_s32 out[8];
+        for (int v = 0; v < n; v++) {
+            const vec_s32 ie = vec_cts(e[v], 0), io = vec_cts(o[v], 0);
+            out[v] = vec_add(ie, io);
+            out[2 * n - 1 - v] = vec_perm(vec_sub(ie, io), vec_sub(ie, io), reverse);
+        }
+        for (int v = 0; v < n; v++)
+            vec_st(idct_scale(out[2 * v], out[2 * v + 1], add, shift), 0, dst + y * H + 8 * v);
+    }
+}
+
+static av_always_inline void idct_vmx(int16_t *coeffs, int col_limit, int log2, int bit_depth)
+{
+    const int H = 1 << log2;
+    /* The C transform's reach: rows below limit2 in its column pass, columns below limit in its row pass. */
+    const int limit = FFMIN(col_limit, H), limit2 = FFMIN(col_limit + 4, H);
+    const int groups = (limit + 7) >> 3, cols = (limit + 3) & ~3;
+    DECLARE_ALIGNED(16, int16_t, tmp)[32 * 32];
+    if (((uintptr_t)coeffs & 15) || idct_max(coeffs, H, limit2, groups) > IDCT_BOUND(H)) {
+        idct_c[bit_depth > 8][log2 - 2](coeffs, col_limit);
+        return;
+    }
+    idct_columns(tmp, coeffs, H, limit2, groups);
+    if (idct_max(tmp, H, H, groups) > IDCT_BOUND(H)) {
+        idct_c[bit_depth > 8][log2 - 2](coeffs, col_limit);
+        return;
+    }
+    idct_rows(coeffs, tmp, H, cols, bit_depth);
+}
+
+#define IDCT_VMX(log2, bd)                                                      \
+static void idct_##log2##_##bd##_vmx(int16_t *coeffs, int col_limit)            \
+{                                                                               \
+    idct_vmx(coeffs, col_limit, log2, bd);                                      \
+}
+IDCT_VMX(3, 8)
+IDCT_VMX(4, 8)
+IDCT_VMX(5, 8)
+IDCT_VMX(3, 10)
+IDCT_VMX(4, 10)
+IDCT_VMX(5, 10)
+
+/* The residual added to the picture and clipped, 16 samples a vector at 8 bits and 8 at 10, where the picture's
+ * rows are 16-byte aligned (else the C function). */
+static av_always_inline void add_residual_vmx(uint8_t *dst, const int16_t *res, ptrdiff_t stride, int log2,
+                                              int bit_depth)
+{
+    const int H = 1 << log2;
+    if (((uintptr_t)dst | (uintptr_t)stride | (uintptr_t)res) & 15) {
+        add_residual_c[bit_depth > 8][log2 - 2](dst, res, stride);
+        return;
+    }
+    if (bit_depth == 8) {
+        for (int y = 0; y < H; y++, dst += stride, res += H)
+            for (int x = 0; x < H; x += 16) {
+                const vec_u8 d = vec_ld(x, dst);
+                const vec_s16 hi = vec_adds((vec_s16)vec_mergeh(vec_splat_u8(0), d), vec_ld(0, res + x));
+                const vec_s16 lo = vec_adds((vec_s16)vec_mergel(vec_splat_u8(0), d), vec_ld(16, res + x));
+                vec_st(vec_packsu(hi, lo), x, dst);
+            }
+    } else {
+        const int16_t top = (1 << bit_depth) - 1;
+        const vec_s16 max = (vec_s16){ top, top, top, top, top, top, top, top };
+        for (int y = 0; y < H; y++, dst += stride, res += H)
+            for (int x = 0; x < H; x += 8) {
+                const vec_s16 s = vec_adds(vec_ld(2 * x, (const int16_t *)dst), vec_ld(0, res + x));
+                vec_st(vec_min(vec_max(s, vec_splat_s16(0)), max), 2 * x, (int16_t *)dst);
+            }
+    }
+}
+
+#define ADD_RESIDUAL_VMX(log2, bd)                                                          \
+static void add_residual_##log2##_##bd##_vmx(uint8_t *dst, const int16_t *res, ptrdiff_t stride) \
+{                                                                                           \
+    add_residual_vmx(dst, res, stride, log2, bd);                                           \
+}
+ADD_RESIDUAL_VMX(4, 8)
+ADD_RESIDUAL_VMX(5, 8)
+ADD_RESIDUAL_VMX(3, 10)
+ADD_RESIDUAL_VMX(4, 10)
+ADD_RESIDUAL_VMX(5, 10)
+
+static av_cold void hevc_idct_init_vmx128(HEVCDSPContext *c, const int bit_depth)
+{
+    static AVOnce once = AV_ONCE_INIT;
+    const int d = bit_depth > 8;
+    if ((bit_depth != 8 && bit_depth != 10) || !PPC_ALTIVEC(av_get_cpu_flags()))
+        return;
+    ff_thread_once(&once, idct_tables_init);
+    for (int i = 0; i < 4; i++) {
+        idct_c[d][i] = c->idct[i];
+        add_residual_c[d][i] = c->add_residual[i];
+    }
+    if (bit_depth == 8) {
+        c->idct[1] = idct_3_8_vmx;
+        c->idct[2] = idct_4_8_vmx;
+        c->idct[3] = idct_5_8_vmx;
+        c->add_residual[2] = add_residual_4_8_vmx;
+        c->add_residual[3] = add_residual_5_8_vmx;
+    } else {
+        c->idct[1] = idct_3_10_vmx;
+        c->idct[2] = idct_4_10_vmx;
+        c->idct[3] = idct_5_10_vmx;
+        c->add_residual[1] = add_residual_3_10_vmx;
+        c->add_residual[2] = add_residual_4_10_vmx;
+        c->add_residual[3] = add_residual_5_10_vmx;
+    }
+}
+
 #endif /* HAVE_ALTIVEC */
 #endif /* HAVE_VMX128 */
 
@@ -771,6 +1018,7 @@ av_cold void ff_hevc_dsp_init_ppc(HEVCDSPContext *c, const int bit_depth)
     hevc_dsp_init_xenon(c, bit_depth);
 #if HAVE_ALTIVEC
     hevc_dsp_init_vmx128(c, bit_depth);
+    hevc_idct_init_vmx128(c, bit_depth);
 #endif
 #endif
 }

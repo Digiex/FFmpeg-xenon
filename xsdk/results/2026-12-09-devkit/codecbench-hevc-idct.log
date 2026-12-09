@@ -1,0 +1,25 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\XSDK\codecbench\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+log: to DbgPrint too, as dbgprint.txt asks
+codecbench: FFmpeg n9.1-28-g55d5467dae, CPU flags 0x1
+profile: start (decoding b_h264_a.mkv on one thread for 30 s)
+profile: end, 2 runs, 10.4 fps
+| clip | stream | config | threads | frames | seconds of media | fps | x real time |
+hevc8_a.mkv: hevc 1920x1080 yuv420p, 835 packets, 33.48 s
+| hevc8_a.mkv | hevc | 1t | none | 835 | 33.48 | 8.0 | 0.32 |
+| hevc8_a.mkv | hevc | player 6t@all | frame | 835 | 33.48 | 23.3 | 0.93 |
+| hevc8_a.mkv | hevc | player 6t@all nolf | frame | 835 | 33.48 | 34.2 | 1.37 |
+| hevc8_a.mkv | aac 2ch | 1t@1 | none | 1566 | 33.41 | 6809.0 | 145.26 |
+hevc10_a.mkv: hevc 1920x802 yuv420p10be, 878 packets, 36.54 s
+| hevc10_a.mkv | hevc | 1t | none | 874 | 36.54 | 5.9 | 0.25 |
+| hevc10_a.mkv | hevc | player 6t@all | frame | 874 | 36.54 | 18.1 | 0.75 |
+| hevc10_a.mkv | hevc | player 6t@all nolf | frame | 874 | 36.54 | 23.7 | 0.99 |
+| hevc10_a.mkv | eac3 6ch | 1t@1 | none | 1136 | 36.35 | 1185.1 | 37.92 |
+hevc10_b.mkv: hevc 1920x800 yuv420p10be, 795 packets, 33.07 s
+| hevc10_b.mkv | hevc | 1t | none | 791 | 33.07 | 7.9 | 0.33 |
+| hevc10_b.mkv | hevc | player 6t@all | frame | 791 | 33.07 | 25.2 | 1.05 |
+| hevc10_b.mkv | hevc | player 6t@all nolf | frame | 791 | 33.07 | 32.7 | 1.37 |
+| hevc10_b.mkv | ac3 6ch | 1t@1 | none | 1036 | 33.15 | 1270.1 | 40.64 |
+codecbench: done
+exit: status 0

@@ -148,6 +148,32 @@ So 720p decodes faster than real time on the player's 5 threads, 10-20% faster, 
 doesn't. Playing it in the player, with its UI and sound, wasn't measured. Next: CABAC and the
 transforms (item 5), and the loop filter, which the last two rows put at about a quarter of the time.
 
+## Done (2026-12-09): the transforms on the vector unit
+
+At 1080p and 10 bits, a profile of one decoding thread (`tests/codecbench`, a cut of a 10-bit HEVC episode) put
+the 32x32 inverse transform at 31% of the time, the 16x16 at 8% and adding the residual to the picture at 5%: the C
+transform loads each table entry and multiplies with an 11-cycle `mullw`. `ppc/hevcdsp.c` now does the 8x8, 16x16
+and 32x32 transforms and the residual's add in VMX128 (`hevc_idct_init_vmx128`). VMX128 has no integer vector
+multiply, so the sums are in float, which holds every integer to 2^24 exactly: split once into even and odd rows, as
+the C transform is, a sum has at most H/2 products of an entry (at most 90) by an input, so while no input exceeds
+2^24 / (45 H) (11650 at 32x32) every partial sum is exact. They become integers again for the add, the rounding
+shift and the saturation to 16 bits, as in C. A block with a larger input, in either pass, goes to the C transform;
+only the rows and columns the C transform reads are read. Bit-exact: the 324 checks in Xenia and the 60 on 1080p
+H.264 and HEVC cuts on the devkit pass.
+
+On the devkit (`tests/codecbench`, 30-second 1080p cuts, frames a second):
+
+| cut | 1 thread | 6 threads | 6 threads, no loop filter |
+|---|---|---|---|
+| HEVC Main, before | 7.0 | 19.3 | 26.3 |
+| HEVC Main | 8.0 | 23.3 | 34.2 |
+| HEVC Main 10 (a) | 5.9 | 18.1 | 23.7 |
+| HEVC Main 10 (b) | 7.9 | 25.2 | 32.7 |
+
+With the loop filter skipped, which the ADK's player does when it falls behind, all three now decode at about
+24 frames a second or more. The loop filter (deblocking and SAO) is the largest piece left: a quarter of the time
+at 8 bits.
+
 ## Files
 
 - `results/2026-12-08-devkit/hevcbench-*.log`: the devkit's logs (baseline, steps 1-3, `-mc` and `-mc-newgcc` with

@@ -32,9 +32,8 @@ typedef struct {
 
 static const Config configs[] = {
 	{ "1t", 1, 0x08, FF_THREAD_FRAME | FF_THREAD_SLICE, AVDISCARD_DEFAULT },
-	{ "player 5t@12345", 5, 0x3E, FF_THREAD_FRAME | FF_THREAD_SLICE, AVDISCARD_DEFAULT },
-	{ "player 5t@12345 nolf", 5, 0x3E, FF_THREAD_FRAME | FF_THREAD_SLICE, AVDISCARD_ALL },
-	{ "6t@all", 6, 0x3F, FF_THREAD_FRAME | FF_THREAD_SLICE, AVDISCARD_DEFAULT },
+	{ "player 6t@all", 6, 0x3F, FF_THREAD_FRAME | FF_THREAD_SLICE, AVDISCARD_DEFAULT },
+	{ "player 6t@all nolf", 6, 0x3F, FF_THREAD_FRAME | FF_THREAD_SLICE, AVDISCARD_ALL },
 };
 enum { CONFIGS = sizeof(configs) / sizeof(configs[0]) };
 
