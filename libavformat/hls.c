@@ -842,6 +842,12 @@ static int open_url(AVFormatContext *s, AVIOContext **pb, const char *url,
     if (!proto_name)
         proto_name = avio_find_protocol_name(url);
 
+    /* A caller whose own io_open serves the URLs (s->pb then has no URLContext) may take https: where this build
+     * has no TLS of its own. */
+    if (!proto_name && !ffio_geturlcontext(s->pb) &&
+        (av_strstart(url, "https://", NULL) || av_strstart(url, "crypto+https://", NULL)))
+        proto_name = "https";
+
     if (!proto_name)
         return AVERROR_INVALIDDATA;
 
