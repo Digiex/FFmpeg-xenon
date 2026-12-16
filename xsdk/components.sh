@@ -8,14 +8,20 @@
 # Pro and Lossless, in ASF (.wmv, .wma, .asf) and in xWMA. Also Flash video (flv: Sorenson H.263), Motion JPEG,
 # Theora, ALAC (in MP4/M4A and CAF), DTS, the ADPCM in WAV and AVI, AIFF, and HLS playlists over http (with the
 # crypto protocol, for AES-128 segments).
+#
+# Subtitles: the text ones (SubRip, ASS/SSA, MP4's mov_text, WebVTT, plain text) and the pictures (Blu-ray's PGS, DVD's,
+# DVB's), in the containers above and in files of their own (.srt, .ass/.ssa, .vtt, .sup, .idx with .sub). Matroska
+# files often have subtitle tracks compressed with zlib, which the demuxer undoes only in a build with zlib: both
+# scripts enable it.
 ffmpeg_decoders="h264 hevc mpeg4 h263 mpeg1video mpeg2video vp8 vp9
 	wmv1 wmv2 wmv3 vc1 msmpeg4v1 msmpeg4v2 msmpeg4v3 flv mjpeg theora vp3
 	aac aac_fixed mp3 mp3float mp2 mp2float ac3 ac3_fixed eac3 vorbis opus flac
 	wmav1 wmav2 wmapro wmalossless alac dca adpcm_ms adpcm_ima_wav
-	pcm_s16le pcm_s16be pcm_s24le pcm_s24be pcm_s32le pcm_u8 pcm_f32le pcm_alaw pcm_mulaw"
+	pcm_s16le pcm_s16be pcm_s24le pcm_s24be pcm_s32le pcm_u8 pcm_f32le pcm_alaw pcm_mulaw
+	subrip srt ass ssa movtext webvtt text pgssub dvdsub dvbsub"
 ffmpeg_demuxers="mov matroska avi mpegts mpegps mpegvideo mp3 ogg wav aac ac3 eac3 flac h264 hevc m4v
-	asf xwma flv aiff caf dts hls"
-ffmpeg_parsers="h264 hevc mpeg4video mpegvideo vp8 vp9 vc1 mjpeg vp3 aac aac_latm mpegaudio ac3 vorbis opus flac dca"
+	asf xwma flv aiff caf dts hls srt ass webvtt sup vobsub"
+ffmpeg_parsers="h264 hevc mpeg4video mpegvideo vp8 vp9 vc1 mjpeg vp3 aac aac_latm mpegaudio ac3 vorbis opus flac dca dvdsub dvbsub"
 ffmpeg_protocols="file http tcp crypto"
 
 # --enable-<kind>=<name> for each name.

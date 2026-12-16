@@ -9,7 +9,11 @@
 # ffmpeg-xenon.commit: the commit the libraries were built from, and COPYING.LGPLv2.1: their licence, which a title
 # that links them ships (README.md, "Licence").
 #
-# LGPL only: no --enable-gpl, no --enable-nonfree and no external libraries (autodetection is off, so not even zlib).
+# One external library, zlib (its own licence, permissive), which Matroska's compressed subtitle tracks need: built here
+# from its source in ZLIB_SRC (default ~/build/zlib-1.3.1; https://zlib.net or GCC's source tree, which has a copy) into
+# the out folder's lib/libz.a. A title links it with the rest. Without that folder the build goes on without it.
+#
+# LGPL only: no --enable-gpl, no --enable-nonfree and no other external libraries (autodetection is off).
 # A title links these statically; xsdk/README.md has what that asks of it.
 set -euo pipefail
 
@@ -41,6 +45,26 @@ libs="-Wl,--start-group $xsdk/build/libxsdk.a -lc -lm -lgcc -Wl,--end-group"
 . "$src/xsdk/components.sh"
 
 mkdir -p "$out"
+out=$(cd "$out" && pwd)
+zlib_src=${ZLIB_SRC:-$HOME/build/zlib-1.3.1}
+zlib=""
+if [ -f "$zlib_src/inflate.c" ]; then
+	mkdir -p "$out/zlib" "$out/lib"
+	for f in adler32 crc32 compress deflate inffast inflate inftrees trees uncompr zutil; do
+		# shellcheck disable=SC2086
+		"$gcc/powerpc-xsdk-elf-gcc" $cflags -O2 -ffunction-sections -fdata-sections -c "$zlib_src/$f.c" \
+			-o "$out/zlib/$f.o"
+	done
+	cp "$zlib_src/zlib.h" "$zlib_src/zconf.h" "$out/zlib/"
+	rm -f "$out/lib/libz.a"
+	"$gcc/powerpc-xsdk-elf-ar" rcs "$out/lib/libz.a" "$out"/zlib/*.o
+	zlib="--enable-zlib"
+	cflags="$cflags -I$out/zlib"
+	ldflags="$ldflags -L$out/lib"
+else
+	rm -f "$out/lib/libz.a"
+	echo "build_ffmpeg.sh: no zlib source in $zlib_src: building without it; compressed Matroska tracks won't play" >&2
+fi
 cd "$out"
 # shellcheck disable=SC2046
 "$src/configure" \
@@ -50,7 +74,7 @@ cd "$out"
 	--extra-cflags="$cflags" --extra-ldflags="$ldflags" --extra-libs="$libs" \
 	--enable-static --disable-shared --enable-pthreads \
 	$simd \
-	--disable-autodetect --disable-programs --disable-doc --disable-debug \
+	--disable-autodetect $zlib --disable-programs --disable-doc --disable-debug \
 	--disable-avdevice --disable-avfilter \
 	--disable-everything \
 	$(ffmpeg_components) \

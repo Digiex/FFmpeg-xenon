@@ -26,9 +26,9 @@ git clone -b xenon https://github.com/Digiex/FFmpeg-xenon.git ~/build/ffmpeg-xen
 XSDK=~/xsdk ~/build/ffmpeg-xenon/xsdk/build_ffmpeg.sh    # ~/build/ffmpeg-xsdk
 ```
 
-The out folder gets `lib/` (`libavformat.a`, `libavcodec.a`, `libswscale.a`, `libswresample.a`, `libavutil.a`),
-`include/`, and `ffmpeg-xenon.commit`: the commit the libraries were built from (with `changed` on a second line if the
-tree had changes not committed). A clean build takes about a minute on 16 cores.
+The out folder gets `lib/` (`libavformat.a`, `libavcodec.a`, `libswscale.a`, `libswresample.a`, `libavutil.a`, and
+`libz.a` with zlib), `include/`, and `ffmpeg-xenon.commit`: the commit the libraries were built from (with `changed` on
+a second line if the tree had changes not committed). A clean build takes about a minute on 16 cores.
 
 What `build_ffmpeg.sh` sets:
 - **The CPU:** `--arch=ppc --cpu=xenon`, which this branch adds to `configure`: `-mcpu=cell`, without `ldbrx` and VSX,
@@ -44,6 +44,8 @@ What `build_ffmpeg.sh` sets:
     `mp2`, `ac3_fixed`);
   - demuxers: MP4/MOV, Matroska/WebM, AVI, ASF (WMV/WMA), xWMA, FLV, MPEG-TS, MPEG-PS, MPEG video, MP3, Ogg, WAV,
     AIFF, CAF, HLS playlists, and raw AAC, AC-3, E-AC-3, DTS, FLAC, H.264, HEVC and MPEG-4;
+  - subtitles: SubRip, ASS/SSA, MP4's timed text, WebVTT and plain text, and the pictures of Blu-ray (PGS), DVD and DVB,
+    in the containers above and in files of their own (.srt, .ass, .vtt, .sup, .idx with .sub);
   - parsers for each codec; the `file`, `http`, `tcp` and `crypto` (HLS's AES-128) protocols (below); libswscale and
     libswresample.
   - Not in it: RealMedia, and anything that needs TLS (`https://`, as xsdk has none to give FFmpeg).
@@ -59,8 +61,13 @@ default one turns AltiVec off at run time too (`av_force_cpu_flags(0)` while a d
 ### Licence
 
 LGPL 2.1 or later only. `build_ffmpeg.sh` passes no `--enable-gpl`, `--enable-nonfree` or `--enable-version3`, and
-links no external library (`--disable-autodetect`; not even zlib, so MOV's compressed headers and Matroska's
-zlib-compressed tracks aren't read). Configure's summary says `License: LGPL version 2.1 or later`.
+links one external library, zlib (its own permissive licence, which asks for nothing in a binary; no others, with
+`--disable-autodetect`). Configure's summary says `License: LGPL version 2.1 or later`.
+
+zlib is for Matroska's subtitle tracks, which many files have compressed, and MOV's compressed headers.
+`build_ffmpeg.sh` builds it from its source in `ZLIB_SRC` (default `~/build/zlib-1.3.1`, unpacked from
+https://zlib.net) into the out folder as `lib/libz.a`, which a title links with the rest; without that folder it says so
+and builds FFmpeg without it.
 
 A title or DLL links these libraries statically, so it carries the LGPL's obligations for a "work that uses the
 Library" combined with it (LGPL 2.1, section 6). Whoever distributes a title built with them must:

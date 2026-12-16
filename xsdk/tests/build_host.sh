@@ -17,7 +17,7 @@ cd "$out"
 	--prefix="$out" \
 	--enable-static --disable-shared --enable-pthreads \
 	--disable-x86asm --disable-inline-asm \
-	--disable-autodetect --disable-doc --disable-debug \
+	--disable-autodetect --enable-zlib --disable-doc --disable-debug \
 	--disable-avdevice \
 	--disable-everything \
 	$(ffmpeg_components) \
