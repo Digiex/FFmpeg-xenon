@@ -108,7 +108,8 @@ make it 51:
   for the whole reference.
 - **VMX128** (`ppc/vc1dsp_vmx128.c`, `ppc/hpeldsp_altivec.c`): the quarter-pel luma and the rounding-down chroma motion
   compensation, the loop filter and the inverse transforms, with shifts and adds for the multiplies. The transforms
-  compute in halfwords; the rare block whose coefficients could overflow them goes to the AltiVec ones, in words.
+  compute in halfwords; a block with a coefficient over 710, which could overflow them, goes to the AltiVec ones, in
+  words.
 
 On the devkit (2026-12-16, `tests/codecbench`, 240 frames, frames a second):
 
@@ -118,13 +119,17 @@ On the devkit (2026-12-16, `tests/codecbench`, 240 frames, frames a second):
 | frame threading | 10.0 | 33.3 | 42.9 |
 | and VMX128 | 17.0 | 51.4 | 73.4 |
 
+Malloc's peak went from 13 MB on one thread to 47 MB on six.
+
 What's left is spread out: motion compensation waiting for memory (prefetching the references, or fewer instructions
 for chroma, gained nothing to 1%), reading the coefficients, the transforms and the loop filter.
 
 Checked on the devkit: `tests/vc1check` runs 114 functions on random blocks and finds none that differs from C; and
 `tests/ffcheck` decodes that film's 240 frames and four clips of Windows' own encoder (WMV 9 and VC-1, at 720p and 352
 lines, I and P pictures) as the PC does, with one thread and six, in C and with AltiVec. On the PC, ThreadSanitizer
-finds no race. No interlaced clip was at hand, so interlaced VC-1 with frame threading is not checked. What a damaged
+finds no race. None of the clips has intensity compensation or overlap smoothing, so a build
+for the PC with both forced on decoded them: the same frames with 1, 2, 3, 6 and 16 threads. No interlaced clip was at
+hand, so interlaced VC-1 with frame threading is not checked. What a damaged
 frame decodes to isn't repeatable: the cut-off last frame of a file came out differently from run to run, on one
 thread too.
 

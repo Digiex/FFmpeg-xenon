@@ -1,6 +1,6 @@
 // VC-1's DSP functions, and the half-pel and chroma ones it uses, on random blocks: the results of those FFmpeg picks
 // for this CPU (VMX128 on the console) must be the C functions', in the whole buffer, so a write beside the block fails
-// too. Then each one's time a call.
+// too. The transforms also get the largest coefficients they compute in halfwords. Then each one's time a call.
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -55,8 +55,31 @@ static void fill(uint8_t *pixels)
 		          : base + next(3) + ((i / 8 + i / STRIDE / 4) & 1) * step;
 }
 
+// Whether basis function k of a transform of n (4 or 8) points is negative at x: the sign of cos((2x + 1) k pi / 2n).
+static bool negative(int n, int k, int x)
+{
+	const int turn = (2 * x + 1) * k % (4 * n);
+	return turn > n && turn < 3 * n;
+}
+
+// Every coefficient as large as the halfword transforms take (710), or one less or more, its sign that of the basis
+// functions at one pixel: the largest sums there are.
+static void fill_largest(void)
+{
+	const int size = 709 + next(3), wide = 4 << next(2), high = 4 << next(2), x = next(wide), y = next(high);
+	const bool flip = next(2);
+	for (int i = 0; i < 64; i++) {
+		const bool minus = flip ^ negative(wide, i % 8 % wide, x) ^ negative(high, i / 8 % high, y);
+		coefficients[i] = minus ? -size : size;
+	}
+}
+
 static void fill_coefficients(void)
 {
+	if (next(3) == 0) {
+		fill_largest();
+		return;
+	}
 	static const int ranges[] = { 16, 100, 700, 720, 1500, 32768 };
 	const int range = ranges[next(6)], density = 1 + next(64);
 	for (int i = 0; i < 64; i++)
@@ -167,14 +190,14 @@ int main(void)
 		for (int mode = 0; mode < 4; mode++) {
 			const int mask = size ? 8 : 0, h = size ? 8 : 16;
 			snprintf(name, sizeof(name), "put_pixels%d %d", size ? 8 : 16, mode);
-			CHECK(name, hpel.put_pixels_tab[size][mode], d + (at & mask), s, STRIDE, h);
+			CHECK(name, hpel.put_pixels_tab[size][mode], d + (at & mask), s, STRIDE, h >> (at & 1));
 			snprintf(name, sizeof(name), "avg_pixels%d %d", size ? 8 : 16, mode);
-			CHECK(name, hpel.avg_pixels_tab[size][mode], d + (at & mask), s, STRIDE, h);
+			CHECK(name, hpel.avg_pixels_tab[size][mode], d + (at & mask), s, STRIDE, h >> (at & 1));
 			snprintf(name, sizeof(name), "put_no_rnd_pixels%d %d", size ? 8 : 16, mode);
-			CHECK(name, hpel.put_no_rnd_pixels_tab[size][mode], d + (at & mask), s, STRIDE, h);
+			CHECK(name, hpel.put_no_rnd_pixels_tab[size][mode], d + (at & mask), s, STRIDE, h >> (at & 1));
 			if (!size) {
 				snprintf(name, sizeof(name), "avg_no_rnd_pixels16 %d", mode);
-				CHECK(name, hpel.avg_no_rnd_pixels_tab[mode], d, s, STRIDE, h);
+				CHECK(name, hpel.avg_no_rnd_pixels_tab[mode], d, s, STRIDE, h >> (at & 1));
 			}
 		}
 	xsdk_log_write("vc1check: %d functions, %d differ from C", checks, failures);
