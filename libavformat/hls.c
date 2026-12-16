@@ -2948,7 +2948,9 @@ static int hls_read_packet(AVFormatContext *s, AVPacket *pkt)
                     fill_timing_for_id3_timestamped_stream(pls);
                 }
 
-                if (pls->pkt->dts != AV_NOPTS_VALUE &&
+                /* A subtitle's first cue may be long after the start, so its time
+                 * says nothing about where the streams' timestamps start. */
+                if (!pls->is_subtitle && pls->pkt->dts != AV_NOPTS_VALUE &&
                     (pls->ts_offset == AV_NOPTS_VALUE ||
                      (!c->first_timestamp_locked &&
                       c->first_timestamp_pls == pls &&
@@ -3004,6 +3006,11 @@ static int hls_read_packet(AVFormatContext *s, AVPacket *pkt)
                     memcpy(c->crypto_ctx.key, pls->key, sizeof(pls->key));
                     ff_hls_senc_decrypt_frame(codec_id, &c->crypto_ctx, pls->pkt);
                 }
+
+                /* After a seek, every cue of the subtitle segment is returned:
+                 * one that started before may still be showing. */
+                if (pls->is_subtitle)
+                    pls->seek_timestamp = AV_NOPTS_VALUE;
 
                 if (pls->seek_timestamp == AV_NOPTS_VALUE)
                     break;
@@ -3275,6 +3282,9 @@ static int hls_read_seek(AVFormatContext *s, int stream_index,
         }
 
         pls->last_seq_no = pls->cur_seq_no;
+        /* A subtitle playlist that has ended counts one for every packet read
+         * of the others, and would stay ended. */
+        pls->m3u8_hold_counters = 0;
     }
 
     c->cur_timestamp = seek_timestamp;
