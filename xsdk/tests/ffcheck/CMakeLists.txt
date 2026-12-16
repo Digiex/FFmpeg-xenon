@@ -11,7 +11,7 @@ set_target_properties(ffcheck PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
 target_compile_options(ffcheck PRIVATE -O2 -Wall -Wextra -fno-tree-vectorize -fno-tree-slp-vectorize)
 target_include_directories(ffcheck PRIVATE "${FFMPEG_XSDK}/include")
 # In the order they need each other; xsdk links them in one group with its own library and newlib anyway.
-foreach(library avformat avcodec swscale swresample avutil)
+foreach(library avformat avcodec swscale swresample avutil z)
 	target_link_libraries(ffcheck PRIVATE "${FFMPEG_XSDK}/lib/lib${library}.a")
 endforeach()
 set_property(TARGET ffcheck APPEND PROPERTY LINK_DEPENDS "${FFMPEG_XSDK}/ffmpeg-xenon.commit")
