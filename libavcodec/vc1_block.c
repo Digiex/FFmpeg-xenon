@@ -2499,6 +2499,16 @@ static int vc1_decode_b_mb_intfr(VC1Context *v)
     return 0;
 }
 
+/* A row of macroblocks is decoded: overlap smoothing and the loop filter, each a
+ * row behind the one before, are done with the one two rows up. */
+static void vc1_report_row(VC1Context *v)
+{
+    MpegEncContext *const s = &v->s;
+
+    if (v->await_rows && s->cur_pic.reference && s->mb_y >= 2)
+        ff_thread_progress_report(&s->cur_pic.ptr->progress, s->mb_y - 2);
+}
+
 /** Decode blocks of I-frame
  */
 static void vc1_decode_i_blocks(VC1Context *v)
@@ -2607,6 +2617,7 @@ static void vc1_decode_i_blocks(VC1Context *v)
         }
 
         s->first_slice_line = 0;
+        vc1_report_row(v);
     }
 
     /* This is intentionally mb_height and not end_mb_y - unlike in advanced
@@ -2740,6 +2751,7 @@ static int vc1_decode_i_blocks_adv(VC1Context *v)
             inc_blk_idx(v->cur_blk_idx);
         }
         s->first_slice_line = 0;
+        vc1_report_row(v);
     }
 
     ff_er_add_slice(&s->er, 0, s->start_mb_y << v->field_mode, s->mb_width - 1,
@@ -2831,6 +2843,7 @@ static void vc1_decode_p_blocks(VC1Context *v)
                 v->luma_mv - s->mb_stride,
                 sizeof(v->luma_mv_base[0]) * 2 * s->mb_stride);
         s->first_slice_line = 0;
+        vc1_report_row(v);
     }
     ff_er_add_slice(&s->er, 0, s->start_mb_y << v->field_mode, s->mb_width - 1,
                     (s->end_mb_y << v->field_mode) - 1, ER_MB_END);
@@ -2867,6 +2880,7 @@ static void vc1_decode_b_blocks(VC1Context *v)
 
     s->first_slice_line = 1;
     for (s->mb_y = s->start_mb_y; s->mb_y < s->end_mb_y; s->mb_y++) {
+        ff_vc1_await_row(v, 1, s->mb_y * 16); // direct mode takes its motion vectors
         s->mb_x = 0;
         init_block_index(v);
         for (; s->mb_x < s->mb_width; s->mb_x++) {
@@ -2924,6 +2938,7 @@ static void vc1_decode_skip_blocks(VC1Context *v)
     ff_er_add_slice(&s->er, 0, s->start_mb_y, s->mb_width - 1, s->end_mb_y - 1, ER_MB_END);
     s->first_slice_line = 1;
     for (s->mb_y = s->start_mb_y; s->mb_y < s->end_mb_y; s->mb_y++) {
+        ff_vc1_await_row(v, 0, s->mb_y * 16);
         s->mb_x = 0;
         init_block_index(v);
         update_block_index(s);

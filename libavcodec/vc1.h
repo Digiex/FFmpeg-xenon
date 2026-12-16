@@ -27,6 +27,7 @@
 #include "get_bits.h"
 #include "h264chroma.h"
 #include "mpegvideo.h"
+#include "threadprogress.h"
 #include "intrax8.h"
 #include "vc1_common.h"
 #include "vc1dsp.h"
@@ -402,6 +403,7 @@ typedef struct VC1Context{
 
     int parse_only;              ///< Context is used within parser
     int resync_marker;           ///< could this stream contain resync markers
+    int await_rows;              ///< with frame threads, wait for the rows of the references as they are needed
 
     DECLARE_ALIGNED_32(int16_t, blocks)[6][64];
 } VC1Context;
@@ -455,5 +457,21 @@ void ff_vc1_mc_4mv_chroma(VC1Context *v, int dir);
 void ff_vc1_mc_4mv_chroma4(VC1Context *v, int dir, int dir2, int avg);
 
 void ff_vc1_interp_mc(VC1Context *v);
+
+/**
+ * With frame threads, wait until the reference picture (the last one, or the
+ * next one if dir is 1) is done down to a luma row, or to its end.
+ */
+static inline void ff_vc1_await_row(const VC1Context *v, int dir, int row)
+{
+    const MPVPicture *ref;
+
+    if (!v->await_rows)
+        return;
+    ref = dir ? v->s.next_pic.ptr : v->s.last_pic.ptr;
+    if (ref)
+        ff_thread_progress_await(&ref->progress,
+                                 av_clip(row >> 4, 0, v->s.mb_height - 1));
+}
 
 #endif /* AVCODEC_VC1_H */

@@ -272,6 +272,8 @@ void ff_vc1_mc_1mv(VC1Context *v, int dir)
         }
     }
 
+    ff_vc1_await_row(v, dir, FFMAX(src_y + 18, 2 * uvsrc_y + 17));
+
     srcY += src_y   * s->linesize   + src_x;
     srcU += uvsrc_y * s->uvlinesize + uvsrc_x;
     srcV += uvsrc_y * s->uvlinesize + uvsrc_x;
@@ -553,6 +555,8 @@ void ff_vc1_mc_4mv_luma(VC1Context *v, int n, int dir, int avg)
             src_y = av_clip(src_y, -18, s->avctx->coded_height + 1);
     }
 
+    ff_vc1_await_row(v, dir, src_y + 10);
+
     srcY += src_y * s->linesize + src_x;
     if (v->field_mode && v->ref_field_type[dir])
         srcY += linesize;
@@ -722,6 +726,8 @@ void ff_vc1_mc_4mv_chroma(VC1Context *v, int dir)
         av_log(v->s.avctx, AV_LOG_ERROR, "Referenced frame missing.\n");
         return;
     }
+
+    ff_vc1_await_row(v, dir, 2 * uvsrc_y + 17);
 
     srcU += uvsrc_y * s->uvlinesize + uvsrc_x;
     srcV += uvsrc_y * s->uvlinesize + uvsrc_x;
@@ -1055,6 +1061,8 @@ void ff_vc1_interp_mc(VC1Context *v)
             uvsrc_y = av_clip(uvsrc_y,  -8, s->avctx->coded_height >> 1);
         }
     }
+
+    ff_vc1_await_row(v, 1, FFMAX(src_y + 18, 2 * uvsrc_y + 17));
 
     srcY += src_y   * s->linesize   + src_x;
     srcU += uvsrc_y * s->uvlinesize + uvsrc_x;
