@@ -101,9 +101,14 @@ int ff_text_peek_r8(FFTextReader *r)
         return r->buf[r->buf_pos];
     c = ff_text_r8(r);
     if (!avio_feof(r->pb)) {
-        r->buf_pos = 0;
-        r->buf_len = 1;
-        r->buf[0] = c;
+        if (c && (r->type == FF_UTF16LE || r->type == FF_UTF16BE)) {
+            /* buf has the whole character: keep the bytes after this one */
+            r->buf_pos--;
+        } else {
+            r->buf_pos = 0;
+            r->buf_len = 1;
+            r->buf[0] = c;
+        }
     }
     return c;
 }
