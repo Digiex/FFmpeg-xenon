@@ -91,11 +91,42 @@ that uses them out of the build, so FFmpeg's C code runs there instead:
 
 | Library | AltiVec that stays | AltiVec kept out (C instead) |
 |---|---|---|
-| libavcodec | H.264 IDCTs (4x4, 8x8, DC) and luma loop filter; hpeldsp (MPEG-1/2/4 half-pel MC); blockdsp; videodsp; VP8 full-pel copy; the VC-1 inverse transforms; MPEG audio (MP2/MP3) and Vorbis DSP | H.264 chroma MC, qpel (luma MC) and weighted prediction; the HEVC 4x4 IDCT; the MPEG IDCT; MPEG-4 GMC; H.263 dequantisation; VP8 subpel MC; VC-1 chroma MC; the VP3/Theora IDCT; me_cmp (an encoder's) |
+| libavcodec | H.264 IDCTs (4x4, 8x8, DC) and luma loop filter; hpeldsp (MPEG-1/2/4 half-pel MC, with VMX128 versions of those AltiVec leaves to C); blockdsp; videodsp; VP8 full-pel copy; VC-1 ("VC-1" below); MPEG audio (MP2/MP3) and Vorbis DSP | H.264 chroma MC, qpel (luma MC) and weighted prediction; the HEVC 4x4 IDCT; the MPEG IDCT; MPEG-4 GMC; H.263 dequantisation; VP8 subpel MC; the VP3/Theora IDCT; me_cmp (an encoder's) |
 | libavutil | float_dsp (AAC, AC-3, Opus, Vorbis) | |
 | libswscale | float writers, yuv2yuv | the horizontal scaler, `yuv2planeX`, the packed RGB writers, UYVY to RGB32 |
 
 HEVC, VP9 and libswresample have no AltiVec code in FFmpeg at all.
+
+## VC-1
+
+FFmpeg decodes VC-1 and WMV 9 on one thread, and has AltiVec for little more than the inverse transforms. On the
+console that gave 10 frames a second of a 1080p Advanced profile film at about 10 Mbit/s. Two changes of this branch
+make it 51:
+
+- **Frame threading** (`vc1dec.c`, `vc1_block.c`, `vc1_mc.c`). Each frame reports its rows once they're final, after
+  the loop filter and overlap smoothing, and motion compensation waits for the rows it reads. Interlaced pictures wait
+  for the whole reference.
+- **VMX128** (`ppc/vc1dsp_vmx128.c`, `ppc/hpeldsp_altivec.c`): the quarter-pel luma and the rounding-down chroma motion
+  compensation, the loop filter and the inverse transforms, with shifts and adds for the multiplies. The transforms
+  compute in halfwords; the rare block whose coefficients could overflow them goes to the AltiVec ones, in words.
+
+On the devkit (2026-12-16, `tests/codecbench`, 240 frames, frames a second):
+
+| | 1 thread | 6 threads | 6 threads, no loop filter |
+|---|---|---|---|
+| before | 10.0 | 10.0 | |
+| frame threading | 10.0 | 33.3 | 42.9 |
+| and VMX128 | 17.0 | 51.4 | 73.4 |
+
+What's left is spread out: motion compensation waiting for memory (prefetching the references, or fewer instructions
+for chroma, gained nothing to 1%), reading the coefficients, the transforms and the loop filter.
+
+Checked on the devkit: `tests/vc1check` runs 114 functions on random blocks and finds none that differs from C; and
+`tests/ffcheck` decodes that film's 240 frames and four clips of Windows' own encoder (WMV 9 and VC-1, at 720p and 352
+lines, I and P pictures) as the PC does, with one thread and six, in C and with AltiVec. On the PC, ThreadSanitizer
+finds no race. No interlaced clip was at hand, so interlaced VC-1 with frame threading is not checked. What a damaged
+frame decodes to isn't repeatable: the cut-off last frame of a file came out differently from run to run, on one
+thread too.
 
 ## The checks
 
@@ -149,7 +180,7 @@ rest must match exactly. `ffcheck.txt` beside the XEX picks clips and passes (it
   MS ADPCM, FLV with AAC, Motion JPEG with PCM, Theora with Vorbis at 480p; WMA, ALAC, DTS, AIFF and IMA ADPCM), 38
   clips: 324 checks passed, none failed (`ffcheck-verify-formats.log`). Every new video clip decodes bit-exactly as
   on the PC, and ALAC, DTS, AIFF and the ADPCMs are bit-exact; WMA 2 is bit-exact in C and within 1 with AltiVec (91
-  samples). FFmpeg has no WMV 9, VC-1 or WMA Pro encoder, so those decoders build and link but have no clip. WMV 7/8
+  samples). FFmpeg has no WMV 9, VC-1 or WMA Pro encoder, so this set has no clip of them (for VC-1 and WMV 9 see "VC-1" above). WMV 7/8
   and MS-MPEG-4 have no frame or slice threading in FFmpeg: they decode on one thread whatever `thread_count` says.
 
 Xenia's results are not evidence of the console's speed, or of its correctness either: Xenia runs AltiVec on the PC's
