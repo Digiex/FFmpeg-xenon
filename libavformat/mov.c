@@ -7924,6 +7924,9 @@ static int mov_read_frma(MOVContext *c, AVIOContext *pb, MOVAtom atom)
     {
     case MKTAG('e','n','c','v'):        // encrypted video
     case MKTAG('e','n','c','a'):        // encrypted audio
+        /* The codec's own tag replaces this one: tell the caller. */
+        av_dict_set(&st->metadata, "encrypted_format",
+                    av_fourcc2str(sc->format), 0);
         id = mov_codec_id(st, format);
         if (st->codecpar->codec_id != AV_CODEC_ID_NONE &&
             st->codecpar->codec_id != id) {
