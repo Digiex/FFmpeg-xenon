@@ -28,6 +28,8 @@
 
 #include "libavcodec/vc1dsp.h"
 
+#include "vc1dsp_vmx128.h"
+
 #if HAVE_ALTIVEC
 
 // main steps of 8x8 transform
@@ -336,7 +338,7 @@ static void vc1_inv_trans_8x4_altivec(uint8_t *dest, ptrdiff_t stride,
     ADD (dest, src3, perm1)
 }
 
-/* VMX128 (Xenon) lacks the integer vector multiplies the chroma MC uses; the transforms stay. */
+/* VMX128 (Xenon) lacks the integer vector multiplies the chroma MC uses; vc1dsp_vmx128.c has its own. */
 #if !HAVE_VMX128
 #define PUT_OP_U8_ALTIVEC(d, s, dst) d = s
 #define AVG_OP_U8_ALTIVEC(d, s, dst) d = vec_avg(dst, s)
@@ -367,6 +369,8 @@ av_cold void ff_vc1dsp_init_ppc(VC1DSPContext *dsp)
 #if !HAVE_VMX128
     dsp->put_no_rnd_vc1_chroma_pixels_tab[0] = put_no_rnd_vc1_chroma_mc8_altivec;
     dsp->avg_no_rnd_vc1_chroma_pixels_tab[0] = avg_no_rnd_vc1_chroma_mc8_altivec;
+#else
+    ff_vc1dsp_init_vmx128(dsp);
 #endif
 #endif /* HAVE_ALTIVEC */
 }
