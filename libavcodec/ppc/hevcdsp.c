@@ -801,7 +801,6 @@ static av_cold void hevc_dsp_init_vmx128(HEVCDSPContext *c, const int bit_depth)
 
 
 
-/* full-pel begin */
 /*
  * The full-pixel predictions of 8-bit video (no filter: the motion vector a
  * whole number of pixels) in VMX128: to the 14-bit intermediate, copied,
@@ -1276,7 +1275,6 @@ static av_cold void hevc_lf_init_vmx128(HEVCDSPContext *c, const int bit_depth)
     c->hevc_h_loop_filter_luma = lf_luma_h_vmx;
     c->hevc_v_loop_filter_luma = lf_luma_v_vmx;
 }
-/* full-pel end */
 
 /*
  * The inverse transforms of 8x8, 16x16 and 32x32 blocks, and the adding of a

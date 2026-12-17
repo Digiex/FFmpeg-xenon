@@ -91,7 +91,7 @@ that uses them out of the build, so FFmpeg's C code runs there instead:
 
 | Library | AltiVec that stays | AltiVec kept out (C instead) |
 |---|---|---|
-| libavcodec | H.264 IDCTs (4x4, 8x8, DC) and luma loop filter; hpeldsp (MPEG-1/2/4 half-pel MC, with VMX128 versions of those AltiVec leaves to C); blockdsp; videodsp; VP8 full-pel copy; VC-1 ("VC-1" below); MPEG audio (MP2/MP3) and Vorbis DSP | H.264 chroma MC, qpel (luma MC) and weighted prediction; the HEVC 4x4 IDCT; the MPEG IDCT; MPEG-4 GMC; H.263 dequantisation; VP8 subpel MC; the VP3/Theora IDCT; me_cmp (an encoder's) |
+| libavcodec | H.264 IDCTs (4x4, 8x8, DC) and luma loop filter; hpeldsp (MPEG-1/2/4 half-pel MC, with VMX128 versions of those AltiVec leaves to C); blockdsp; videodsp; VP8 full-pel copy; VC-1 ("VC-1" below); MPEG audio (MP2/MP3) and Vorbis DSP | H.264 chroma MC, qpel (luma MC) and weighted prediction; the HEVC 4x4 IDCT; the MPEG IDCT; MPEG-4 GMC; H.263 dequantisation; the VP3/Theora IDCT; me_cmp (an encoder's) |
 | libavutil | float_dsp (AAC, AC-3, Opus, Vorbis) | |
 | libswscale | float writers, yuv2yuv | the horizontal scaler, `yuv2planeX`, the packed RGB writers, UYVY to RGB32 |
 
@@ -129,8 +129,9 @@ Checked on the devkit: `tests/vc1check` runs 114 functions on random blocks and 
 `tests/ffcheck` decodes that film's 240 frames and four clips of Windows' own encoder (WMV 9 and VC-1, at 720p and 352
 lines, I and P pictures) as the PC does, with one thread and six, in C and with AltiVec. On the PC, ThreadSanitizer
 finds no race. None of the clips has intensity compensation or overlap smoothing, so a build
-for the PC with both forced on decoded them: the same frames with 1, 2, 3, 6 and 16 threads. No interlaced clip was at
-hand, so interlaced VC-1 with frame threading is not checked. What a damaged
+for the PC with both forced on decoded them: the same frames with 1, 2, 3, 6 and 16 threads. Four interlaced clips
+(interlaced frames, and fields; P and B pictures) decode on the PC with frame threads to the same frames as on one
+thread; on the console they are slow ("Every decoder on the devkit" below). What a damaged
 frame decodes to isn't repeatable: the cut-off last frame of a file came out differently from run to run, on one
 thread too.
 
@@ -286,11 +287,14 @@ on all six.
 
 `tests/checkasm` (`xsdk/tests/checkasm`) is FFmpeg's checkasm as a title: on the console it runs every function this
 build has in AltiVec or VMX128 against FFmpeg's C, on random data, and with `--bench` times both. All 743 tests pass
-on the devkit, the same as in Xenia. Its timings in cycles, against C on the console: H.264 luma motion compensation 2
+on the devkit, the same as in Xenia. And `tests/ffcheck` decodes the 1080p and 720p clips below of HEVC (8 and
+10-bit), VP8, VP9 (8 and 10-bit) and H.264 on the console to the same frames as the PC, in C and with AltiVec, on one
+thread and six: 90 checks, all passing. Its timings in cycles, against C on the console: H.264 luma motion compensation 2
 to 8 times faster, VP8's 6-tap filters 4 to 9, VP8's loop filters 1.5 to 6, HEVC's weighted and bi prediction 4 to 6,
 SAO edge 10 to 12 and band 6; a few are slower than C on small blocks (the H.264 4x4 transform and horizontal luma
-loop filter, VC-1's loop filter when it changes nothing, HEVC's luma deblocking on a weak or skipped edge), but in a
-decoder they are no loss: with the H.264 ones turned off, 1080p H.264 decoded 1% slower, and HEVC's deblocking took
+loop filter, VC-1's loop filter when it changes nothing, HEVC's luma deblocking on a weak or skipped edge, VP9's
+16x16 horizontal intra prediction and 4x4 transforms, HEVC's 6-wide full-pel copies). Where that was tried in a
+decoder it was no loss: with the H.264 ones turned off, 1080p H.264 decoded 1% slower, and HEVC's deblocking took
 2.6% of the time in place of 6%.
 
 New since the last measurements: **VP9** (`ppc/vp9dsp_vmx128.c`) and **VP8** (`ppc/vp8dsp_vmx128.c`) motion
