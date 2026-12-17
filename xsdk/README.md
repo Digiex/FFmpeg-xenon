@@ -95,7 +95,8 @@ that uses them out of the build, so FFmpeg's C code runs there instead:
 | libavutil | float_dsp (AAC, AC-3, Opus, Vorbis) | |
 | libswscale | float writers, yuv2yuv | the horizontal scaler, `yuv2planeX`, the packed RGB writers, UYVY to RGB32 |
 
-HEVC, VP9 and libswresample have no AltiVec code in FFmpeg at all.
+HEVC, VP9 and libswresample have no AltiVec code in FFmpeg at all; VP8's and VP9's VMX128 and some of HEVC's are
+this branch's own ("Every decoder on the devkit" below).
 
 ## VC-1
 
@@ -280,6 +281,64 @@ bit-exactly on the console as on the PC (`results/2026-12-09-devkit/ffcheck-real
 the H.264 cuts and 92 MB for HEVC Main 10. Timed with `tests/codecbench` on a 30-second H.264 cut: 8.8 fps on one
 thread, 25.1 on five (hardware threads 1-5, as the ADK placed them), 29.7 on five without the loop filter and 28.8
 on all six.
+
+## Every decoder on the devkit (2026-12-18)
+
+`tests/checkasm` (`xsdk/tests/checkasm`) is FFmpeg's checkasm as a title: on the console it runs every function this
+build has in AltiVec or VMX128 against FFmpeg's C, on random data, and with `--bench` times both. All 743 tests pass
+on the devkit, the same as in Xenia. Its timings in cycles, against C on the console: H.264 luma motion compensation 2
+to 8 times faster, VP8's 6-tap filters 4 to 9, VP8's loop filters 1.5 to 6, HEVC's weighted and bi prediction 4 to 6,
+SAO edge 10 to 12 and band 6; a few are slower than C on small blocks (the H.264 4x4 transform and horizontal luma
+loop filter, VC-1's loop filter when it changes nothing, HEVC's luma deblocking on a weak or skipped edge), but in a
+decoder they are no loss: with the H.264 ones turned off, 1080p H.264 decoded 1% slower, and HEVC's deblocking took
+2.6% of the time in place of 6%.
+
+New since the last measurements: **VP9** (`ppc/vp9dsp_vmx128.c`) and **VP8** (`ppc/vp8dsp_vmx128.c`) motion
+compensation in floats, through one filter for any even number of taps (`ppc/subpel_vmx128.h`), VP8's transforms and
+loop filters, and VP9's inverse transforms, loop filters and intra prediction; and 8-bit **HEVC** (`ppc/hevcdsp.c`): its full-pel,
+bi and weighted prediction, the weighted form of its filtered motion compensation, SAO, and luma deblocking.
+
+`tests/codecbench`, 96 frames of a Mandelbrot zoom (about 1-5 Mbit/s; two seconds of interlaced clips) in each video
+codec, frames a second. "6 threads" is the player's own setting: frame or slice threads on all six hardware threads.
+
+| codec | 1080p, 1 thread | 1080p, 6 threads | 1080p, 6, no loop filter | 720p, 6 threads | before (1080p, 6) |
+|---|---|---|---|---|---|
+| H.264 High | 9.3 | 29.8 | 35.9 | 66.3 | 29.8 |
+| H.264, interlaced | 7.4 | 24.3 | 28.7 | | 24.4 |
+| HEVC Main | 7.6 | 20.6 | 25.7 | 42.1 | 15.2 |
+| HEVC Main 10 | 4.7 | 13.3 | 18.1 | 28.0 | 13.3 |
+| VP9 | 13.5 | 35.4 | | 69.7 | 13.8 |
+| VP9 Profile 2 (10-bit) | 8.4 | 25.9 | | 51.4 | 12.0 |
+| VP8 | 15.7 | 47.7 | 67.7 | 113.7 | 17.6 |
+| VC-1 Advanced | 15.7 | 48.9 | 66.3 | | 48.5 |
+| VC-1, interlaced fields | 12.0 | 12.0 | 16.1 | | |
+| VC-1, interlaced frames | 10.8 | 15.7 | 23.0 | | |
+| WMV 9 (wmv3) | 16.3 | 50.4 | 71.1 | | 50.7 |
+| MPEG-2 | 26.6 | 76.9 | | 165.4 | 77 |
+| MPEG-2, interlaced | 23.5 | 48.2 | | | 48 |
+| MPEG-1 | 27.8 | 60.6 | | 136.6 | 59.5 |
+| MPEG-4 Part 2 | 25.7 | 24.5 | | 57.6 | 24.4 |
+| Theora | 21.9 | 67.8 | 70.9 | 139.8 | 67.5 |
+| MS-MPEG4 v2 / v3 | 31.5 / 30.8 | the same | | 75 | |
+| WMV 7 (wmv1) | 31.8 | the same | | 75.5 | |
+| WMV 8 (wmv2) | 21.1 | the same | | 50.0 | |
+| Flash video (Sorenson) | 36.3 | 37.3 | | 86.7 | |
+| Motion JPEG | 17.4 | the same | | 35.5 | |
+
+What that leaves, at 1080p and 24 frames a second:
+
+- **Below it:** 8-bit HEVC (20.6; 25.7 without the loop filter, which the player skips when it falls behind), HEVC
+  Main 10 (13.3: its 10-bit functions are still C), interlaced VC-1, WMV 8 and Motion JPEG. WMV 7/8, MS-MPEG4,
+  Flash video and Motion JPEG have no threading in FFmpeg; they decode on one thread whatever the setting.
+- **Interlaced VC-1 with field pictures** gains nothing from threads: a picture of two fields lets the next one start
+  only once both are decoded, because the second field's header comes with its slices and a B picture after it
+  scales its motion vectors by the ones the P fields leave behind (`mv_f_next`, swapped at the end of the picture).
+  Letting it start earlier would need those vectors kept per picture.
+- **MPEG-4 Part 2** from Xvid or DivX with "packed bitstream" B-frames waits for each frame in turn: 6 threads 24.5
+  against 25.7 on one. The same clip with its B-frames unpacked (FFmpeg's `mpeg4_unpack_bframes` bitstream filter, not
+  in this build yet) does 28.8.
+- **Sound** decodes 5 times real time or more on one thread: 6-channel WMA Lossless 5.4, 6-channel FLAC 10, 6-channel
+  ALAC 11.5, DTS 22, AC-3 and E-AC-3 40, everything else more.
 
 ## Using it from the ADK
 
