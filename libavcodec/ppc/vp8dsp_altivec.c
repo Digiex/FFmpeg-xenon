@@ -31,6 +31,7 @@
 #include "libavcodec/vp8dsp.h"
 
 #include "hpeldsp_altivec.h"
+#include "vp8dsp_vmx128.h"
 
 #if HAVE_ALTIVEC
 /* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
@@ -339,7 +340,9 @@ av_cold void ff_vp78dsp_init_ppc(VP8DSPContext *c)
         return;
 
     c->put_vp8_epel_pixels_tab[0][0][0] = put_vp8_pixels16_altivec;
-#if !HAVE_VMX128
+#if HAVE_VMX128
+    ff_vp78dsp_init_vmx128(c);
+#else
     c->put_vp8_epel_pixels_tab[0][0][2] = put_vp8_epel16_h6_altivec;
     c->put_vp8_epel_pixels_tab[0][2][0] = put_vp8_epel16_v6_altivec;
     c->put_vp8_epel_pixels_tab[0][2][2] = put_vp8_epel16_h6v6_altivec;
@@ -365,4 +368,12 @@ av_cold void ff_vp78dsp_init_ppc(VP8DSPContext *c)
     c->put_vp8_epel_pixels_tab[2][2][1] = put_vp8_epel4_h4v6_altivec;
 #endif /* !HAVE_VMX128 */
 #endif /* HAVE_ALTIVEC */
+}
+
+av_cold void ff_vp8dsp_init_ppc(VP8DSPContext *c)
+{
+#if HAVE_VMX128
+    if (PPC_ALTIVEC(av_get_cpu_flags()))
+        ff_vp8dsp_init_vmx128(c);
+#endif
 }
