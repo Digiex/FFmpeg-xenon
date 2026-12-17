@@ -30,6 +30,7 @@
 #include "libavutil/thread.h"
 
 #include "libavcodec/hevc/dsp.h"
+#include "vmx128.h"
 
 /* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
 #if HAVE_ALTIVEC && !HAVE_VMX128
@@ -537,7 +538,7 @@ static av_always_inline vec_s16 vmx_from_tmp(const int luma, const int ph, vec_s
 
 /* An output row of eight samples, as mc_block's. */
 static av_always_inline void vmx_out(const int to, vec_s16 v, uint8_t *dst, int16_t *dst16,
-                                     const int16_t *src2)
+                                     const int16_t *src2, vec_f wk, vec_f wo)
 {
     const vec_s16 one = vec_splat_s16(1);
     vec_s16 r;
@@ -550,6 +551,12 @@ static av_always_inline void vmx_out(const int to, vec_s16 v, uint8_t *dst, int1
     case MC_TO_UNI:
         r = vec_sra(vec_add(v, vec_sl(one, vec_splat_u16(5))), vec_splat_u16(6));
         break;
+    case MC_TO_UNI_W:
+        /* ((v * wx + (1 << (shift - 1))) >> shift) + ox, in floats (put_hevc_uni_w_vmx):
+         * v * wx / 2^shift + ox + 0.5, truncated, which floors all but what clips to 0. */
+        r = vec_packs(vec_cts(vec_madd(vec_ctf(vec_unpackh(v), 0), wk, wo), 0),
+                      vec_cts(vec_madd(vec_ctf(vec_unpackl(v), 0), wk, wo), 0));
+        break;
     default: /* MC_TO_BI */
         r = vec_sra(vec_adds(vec_adds(v, vec_ld(0, src2)), vec_sl(one, vec_splat_u16(6))),
                     vec_splat_u16(7));
@@ -560,8 +567,8 @@ static av_always_inline void vmx_out(const int to, vec_s16 v, uint8_t *dst, int1
 
 #define VMX_PARAMS uint8_t *dst, ptrdiff_t dststride, int16_t *dst16, const uint8_t *src, \
                    const int16_t *tmp, ptrdiff_t srcstride, const int16_t *src2,          \
-                   int height, int width
-#define VMX_ARGS dst, dststride, dst16, src, tmp, srcstride, src2, height, width
+                   int height, int width, vec_f wk, vec_f wo
+#define VMX_ARGS dst, dststride, dst16, src, tmp, srcstride, src2, height, width, wk, wo
 
 static av_always_inline void vmx_block(const int luma, const int ph, const int from,
                                        const int to, VMX_PARAMS)
@@ -583,7 +590,7 @@ static av_always_inline void vmx_block(const int luma, const int ph, const int f
                                VMX_TAP(4), VMX_TAP(5), VMX_TAP(6), VMX_TAP(7)) :
                     vmx_epel_h(ph, VMX_TAP(0), VMX_TAP(1), VMX_TAP(2), VMX_TAP(3));
 #undef VMX_TAP
-                vmx_out(to, r, d, d16, s2);
+                vmx_out(to, r, d, d16, s2, wk, wo);
                 s   += srcstride;
                 d   += dststride;
                 d16 += MAX_PB_SIZE;
@@ -606,10 +613,10 @@ static av_always_inline void vmx_block(const int luma, const int ph, const int f
             for (int y = 0; y < height; y++) {
                 const vec_s16 n = vmx_load8(s);
                 if (luma) {
-                    vmx_out(to, vmx_qpel_h(ph, r0, r1, r2, r3, r4, r5, r6, n), d, d16, s2);
+                    vmx_out(to, vmx_qpel_h(ph, r0, r1, r2, r3, r4, r5, r6, n), d, d16, s2, wk, wo);
                     r0 = r1; r1 = r2; r2 = r3; r3 = r4; r4 = r5; r5 = r6; r6 = n;
                 } else {
-                    vmx_out(to, vmx_epel_h(ph, r0, r1, r2, n), d, d16, s2);
+                    vmx_out(to, vmx_epel_h(ph, r0, r1, r2, n), d, d16, s2, wk, wo);
                     r0 = r1; r1 = r2; r2 = n;
                 }
                 s   += srcstride;
@@ -634,10 +641,10 @@ static av_always_inline void vmx_block(const int luma, const int ph, const int f
             for (int y = 0; y < height; y++) {
                 const vec_s16 n = vec_ld(0, t);
                 if (luma) {
-                    vmx_out(to, vmx_from_tmp(1, ph, r0, r1, r2, r3, r4, r5, r6, n), d, d16, s2);
+                    vmx_out(to, vmx_from_tmp(1, ph, r0, r1, r2, r3, r4, r5, r6, n), d, d16, s2, wk, wo);
                     r0 = r1; r1 = r2; r2 = r3; r3 = r4; r4 = r5; r5 = r6; r6 = n;
                 } else {
-                    vmx_out(to, vmx_from_tmp(0, ph, r0, r1, r2, n, n, n, n, n), d, d16, s2);
+                    vmx_out(to, vmx_from_tmp(0, ph, r0, r1, r2, n, n, n, n, n), d, d16, s2, wk, wo);
                     r0 = r1; r1 = r2; r2 = n;
                 }
                 t   += MAX_PB_SIZE;
@@ -683,14 +690,28 @@ static av_always_inline void vmx_mc(const int luma, const int dir, int mx, int m
         DECLARE_ALIGNED(16, int16_t, tmp_array)[(MAX_PB_SIZE + 7) * MAX_PB_SIZE];
 
         vmx_pass(luma, mx, MC_FROM_H, MC_TO_TMP, NULL, 0, tmp_array, src - before * srcstride,
-                 NULL, srcstride, NULL, height + extra, width);
+                 NULL, srcstride, NULL, height + extra, width, wk, wo);
         vmx_pass(luma, my, MC_FROM_TMP, to, dst, dststride, dst16, NULL,
-                 tmp_array + before * MAX_PB_SIZE, 0, src2, height, width);
+                 tmp_array + before * MAX_PB_SIZE, 0, src2, height, width, wk, wo);
     }
 }
 
 /* The stores of eight bytes need 4-byte alignment, which blocks 8 or more
  * wide have, but fall back to the C above if not. */
+/* The weighted prediction's factors as floats: wx / 2^shift, and ox plus a half. */
+static av_always_inline void uni_w_factors(int shift, int wx, int ox, vec_f *wk, vec_f *wo)
+{
+    DECLARE_ALIGNED(16, float, k)[4];
+    vec_f v;
+    k[0] = (float)wx / (1 << shift);
+    k[1] = ox + 0.5f;
+    v = vec_ld(0, k);
+    *wk = (vec_f)SPLAT_WORD(v, 0);
+    *wo = (vec_f)SPLAT_WORD(v, 1);
+}
+
+#define VMX_NO_W (vec_f)vec_splat_u32(0), (vec_f)vec_splat_u32(0)
+
 #define VMX_ALIGNED(dst, dststride) !(((uintptr_t)(dst) | (dststride)) & 3)
 
 #define VMX_FUNCS(pel, luma, dir, d)                                                        \
@@ -699,7 +720,7 @@ static void put_hevc_##pel##_##d##_8_vmx(int16_t *dst, const uint8_t *src,      
                                          intptr_t mx, intptr_t my, int width)               \
 {                                                                                           \
     vmx_mc(luma, dir, mx, my, MC_TO_PUT, NULL, 0, dst, src, NULL, srcstride, NULL,          \
-           height, width);                                                                  \
+           height, width, VMX_NO_W);                                                                  \
 }                                                                                           \
 static void put_hevc_##pel##_uni_##d##_8_vmx(uint8_t *dst, ptrdiff_t dststride,             \
                                              const uint8_t *src, ptrdiff_t srcstride,       \
@@ -708,10 +729,25 @@ static void put_hevc_##pel##_uni_##d##_8_vmx(uint8_t *dst, ptrdiff_t dststride, 
 {                                                                                           \
     if (VMX_ALIGNED(dst, dststride))                                                        \
         vmx_mc(luma, dir, mx, my, MC_TO_UNI, dst, dststride, NULL, src, NULL, srcstride,    \
-               NULL, height, width);                                                        \
+               NULL, height, width, VMX_NO_W);                                                        \
     else                                                                                    \
         put_hevc_##pel##_uni_##d##_8_xenon(dst, dststride, src, srcstride, height,          \
                                            mx, my, width);                                  \
+}                                                                                           \
+static void put_hevc_##pel##_uni_w_##d##_8_vmx(uint8_t *dst, ptrdiff_t dststride,           \
+                                               const uint8_t *src, ptrdiff_t srcstride,     \
+                                               int height, int denom, int wx, int ox,       \
+                                               intptr_t mx, intptr_t my, int width)         \
+{                                                                                           \
+    if (VMX_ALIGNED(dst, dststride)) {                                                      \
+        vec_f wk, wo;                                                                       \
+        uni_w_factors(denom + 6, wx, ox, &wk, &wo);                                         \
+        vmx_mc(luma, dir, mx, my, MC_TO_UNI_W, dst, dststride, NULL, src, NULL, srcstride,  \
+               NULL, height, width, wk, wo);                                                \
+    } else {                                                                                \
+        put_hevc_##pel##_uni_w_##d##_8_xenon(dst, dststride, src, srcstride, height,        \
+                                             denom, wx, ox, mx, my, width);                 \
+    }                                                                                       \
 }                                                                                           \
 static void put_hevc_##pel##_bi_##d##_8_vmx(uint8_t *dst, ptrdiff_t dststride,              \
                                             const uint8_t *src, ptrdiff_t srcstride,        \
@@ -720,7 +756,7 @@ static void put_hevc_##pel##_bi_##d##_8_vmx(uint8_t *dst, ptrdiff_t dststride,  
 {                                                                                           \
     if (VMX_ALIGNED(dst, dststride))                                                        \
         vmx_mc(luma, dir, mx, my, MC_TO_BI, dst, dststride, NULL, src, NULL, srcstride,     \
-               src2, height, width);                                                        \
+               src2, height, width, VMX_NO_W);                                                        \
     else                                                                                    \
         put_hevc_##pel##_bi_##d##_8_xenon(dst, dststride, src, srcstride, src2, height,     \
                                           mx, my, width);                                   \
@@ -740,6 +776,7 @@ VMX_FUNCS(epel, 0, MC_FROM_TMP, hv)
             continue;                                                           \
         c->put_hevc_##pel[i][v][h]       = put_hevc_##pel##_##d##_8_vmx;        \
         c->put_hevc_##pel##_uni[i][v][h] = put_hevc_##pel##_uni_##d##_8_vmx;    \
+        c->put_hevc_##pel##_uni_w[i][v][h] = put_hevc_##pel##_uni_w_##d##_8_vmx; \
         c->put_hevc_##pel##_bi[i][v][h]  = put_hevc_##pel##_bi_##d##_8_vmx;     \
     }
 
@@ -754,6 +791,492 @@ static av_cold void hevc_dsp_init_vmx128(HEVCDSPContext *c, const int bit_depth)
     VMX_SET(epel, 1, 0, v)
     VMX_SET(epel, 1, 1, hv)
 }
+
+
+
+
+
+
+
+
+
+
+/* full-pel begin */
+/*
+ * The full-pixel predictions of 8-bit video (no filter: the motion vector a
+ * whole number of pixels) in VMX128: to the 14-bit intermediate, copied,
+ * weighted, and averaged with another prediction. Blocks 4 pixels wide or
+ * more, a multiple of 4, whose rows start 4-byte aligned; the C above
+ * otherwise.
+ */
+
+/* The C functions, the same for every width. */
+static void (*pel_c)(int16_t *, const uint8_t *, ptrdiff_t, int, intptr_t, intptr_t, int);
+static void (*pel_uni_c)(uint8_t *, ptrdiff_t, const uint8_t *, ptrdiff_t, int, intptr_t, intptr_t, int);
+static void (*pel_uni_w_c)(uint8_t *, ptrdiff_t, const uint8_t *, ptrdiff_t, int, int, int, int,
+                               intptr_t, intptr_t, int);
+static void (*pel_bi_c)(uint8_t *, ptrdiff_t, const uint8_t *, ptrdiff_t, const int16_t *, int,
+                            intptr_t, intptr_t, int);
+
+/* 16 bytes from p, at any alignment. */
+static av_always_inline vec_u8 pel_load(const uint8_t *p)
+{
+    return vec_perm(vec_ld(0, p), vec_ld(15, p), vec_lvsl(0, p));
+}
+
+/* The first n (4 or 8) bytes of v to p, 4-byte aligned. */
+static av_always_inline void pel_store(uint8_t *p, vec_u8 v, int n)
+{
+    const vec_u32 r = (vec_u32)vec_perm(v, v, vec_lvsr(0, p));
+    vec_ste(r, 0, (uint32_t *)p);
+    if (n == 8)
+        vec_ste(r, 4, (uint32_t *)p);
+}
+
+/* A row's 16-byte pieces then its 8 and 4 left, w a multiple of 4. */
+#define PEL_ROW(w, x, n, ...)                      \
+    for (int x = 0; x < (w);) {                    \
+        const int n = (w) - x >= 16 ? 16 :         \
+                      (w) - x >= 8 ? 8 : 4;        \
+        __VA_ARGS__                                \
+        x += n;                                    \
+    }
+
+#define PEL_OK(dst, dststride, width) \
+    (!(((uintptr_t)(dst) | (dststride)) & 3) && (width) >= 4 && !((width) & 3))
+
+static void pel_pixels_vmx(int16_t *dst, const uint8_t *src, ptrdiff_t srcstride, int height,
+                           intptr_t mx, intptr_t my, int width)
+{
+    const vec_u8 zero = vec_splat_u8(0);
+    const vec_u16 six = vec_splat_u16(6);
+    if (((uintptr_t)dst & 15) || (width & 3)) {
+        pel_c(dst, src, srcstride, height, mx, my, width);
+        return;
+    }
+    for (int y = 0; y < height; y++) {
+        PEL_ROW(width, x, n, {
+            const vec_u8 v = pel_load(src + x);
+            vec_s16 h = (vec_s16)vec_sl((vec_u16)vec_mergeh(zero, v), six);
+            if (n >= 8) {
+                vec_st(h, 0, dst + x);
+                if (n == 16)
+                    vec_st((vec_s16)vec_sl((vec_u16)vec_mergel(zero, v), six), 0, dst + x + 8);
+            } else {
+                pel_store((uint8_t *)(dst + x), (vec_u8)h, 8);
+            }
+        })
+        src += srcstride;
+        dst += MAX_PB_SIZE;
+    }
+}
+
+static void pel_uni_vmx(uint8_t *dst, ptrdiff_t dststride, const uint8_t *src, ptrdiff_t srcstride,
+                        int height, intptr_t mx, intptr_t my, int width)
+{
+    if (!PEL_OK(dst, dststride, width)) {
+        pel_uni_c(dst, dststride, src, srcstride, height, mx, my, width);
+        return;
+    }
+    for (int y = 0; y < height; y++) {
+        PEL_ROW(width, x, n, {
+            const vec_u8 v = pel_load(src + x);
+            if (n == 16 && !((uintptr_t)(dst + x) & 15)) {
+                vec_st(v, 0, dst + x);
+            } else if (n == 16) {
+                pel_store(dst + x, v, 8);
+                pel_store(dst + x + 8, vec_sld(v, v, 8), 8);
+            } else {
+                pel_store(dst + x, v, n);
+            }
+        })
+        src += srcstride;
+        dst += dststride;
+    }
+}
+
+static void pel_bi_vmx(uint8_t *dst, ptrdiff_t dststride, const uint8_t *src, ptrdiff_t srcstride,
+                       const int16_t *src2, int height, intptr_t mx, intptr_t my, int width)
+{
+    const vec_u8 zero = vec_splat_u8(0);
+    const vec_u16 six = vec_splat_u16(6), seven = vec_splat_u16(7);
+    const vec_s16 round = vec_sl(vec_splat_s16(1), six);
+    if (!PEL_OK(dst, dststride, width) || ((uintptr_t)src2 & 15)) {
+        pel_bi_c(dst, dststride, src, srcstride, src2, height, mx, my, width);
+        return;
+    }
+    for (int y = 0; y < height; y++) {
+        PEL_ROW(width, x, n, {
+            /* (src << 6 + src2 + 64) >> 7: a sum past 16 bits only clips to 255 anyway. */
+            const vec_u8 v = pel_load(src + x);
+            const vec_s16 a = (vec_s16)vec_sl((vec_u16)vec_mergeh(zero, v), six);
+            const vec_s16 b = vec_perm(vec_ld(0, src2 + x), vec_ld(15, src2 + x), vec_lvsl(0, src2 + x));
+            const vec_s16 l = vec_sra(vec_adds(vec_adds(a, b), round), seven);
+            vec_s16 h = l;
+            if (n == 16) {
+                const vec_s16 a2 = (vec_s16)vec_sl((vec_u16)vec_mergel(zero, v), six);
+                h = vec_sra(vec_adds(vec_adds(a2, vec_ld(16, src2 + x)), round), seven);
+            }
+            {
+                const vec_u8 out = vec_packsu(l, h);
+                if (n == 16 && !((uintptr_t)(dst + x) & 15)) {
+                    vec_st(out, 0, dst + x);
+                } else if (n == 16) {
+                    pel_store(dst + x, out, 8);
+                    pel_store(dst + x + 8, vec_sld(out, out, 8), 8);
+                } else {
+                    pel_store(dst + x, out, n);
+                }
+            }
+        })
+        src  += srcstride;
+        dst  += dststride;
+        src2 += MAX_PB_SIZE;
+    }
+}
+
+/* 4 of the 8 pixels of h (half 0 or 1), weighted. */
+static av_always_inline vec_s32 pel_w(vec_u16 h, int half, vec_f scale, vec_f offset)
+{
+    const vec_u16 zero = vec_splat_u16(0);
+    const vec_u32 s = (vec_u32)(half ? vec_mergel(zero, h) : vec_mergeh(zero, h));
+    return vec_cts(vec_madd(vec_ctf(s, 0), scale, offset), 0);
+}
+
+/* ((src << 6) * wx + (1 << (shift - 1))) >> shift, shift being denom + 6, in
+ * floats: src * wx / 2^denom, the product 16 bits at most, plus a half,
+ * floored; then plus ox, clipped. */
+static void pel_uni_w_vmx(uint8_t *dst, ptrdiff_t dststride, const uint8_t *src, ptrdiff_t srcstride,
+                          int height, int denom, int wx, int ox, intptr_t mx, intptr_t my, int width)
+{
+    DECLARE_ALIGNED(16, float, k)[4];
+    const vec_u8 zero = vec_splat_u8(0);
+    vec_f scale, offset;
+    if (!PEL_OK(dst, dststride, width)) {
+        pel_uni_w_c(dst, dststride, src, srcstride, height, denom, wx, ox, mx, my, width);
+        return;
+    }
+    /* floor(src * wx / 2^denom + 0.5) + ox is floor(src * wx / 2^denom + ox + 0.5);
+     * vec_cts() truncates instead, which differs only below 0, clipped to 0 anyway. */
+    k[0] = (float)wx / (1 << denom);
+    k[1] = ox + 0.5f;
+    {
+        const vec_f v = vec_ld(0, k);
+        scale  = (vec_f)SPLAT_WORD(v, 0);
+        offset = (vec_f)SPLAT_WORD(v, 1);
+    }
+    for (int y = 0; y < height; y++) {
+        PEL_ROW(width, x, n, {
+            const vec_u8 v = pel_load(src + x);
+            const vec_u16 hh = (vec_u16)vec_mergeh(zero, v), hl = (vec_u16)vec_mergel(zero, v);
+            const vec_s16 l = vec_packs(pel_w(hh, 0, scale, offset), pel_w(hh, 1, scale, offset));
+            const vec_s16 h = n == 16 ? vec_packs(pel_w(hl, 0, scale, offset), pel_w(hl, 1, scale, offset)) : l;
+            const vec_u8 out = vec_packsu(l, h);
+            if (n == 16 && !((uintptr_t)(dst + x) & 15)) {
+                vec_st(out, 0, dst + x);
+            } else if (n == 16) {
+                pel_store(dst + x, out, 8);
+                pel_store(dst + x + 8, vec_sld(out, out, 8), 8);
+            } else {
+                pel_store(dst + x, out, n);
+            }
+        })
+        src += srcstride;
+        dst += dststride;
+    }
+}
+
+static av_cold void hevc_pel_init_vmx128(HEVCDSPContext *c, const int bit_depth)
+{
+    if (bit_depth != 8 || !PPC_ALTIVEC(av_get_cpu_flags()))
+        return;
+    pel_c       = c->put_hevc_qpel[0][0][0];
+    pel_uni_c   = c->put_hevc_qpel_uni[0][0][0];
+    pel_uni_w_c = c->put_hevc_qpel_uni_w[0][0][0];
+    pel_bi_c    = c->put_hevc_qpel_bi[0][0][0];
+    for (int i = 0; i < 10; i++) {
+        c->put_hevc_qpel[i][0][0] = c->put_hevc_epel[i][0][0] = pel_pixels_vmx;
+        c->put_hevc_qpel_uni[i][0][0] = c->put_hevc_epel_uni[i][0][0] = pel_uni_vmx;
+        c->put_hevc_qpel_uni_w[i][0][0] = c->put_hevc_epel_uni_w[i][0][0] = pel_uni_w_vmx;
+        c->put_hevc_qpel_bi[i][0][0] = c->put_hevc_epel_bi[i][0][0] = pel_bi_vmx;
+    }
+}
+
+/*
+ * SAO of 8-bit video in VMX128: each pixel's offset looked up with vec_perm
+ * from a table of bytes (an 8-bit picture's offsets are within -7 to 7), and
+ * added with saturation, which clips. Rows are done 16 pixels at a time, as
+ * many as the width rounds up to a multiple of 8: dst is at least 8-aligned.
+ */
+
+static void (*sao_band_c)(uint8_t *, const uint8_t *, ptrdiff_t, ptrdiff_t, const int16_t *, int, int, int);
+static void (*sao_edge_c)(uint8_t *, const uint8_t *, ptrdiff_t, const int16_t *, int, int, int);
+
+static av_always_inline vec_u8 sao_add(vec_u8 v, vec_s8 off)
+{
+    const vec_s8 zero = vec_splat_s8(0);
+    return vec_subs(vec_adds(v, (vec_u8)vec_max(off, zero)), (vec_u8)vec_max(vec_subs(zero, off), zero));
+}
+
+/* The bytes of v for x to x + 15 of a row of width, rounded up to 8. */
+static av_always_inline void sao_store(uint8_t *p, vec_u8 v, int left)
+{
+    if (left > 8) {
+        if (!((uintptr_t)p & 15)) {
+            vec_st(v, 0, p);
+        } else {
+            pel_store(p, v, 8);
+            pel_store(p + 8, vec_sld(v, v, 8), 8);
+        }
+    } else {
+        pel_store(p, v, 8);
+    }
+}
+
+static void sao_band_vmx(uint8_t *dst, const uint8_t *src, ptrdiff_t stride_dst, ptrdiff_t stride_src,
+                         const int16_t *sao_offset_val, int sao_left_class, int width, int height)
+{
+    DECLARE_ALIGNED(16, int8_t, table)[32] = { 0 };
+    vec_s8 t0, t1;
+    const vec_u8 three = vec_splat_u8(3);
+    if (((uintptr_t)dst | stride_dst) & 7) {
+        sao_band_c(dst, src, stride_dst, stride_src, sao_offset_val, sao_left_class, width, height);
+        return;
+    }
+    for (int k = 0; k < 4; k++)
+        table[(k + sao_left_class) & 31] = sao_offset_val[k + 1];
+    t0 = vec_ld(0, table);
+    t1 = vec_ld(16, table);
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x += 16) {
+            const vec_u8 v = pel_load(src + x);
+            sao_store(dst + x, sao_add(v, vec_perm(t0, t1, vec_sr(v, three))), width - x);
+        }
+        dst += stride_dst;
+        src += stride_src;
+    }
+}
+
+static void sao_edge_vmx(uint8_t *dst, const uint8_t *src, ptrdiff_t stride_dst, const int16_t *sao_offset_val,
+                         int eo, int width, int height)
+{
+    static const int8_t pos[4][2][2] = {
+        { { -1,  0 }, {  1, 0 } },
+        { {  0, -1 }, {  0, 1 } },
+        { { -1, -1 }, {  1, 1 } },
+        { {  1, -1 }, { -1, 1 } },
+    };
+    const ptrdiff_t stride_src = 2 * MAX_PB_SIZE + AV_INPUT_BUFFER_PADDING_SIZE;
+    const ptrdiff_t a = pos[eo][0][0] + pos[eo][0][1] * stride_src, b = pos[eo][1][0] + pos[eo][1][1] * stride_src;
+    DECLARE_ALIGNED(16, int8_t, table)[16] = { 0 };
+    const vec_s8 two = vec_splat_s8(2);
+    vec_s8 t;
+    if ((((uintptr_t)dst | stride_dst) & 7) || ((uintptr_t)src & 15)) {
+        sao_edge_c(dst, src, stride_dst, sao_offset_val, eo, width, height);
+        return;
+    }
+    /* By 2 plus the two signs: edge_idx's order. */
+    table[0] = sao_offset_val[1];
+    table[1] = sao_offset_val[2];
+    table[2] = sao_offset_val[0];
+    table[3] = sao_offset_val[3];
+    table[4] = sao_offset_val[4];
+    t = vec_ld(0, table);
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x += 16) {
+            const vec_u8 c = vec_ld(x, src), pa = pel_load(src + x + a), pb = pel_load(src + x + b);
+            /* The sign of c - n: the mask of n > c (-1) less that of c > n. */
+            const vec_s8 sa = vec_sub((vec_s8)vec_cmpgt(pa, c), (vec_s8)vec_cmpgt(c, pa));
+            const vec_s8 sb = vec_sub((vec_s8)vec_cmpgt(pb, c), (vec_s8)vec_cmpgt(c, pb));
+            const vec_u8 index = (vec_u8)vec_add(vec_add(sa, sb), two);
+            sao_store(dst + x, sao_add(c, vec_perm(t, t, index)), width - x);
+        }
+        src += stride_src;
+        dst += stride_dst;
+    }
+}
+
+static av_cold void hevc_sao_init_vmx128(HEVCDSPContext *c, const int bit_depth)
+{
+    if (bit_depth != 8 || !PPC_ALTIVEC(av_get_cpu_flags()))
+        return;
+    sao_band_c = c->sao_band_filter[0];
+    sao_edge_c = c->sao_edge_filter[0];
+    for (int i = 0; i < 5; i++) {
+        c->sao_band_filter[i] = sao_band_vmx;
+        c->sao_edge_filter[i] = sao_edge_vmx;
+    }
+}
+
+/*
+ * The luma deblocking of 8-bit video in VMX128: the 8 lines across an edge (two
+ * segments of 4, each with its own tc and no_p, no_q) as the 8 halfwords of
+ * vectors p3 to q3. The decisions the C function makes from lines 0 and 3 of a
+ * segment are made for every line, then taken from those two for the
+ * segment's four with vec_perm. The multiplies are by constants: shifts and
+ * adds. Edges 8 pixels apart start 8-byte aligned; the C one otherwise.
+ */
+
+static void (*lf_luma_h_c)(uint8_t *, ptrdiff_t, int, const int32_t *, const uint8_t *, const uint8_t *);
+static void (*lf_luma_v_c)(uint8_t *, ptrdiff_t, int, const int32_t *, const uint8_t *, const uint8_t *);
+
+#define LF_CLIP(x, t) vec_min(vec_max(x, vec_sub(vec_splat_s16(0), t)), t)
+
+/* Each segment's line 0, or line 3, in all four of its lanes. */
+static av_always_inline vec_s16 lf_line(vec_s16 v, int line)
+{
+    const vec_u8 l0 = { 0, 1, 0, 1, 0, 1, 0, 1, 8, 9, 8, 9, 8, 9, 8, 9 };
+    const vec_u8 l3 = { 6, 7, 6, 7, 6, 7, 6, 7, 14, 15, 14, 15, 14, 15, 14, 15 };
+    return vec_perm(v, v, line ? l3 : l0);
+}
+
+static av_always_inline vec_s16 lf_abs(vec_s16 v)
+{
+    return vec_max(v, vec_sub(vec_splat_s16(0), v));
+}
+
+/* v[0] to v[7] are p3 to q3; 0 if nothing changed. */
+static av_always_inline int lf_luma(vec_s16 v[8], int beta, const int32_t *tc_in, const uint8_t *no_p,
+                                    const uint8_t *no_q)
+{
+    const vec_u16 one = vec_splat_u16(1), two = vec_splat_u16(2), three = vec_splat_u16(3);
+    const vec_u8 zero8 = vec_splat_u8(0), all8 = vec_splat_u8(-1);
+    const vec_s16 p3 = v[0], p2 = v[1], p1 = v[2], p0 = v[3], q0 = v[4], q1 = v[5], q2 = v[6], q3 = v[7];
+    /* Built without going through memory, which a vector load right after the
+     * stores would wait for: each segment's in its four lanes. */
+    const vec_s16 beta_v = (vec_s16)vec_mergeh(zero8, splat_byte(beta));
+    const vec_s16 beta3 = vec_sra(beta_v, three), beta2 = vec_sra(beta_v, two);
+    const vec_s16 beta_nd = vec_sra(vec_add(beta_v, vec_sra(beta_v, one)), three);
+    const vec_s16 tc = vec_sld((vec_s16)vec_mergeh(zero8, splat_byte(tc_in[0])),
+                               (vec_s16)vec_mergeh(zero8, splat_byte(tc_in[1])), 8);
+    const vector bool short allow_p = (vector bool short)vec_sld(no_p[0] ? zero8 : all8, no_p[1] ? zero8 : all8, 8);
+    const vector bool short allow_q = (vector bool short)vec_sld(no_q[0] ? zero8 : all8, no_q[1] ? zero8 : all8, 8);
+
+    {
+        const vec_s16 dp = lf_abs(vec_sub(vec_add(p2, p0), vec_sl(p1, one)));
+        const vec_s16 dq = lf_abs(vec_sub(vec_add(q2, q0), vec_sl(q1, one)));
+        const vec_s16 d = vec_add(dp, dq);
+        const vector bool short filt = vec_cmplt(vec_add(lf_line(d, 0), lf_line(d, 3)), beta_v);
+        const vec_s16 tc25 = vec_sra(vec_add(vec_add(vec_sl(tc, two), tc), (vec_s16)one), one);
+        const vector bool short s = vec_and(vec_and(vec_cmplt(vec_add(lf_abs(vec_sub(p3, p0)), lf_abs(vec_sub(q3, q0))), beta3),
+                                               vec_cmplt(lf_abs(vec_sub(p0, q0)), tc25)),
+                                       vec_cmplt(vec_sl(d, one), beta2));
+        const vector bool short strong = vec_and(filt, vec_and((vector bool short)lf_line((vec_s16)s, 0),
+                                                          (vector bool short)lf_line((vec_s16)s, 3)));
+        const vector bool short nd_p = vec_cmplt(vec_add(lf_line(dp, 0), lf_line(dp, 3)), beta_nd);
+        const vector bool short nd_q = vec_cmplt(vec_add(lf_line(dq, 0), lf_line(dq, 3)), beta_nd);
+        vec_s16 sp0, sp1, sp2, sq0, sq1, sq2, delta, wp1, wq1;
+        vector bool short weak;
+        if (vec_all_eq((vec_s16)filt, vec_splat_s16(0)))
+            return 0;
+
+        {
+            const vec_s16 tc2 = vec_sl(tc, one), four = vec_splat_s16(4);
+            const vec_s16 pq0 = vec_add(p0, q0);
+            /* (p2 + 2p1 + 2p0 + 2q0 + q1 + 4) >> 3 and so on, less the pixel, clipped. */
+            sp0 = vec_add(p0, LF_CLIP(vec_sub(vec_sra(vec_add(vec_add(vec_add(p2, q1), vec_sl(vec_add(p1, pq0), one)), four), three), p0), tc2));
+            sq0 = vec_add(q0, LF_CLIP(vec_sub(vec_sra(vec_add(vec_add(vec_add(q2, p1), vec_sl(vec_add(q1, pq0), one)), four), three), q0), tc2));
+            sp1 = vec_add(p1, LF_CLIP(vec_sub(vec_sra(vec_add(vec_add(vec_add(p2, p1), pq0), (vec_s16)two), two), p1), tc2));
+            sq1 = vec_add(q1, LF_CLIP(vec_sub(vec_sra(vec_add(vec_add(vec_add(q2, q1), pq0), (vec_s16)two), two), q1), tc2));
+            sp2 = vec_add(p2, LF_CLIP(vec_sub(vec_sra(vec_add(vec_add(vec_add(vec_sl(p3, one), vec_add(vec_sl(p2, one), p2)), vec_add(p1, pq0)), four), three), p2), tc2));
+            sq2 = vec_add(q2, LF_CLIP(vec_sub(vec_sra(vec_add(vec_add(vec_add(vec_sl(q3, one), vec_add(vec_sl(q2, one), q2)), vec_add(q1, pq0)), four), three), q2), tc2));
+        }
+        {
+            /* (9 (q0 - p0) - 3 (q1 - p1) + 8) >> 4 */
+            const vec_s16 a = vec_sub(q0, p0), b = vec_sub(q1, p1), tc_2 = vec_sra(tc, one);
+            delta = vec_sra(vec_add(vec_sub(vec_add(vec_sl(a, three), a), vec_add(vec_sl(b, one), b)),
+                                    vec_sl((vec_s16)one, three)), vec_splat_u16(4));
+            weak = vec_andc(vec_and(filt, vec_cmplt(lf_abs(delta), vec_add(vec_sl(tc, three), vec_sl(tc, one)))), strong);
+            delta = LF_CLIP(delta, tc);
+            wp1 = vec_add(p1, LF_CLIP(vec_sra(vec_add(vec_sub(vec_sra(vec_add(vec_add(p2, p0), (vec_s16)one), one), p1), delta), one), tc_2));
+            wq1 = vec_add(q1, LF_CLIP(vec_sra(vec_sub(vec_sub(vec_sra(vec_add(vec_add(q2, q0), (vec_s16)one), one), q1), delta), one), tc_2));
+        }
+        {
+            const vector bool short sp = vec_and(strong, allow_p), sq = vec_and(strong, allow_q);
+            const vector bool short wp = vec_and(weak, allow_p), wq = vec_and(weak, allow_q);
+            v[1] = vec_sel(p2, sp2, sp);
+            v[2] = vec_sel(vec_sel(p1, sp1, sp), wp1, vec_and(wp, nd_p));
+            v[3] = vec_sel(vec_sel(p0, sp0, sp), vec_add(p0, delta), wp);
+            v[4] = vec_sel(vec_sel(q0, sq0, sq), vec_sub(q0, delta), wq);
+            v[5] = vec_sel(vec_sel(q1, sq1, sq), wq1, vec_and(wq, nd_q));
+            v[6] = vec_sel(q2, sq2, sq);
+        }
+        return 1;
+    }
+}
+
+static void lf_luma_h_vmx(uint8_t *pix, ptrdiff_t stride, int beta, const int32_t *tc, const uint8_t *no_p,
+                          const uint8_t *no_q)
+{
+    const vec_u8 zero = vec_splat_u8(0);
+    vec_s16 v[8];
+    if ((((uintptr_t)pix | stride) & 3) || beta > 255 || (unsigned)tc[0] > 255 || (unsigned)tc[1] > 255) {
+        lf_luma_h_c(pix, stride, beta, tc, no_p, no_q);
+        return;
+    }
+    for (int i = 0; i < 8; i++)
+        v[i] = (vec_s16)vec_mergeh(zero, pel_load(pix + (i - 4) * stride));
+    if (!lf_luma(v, beta, tc, no_p, no_q))
+        return;
+    for (int i = 1; i < 7; i++)
+        pel_store(pix + (i - 4) * stride, vec_packsu(v[i], v[i]), 8);
+}
+
+/* 8 rows of 8 bytes, each the first 8 of r[i], into 8 columns: c[0] has
+ * columns 0 and 1, c[1] 2 and 3, and so on. */
+static av_always_inline void lf_transpose(vec_u8 c[4], const vec_u8 r[8])
+{
+    const vec_u8 a0 = vec_mergeh(r[0], r[4]), a1 = vec_mergeh(r[1], r[5]);
+    const vec_u8 a2 = vec_mergeh(r[2], r[6]), a3 = vec_mergeh(r[3], r[7]);
+    const vec_u8 b0 = vec_mergeh(a0, a2), b1 = vec_mergel(a0, a2);
+    const vec_u8 b2 = vec_mergeh(a1, a3), b3 = vec_mergel(a1, a3);
+    c[0] = vec_mergeh(b0, b2);
+    c[1] = vec_mergel(b0, b2);
+    c[2] = vec_mergeh(b1, b3);
+    c[3] = vec_mergel(b1, b3);
+}
+
+static void lf_luma_v_vmx(uint8_t *pix, ptrdiff_t stride, int beta, const int32_t *tc, const uint8_t *no_p,
+                          const uint8_t *no_q)
+{
+    const vec_u8 zero = vec_splat_u8(0);
+    vec_u8 r[8], c[4];
+    vec_s16 v[8];
+    if ((((uintptr_t)pix | stride) & 3) || beta > 255 || (unsigned)tc[0] > 255 || (unsigned)tc[1] > 255) {
+        lf_luma_v_c(pix, stride, beta, tc, no_p, no_q);
+        return;
+    }
+    for (int i = 0; i < 8; i++)
+        r[i] = pel_load(pix - 4 + i * stride);
+    lf_transpose(c, r);
+    for (int i = 0; i < 4; i++) {
+        v[2 * i]     = (vec_s16)vec_mergeh(zero, c[i]);
+        v[2 * i + 1] = (vec_s16)vec_mergel(zero, c[i]);
+    }
+    if (!lf_luma(v, beta, tc, no_p, no_q))
+        return;
+    for (int i = 0; i < 4; i++) {
+        const vec_u8 w = vec_packsu(v[2 * i], v[2 * i + 1]);
+        r[2 * i]     = w;
+        r[2 * i + 1] = vec_sld(w, w, 8);
+    }
+    lf_transpose(c, r);
+    for (int i = 0; i < 4; i++) {
+        pel_store(pix - 4 + 2 * i * stride, c[i], 8);
+        pel_store(pix - 4 + (2 * i + 1) * stride, vec_sld(c[i], c[i], 8), 8);
+    }
+}
+
+static av_cold void hevc_lf_init_vmx128(HEVCDSPContext *c, const int bit_depth)
+{
+    if (bit_depth != 8 || !PPC_ALTIVEC(av_get_cpu_flags()))
+        return;
+    lf_luma_h_c = c->hevc_h_loop_filter_luma;
+    lf_luma_v_c = c->hevc_v_loop_filter_luma;
+    c->hevc_h_loop_filter_luma = lf_luma_h_vmx;
+    c->hevc_v_loop_filter_luma = lf_luma_v_vmx;
+}
+/* full-pel end */
 
 /*
  * The inverse transforms of 8x8, 16x16 and 32x32 blocks, and the adding of a
@@ -1019,6 +1542,9 @@ av_cold void ff_hevc_dsp_init_ppc(HEVCDSPContext *c, const int bit_depth)
 #if HAVE_ALTIVEC
     hevc_dsp_init_vmx128(c, bit_depth);
     hevc_idct_init_vmx128(c, bit_depth);
+    hevc_pel_init_vmx128(c, bit_depth);
+    hevc_sao_init_vmx128(c, bit_depth);
+    hevc_lf_init_vmx128(c, bit_depth);
 #endif
 #endif
 }
