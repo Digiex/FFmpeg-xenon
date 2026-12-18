@@ -23,6 +23,9 @@ ffmpeg_demuxers="mov matroska avi mpegts mpegps mpegvideo mp3 ogg wav aac ac3 ea
 	asf xwma flv aiff caf dts hls srt ass webvtt sup vobsub"
 ffmpeg_parsers="h264 hevc mpeg4video mpegvideo vp8 vp9 vc1 mjpeg vp3 aac aac_latm mpegaudio ac3 vorbis opus flac dca dvdsub dvbsub"
 ffmpeg_protocols="file http tcp crypto"
+# MPEG-4 Part 2 from Xvid and DivX often packs a B-frame into the packet of the P-frame before it ("packed
+# bitstream"), which keeps frame threading to one frame at a time; this filter gives each frame its own packet.
+ffmpeg_bsfs="mpeg4_unpack_bframes"
 
 # --enable-<kind>=<name> for each name.
 ffmpeg_enable() {
@@ -38,4 +41,5 @@ ffmpeg_components() {
 	ffmpeg_enable demuxer $ffmpeg_demuxers
 	ffmpeg_enable parser $ffmpeg_parsers
 	ffmpeg_enable protocol $ffmpeg_protocols
+	ffmpeg_enable bsf $ffmpeg_bsfs
 }
