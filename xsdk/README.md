@@ -299,8 +299,10 @@ decoder it was no loss: with the H.264 ones turned off, 1080p H.264 decoded 1% s
 
 New since the last measurements: **VP9** (`ppc/vp9dsp_vmx128.c`) and **VP8** (`ppc/vp8dsp_vmx128.c`) motion
 compensation in floats, through one filter for any even number of taps (`ppc/subpel_vmx128.h`), VP8's transforms and
-loop filters, and VP9's inverse transforms, loop filters and intra prediction; and 8-bit **HEVC** (`ppc/hevcdsp.c`): its full-pel,
-bi and weighted prediction, the weighted form of its filtered motion compensation, SAO, and luma deblocking.
+loop filters, and VP9's inverse transforms, loop filters and intra prediction; and **HEVC** (`ppc/hevcdsp.c`): at 8 bits its full-pel, bi and weighted
+prediction, the weighted form of its filtered motion compensation, SAO, and luma deblocking; at 10 bits (Main 10)
+the full-pel, bi and weighted prediction, SAO and luma deblocking, eight 16-bit samples a vector. Chroma deblocking
+is still C at both depths (under 1% of the time), and so is Main 10's filtered motion compensation (about a fifth).
 
 `tests/codecbench`, 96 frames of a Mandelbrot zoom (about 1-5 Mbit/s; two seconds of interlaced clips) in each video
 codec, frames a second. "6 threads" is the player's own setting: frame or slice threads on all six hardware threads.
@@ -310,7 +312,7 @@ codec, frames a second. "6 threads" is the player's own setting: frame or slice 
 | H.264 High | 9.3 | 29.8 | 35.9 | 66.3 | 29.8 |
 | H.264, interlaced | 7.4 | 24.3 | 28.7 | | 24.4 |
 | HEVC Main | 7.6 | 20.6 | 25.7 | 42.1 | 15.2 |
-| HEVC Main 10 | 4.7 | 13.3 | 18.1 | 28.0 | 13.3 |
+| HEVC Main 10 | 5.8 | 15.8 | 20.1 | 28.0 (before 10-bit VMX128) | 13.3 |
 | VP9 | 13.5 | 35.4 | | 69.7 | 13.8 |
 | VP9 Profile 2 (10-bit) | 8.4 | 25.9 | | 51.4 | 12.0 |
 | VP8 | 15.7 | 47.7 | 67.7 | 113.7 | 17.6 |
@@ -332,15 +334,18 @@ codec, frames a second. "6 threads" is the player's own setting: frame or slice 
 What that leaves, at 1080p and 24 frames a second:
 
 - **Below it:** 8-bit HEVC (20.6; 25.7 without the loop filter, which the player skips when it falls behind), HEVC
-  Main 10 (13.3: its 10-bit functions are still C), interlaced VC-1, WMV 8 and Motion JPEG. WMV 7/8, MS-MPEG4,
+  Main 10 (15.8: its filtered motion compensation is still C), interlaced VC-1, WMV 8 and Motion JPEG. WMV 7/8, MS-MPEG4,
   Flash video and Motion JPEG have no threading in FFmpeg; they decode on one thread whatever the setting.
 - **Interlaced VC-1 with field pictures** gains nothing from threads: a picture of two fields lets the next one start
   only once both are decoded, because the second field's header comes with its slices and a B picture after it
   scales its motion vectors by the ones the P fields leave behind (`mv_f_next`, swapped at the end of the picture).
-  Letting it start earlier would need those vectors kept per picture.
+  Even a picture of two B fields, which nothing refers to, can't let the next one start before its second field's
+  header is read: frame threading copies the decoder's state to the next thread as soon as a picture says its setup
+  is done, and that header and its bitplanes are written into the same state while the picture decodes. Letting it
+  start earlier would need the second field's header read into state of its own and the vectors kept per picture.
 - **MPEG-4 Part 2** from Xvid or DivX with "packed bitstream" B-frames waits for each frame in turn: 6 threads 24.5
-  against 25.7 on one. The same clip with its B-frames unpacked (FFmpeg's `mpeg4_unpack_bframes` bitstream filter, not
-  in this build yet) does 28.8.
+  against 25.7 on one. The same clip with its B-frames unpacked does 28.8: the build has FFmpeg's
+  `mpeg4_unpack_bframes` bitstream filter (`components.sh`) for a player to run them through, as the ADK's does.
 - **Sound** decodes 5 times real time or more on one thread: 6-channel WMA Lossless 5.4, 6-channel FLAC 10, 6-channel
   ALAC 11.5, DTS 22, AC-3 and E-AC-3 40, everything else more.
 
