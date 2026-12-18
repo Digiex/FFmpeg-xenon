@@ -1134,20 +1134,21 @@ static av_always_inline vec_s16 lf_abs(vec_s16 v)
     return vec_max(v, vec_sub(vec_splat_s16(0), v));
 }
 
-/* v[0] to v[7] are p3 to q3; 0 if nothing changed. */
+/* v[0] to v[7] are p3 to q3; 0 if nothing changed. beta and tc are the 8-bit
+ * ones, shifted left by shift for a higher bit depth. */
 static av_always_inline int lf_luma(vec_s16 v[8], int beta, const int32_t *tc_in, const uint8_t *no_p,
-                                    const uint8_t *no_q)
+                                    const uint8_t *no_q, const int shift)
 {
     const vec_u16 one = vec_splat_u16(1), two = vec_splat_u16(2), three = vec_splat_u16(3);
     const vec_u8 zero8 = vec_splat_u8(0), all8 = vec_splat_u8(-1);
     const vec_s16 p3 = v[0], p2 = v[1], p1 = v[2], p0 = v[3], q0 = v[4], q1 = v[5], q2 = v[6], q3 = v[7];
     /* Built without going through memory, which a vector load right after the
      * stores would wait for: each segment's in its four lanes. */
-    const vec_s16 beta_v = (vec_s16)vec_mergeh(zero8, splat_byte(beta));
+    const vec_s16 beta_v = (vec_s16)vec_mergeh(zero8, splat_byte(beta << shift));
     const vec_s16 beta3 = vec_sra(beta_v, three), beta2 = vec_sra(beta_v, two);
     const vec_s16 beta_nd = vec_sra(vec_add(beta_v, vec_sra(beta_v, one)), three);
-    const vec_s16 tc = vec_sld((vec_s16)vec_mergeh(zero8, splat_byte(tc_in[0])),
-                               (vec_s16)vec_mergeh(zero8, splat_byte(tc_in[1])), 8);
+    const vec_s16 tc = vec_sld((vec_s16)vec_mergeh(zero8, splat_byte(tc_in[0] << shift)),
+                               (vec_s16)vec_mergeh(zero8, splat_byte(tc_in[1] << shift)), 8);
     const vector bool short allow_p = (vector bool short)vec_sld(no_p[0] ? zero8 : all8, no_p[1] ? zero8 : all8, 8);
     const vector bool short allow_q = (vector bool short)vec_sld(no_q[0] ? zero8 : all8, no_q[1] ? zero8 : all8, 8);
 
@@ -1215,7 +1216,7 @@ static void lf_luma_h_vmx(uint8_t *pix, ptrdiff_t stride, int beta, const int32_
     }
     for (int i = 0; i < 8; i++)
         v[i] = (vec_s16)vec_mergeh(zero, pel_load(pix + (i - 4) * stride));
-    if (!lf_luma(v, beta, tc, no_p, no_q))
+    if (!lf_luma(v, beta, tc, no_p, no_q, 0))
         return;
     for (int i = 1; i < 7; i++)
         pel_store(pix + (i - 4) * stride, vec_packsu(v[i], v[i]), 8);
@@ -1252,7 +1253,7 @@ static void lf_luma_v_vmx(uint8_t *pix, ptrdiff_t stride, int beta, const int32_
         v[2 * i]     = (vec_s16)vec_mergeh(zero, c[i]);
         v[2 * i + 1] = (vec_s16)vec_mergel(zero, c[i]);
     }
-    if (!lf_luma(v, beta, tc, no_p, no_q))
+    if (!lf_luma(v, beta, tc, no_p, no_q, 0))
         return;
     for (int i = 0; i < 4; i++) {
         const vec_u8 w = vec_packsu(v[2 * i], v[2 * i + 1]);
@@ -1274,6 +1275,309 @@ static av_cold void hevc_lf_init_vmx128(HEVCDSPContext *c, const int bit_depth)
     lf_luma_v_c = c->hevc_v_loop_filter_luma;
     c->hevc_h_loop_filter_luma = lf_luma_h_vmx;
     c->hevc_v_loop_filter_luma = lf_luma_v_vmx;
+}
+
+/*
+ * 10-bit video (Main 10) in VMX128: the full-pixel predictions, SAO and the
+ * luma deblocking, eight 16-bit samples a vector. Samples are within 0 to
+ * 1023, so the sums stay within 16 bits as at 8 bits; results are clipped to
+ * 1023 with vec_min. Blocks a multiple of 4 pixels wide, rows 4-byte aligned;
+ * the C functions otherwise.
+ */
+
+static void (*pel10_c)(int16_t *, const uint8_t *, ptrdiff_t, int, intptr_t, intptr_t, int);
+static void (*pel10_uni_c)(uint8_t *, ptrdiff_t, const uint8_t *, ptrdiff_t, int, intptr_t, intptr_t, int);
+static void (*pel10_uni_w_c)(uint8_t *, ptrdiff_t, const uint8_t *, ptrdiff_t, int, int, int, int,
+                             intptr_t, intptr_t, int);
+static void (*pel10_bi_c)(uint8_t *, ptrdiff_t, const uint8_t *, ptrdiff_t, const int16_t *, int,
+                          intptr_t, intptr_t, int);
+static void (*sao10_band_c)(uint8_t *, const uint8_t *, ptrdiff_t, ptrdiff_t, const int16_t *, int, int, int);
+static void (*sao10_edge_c)(uint8_t *, const uint8_t *, ptrdiff_t, const int16_t *, int, int, int);
+static void (*lf10_luma_h_c)(uint8_t *, ptrdiff_t, int, const int32_t *, const uint8_t *, const uint8_t *);
+static void (*lf10_luma_v_c)(uint8_t *, ptrdiff_t, int, const int32_t *, const uint8_t *, const uint8_t *);
+
+/* A row's pieces of 8 pixels, then 4, w a multiple of 4. */
+#define PEL10_ROW(w, x, n, ...)                    \
+    for (int x = 0; x < (w);) {                    \
+        const int n = (w) - x >= 8 ? 8 : 4;        \
+        __VA_ARGS__                                \
+        x += n;                                    \
+    }
+
+static av_always_inline vec_s16 max10(void)
+{
+    const vec_s16 one = vec_splat_s16(1);
+    return vec_sub(vec_sl(one, vec_splat_u16(10)), one);
+}
+
+static av_always_inline vec_s16 clip10(vec_s16 v)
+{
+    return vec_min(vec_max(v, vec_splat_s16(0)), max10());
+}
+
+/* n (8 or 4) pixels of v to p, 4-byte aligned. */
+static av_always_inline void store10(uint8_t *p, vec_s16 v, int n)
+{
+    if (n == 8 && !((uintptr_t)p & 15)) {
+        vec_st(v, 0, (int16_t *)p);
+    } else {
+        pel_store(p, (vec_u8)v, 8);
+        if (n == 8)
+            pel_store(p + 8, vec_sld((vec_u8)v, (vec_u8)v, 8), 8);
+    }
+}
+
+static void pel10_pixels_vmx(int16_t *dst, const uint8_t *src, ptrdiff_t srcstride, int height,
+                             intptr_t mx, intptr_t my, int width)
+{
+    const vec_u16 four = vec_splat_u16(4);
+    if (((uintptr_t)dst & 15) || (width & 3)) {
+        pel10_c(dst, src, srcstride, height, mx, my, width);
+        return;
+    }
+    for (int y = 0; y < height; y++) {
+        PEL10_ROW(width, x, n, {
+            const vec_s16 h = (vec_s16)vec_sl((vec_u16)pel_load(src + 2 * x), four);
+            if (n == 8)
+                vec_st(h, 0, dst + x);
+            else
+                pel_store((uint8_t *)(dst + x), (vec_u8)h, 8);
+        })
+        src += srcstride;
+        dst += MAX_PB_SIZE;
+    }
+}
+
+static void pel10_uni_vmx(uint8_t *dst, ptrdiff_t dststride, const uint8_t *src, ptrdiff_t srcstride,
+                          int height, intptr_t mx, intptr_t my, int width)
+{
+    if (!PEL_OK(dst, dststride, width)) {
+        pel10_uni_c(dst, dststride, src, srcstride, height, mx, my, width);
+        return;
+    }
+    for (int y = 0; y < height; y++) {
+        PEL10_ROW(width, x, n, {
+            store10(dst + 2 * x, (vec_s16)pel_load(src + 2 * x), n);
+        })
+        src += srcstride;
+        dst += dststride;
+    }
+}
+
+/* (src << 4 + src2 + 16) >> 5, clipped: a sum past 16 bits only clips anyway. */
+static void pel10_bi_vmx(uint8_t *dst, ptrdiff_t dststride, const uint8_t *src, ptrdiff_t srcstride,
+                         const int16_t *src2, int height, intptr_t mx, intptr_t my, int width)
+{
+    const vec_u16 four = vec_splat_u16(4), five = vec_splat_u16(5);
+    const vec_s16 round = vec_sl(vec_splat_s16(1), four);
+    if (!PEL_OK(dst, dststride, width) || ((uintptr_t)src2 & 15)) {
+        pel10_bi_c(dst, dststride, src, srcstride, src2, height, mx, my, width);
+        return;
+    }
+    for (int y = 0; y < height; y++) {
+        PEL10_ROW(width, x, n, {
+            const vec_s16 a = (vec_s16)vec_sl((vec_u16)pel_load(src + 2 * x), four);
+            const vec_s16 b = n == 8 ? vec_ld(0, src2 + x) :
+                              vec_perm(vec_ld(0, src2 + x), vec_ld(7, src2 + x), vec_lvsl(0, src2 + x));
+            store10(dst + 2 * x, clip10(vec_sra(vec_adds(vec_adds(a, b), round), five)), n);
+        })
+        src  += srcstride;
+        dst  += dststride;
+        src2 += MAX_PB_SIZE;
+    }
+}
+
+/* ((src << 4) * wx + (1 << (shift - 1))) >> shift, shift being denom + 4,
+ * plus ox << 2, clipped, in floats: src * wx / 2^denom + (ox << 2) + 0.5,
+ * truncated, which floors all but what clips to 0. The product is 17 bits at
+ * most, exact in a float. */
+static void pel10_uni_w_vmx(uint8_t *dst, ptrdiff_t dststride, const uint8_t *src, ptrdiff_t srcstride,
+                            int height, int denom, int wx, int ox, intptr_t mx, intptr_t my, int width)
+{
+    DECLARE_ALIGNED(16, float, k)[4];
+    vec_f scale, offset;
+    if (!PEL_OK(dst, dststride, width)) {
+        pel10_uni_w_c(dst, dststride, src, srcstride, height, denom, wx, ox, mx, my, width);
+        return;
+    }
+    k[0] = (float)wx / (1 << denom);
+    k[1] = ox * 4 + 0.5f;
+    {
+        const vec_f v = vec_ld(0, k);
+        scale  = (vec_f)SPLAT_WORD(v, 0);
+        offset = (vec_f)SPLAT_WORD(v, 1);
+    }
+    for (int y = 0; y < height; y++) {
+        PEL10_ROW(width, x, n, {
+            const vec_u16 h = (vec_u16)pel_load(src + 2 * x);
+            store10(dst + 2 * x, clip10(vec_packs(pel_w(h, 0, scale, offset), pel_w(h, 1, scale, offset))), n);
+        })
+        src += srcstride;
+        dst += dststride;
+    }
+}
+
+/* Each lane's halfword of the table t (index i, 0 to 7) by vec_perm: the bytes 2i and 2i + 1. */
+static av_always_inline vec_u8 lane_index(vec_u16 i)
+{
+    return (vec_u8)vec_add(vec_add(vec_sl(i, vec_splat_u16(9)), vec_sl(i, vec_splat_u16(1))),
+                           vec_splat_u16(1));
+}
+
+static void sao10_band_vmx(uint8_t *dst, const uint8_t *src, ptrdiff_t stride_dst, ptrdiff_t stride_src,
+                           const int16_t *sao_offset_val, int sao_left_class, int width, int height)
+{
+    DECLARE_ALIGNED(16, int16_t, table)[32] = { 0 };
+    const vec_u16 five = vec_splat_u16(5), fifteen = vec_splat_u16(15);
+    vec_s16 t0, t1, t2, t3;
+    if (((uintptr_t)dst | stride_dst) & 7) {
+        sao10_band_c(dst, src, stride_dst, stride_src, sao_offset_val, sao_left_class, width, height);
+        return;
+    }
+    for (int k = 0; k < 4; k++)
+        table[(k + sao_left_class) & 31] = sao_offset_val[k + 1];
+    t0 = vec_ld(0, table);
+    t1 = vec_ld(16, table);
+    t2 = vec_ld(32, table);
+    t3 = vec_ld(48, table);
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x += 8) {
+            const vec_s16 v = (vec_s16)pel_load(src + 2 * x);
+            const vec_u16 band = vec_sr((vec_u16)v, five);
+            const vec_u8 i = lane_index(vec_and(band, fifteen));
+            const vec_s16 off = vec_sel(vec_perm(t0, t1, i), vec_perm(t2, t3, i), vec_cmpgt(band, fifteen));
+            store10(dst + 2 * x, clip10(vec_add(v, off)), width - x > 4 ? 8 : 4);
+        }
+        dst += stride_dst;
+        src += stride_src;
+    }
+}
+
+static void sao10_edge_vmx(uint8_t *dst, const uint8_t *src, ptrdiff_t stride_dst, const int16_t *sao_offset_val,
+                           int eo, int width, int height)
+{
+    static const int8_t pos[4][2][2] = {
+        { { -1,  0 }, {  1, 0 } },
+        { {  0, -1 }, {  0, 1 } },
+        { { -1, -1 }, {  1, 1 } },
+        { {  1, -1 }, { -1, 1 } },
+    };
+    const ptrdiff_t stride_src = 2 * MAX_PB_SIZE + AV_INPUT_BUFFER_PADDING_SIZE; /* bytes */
+    const ptrdiff_t a = 2 * pos[eo][0][0] + pos[eo][0][1] * stride_src;
+    const ptrdiff_t b = 2 * pos[eo][1][0] + pos[eo][1][1] * stride_src;
+    DECLARE_ALIGNED(16, int16_t, table)[8] = { 0 };
+    const vec_s16 two = vec_splat_s16(2);
+    vec_s16 t;
+    if ((((uintptr_t)dst | stride_dst) & 7) || ((uintptr_t)src & 15)) {
+        sao10_edge_c(dst, src, stride_dst, sao_offset_val, eo, width, height);
+        return;
+    }
+    /* By 2 plus the two signs: edge_idx's order. */
+    table[0] = sao_offset_val[1];
+    table[1] = sao_offset_val[2];
+    table[2] = sao_offset_val[0];
+    table[3] = sao_offset_val[3];
+    table[4] = sao_offset_val[4];
+    t = vec_ld(0, table);
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x += 8) {
+            const vec_s16 c = vec_ld(2 * x, (const int16_t *)src);
+            const vec_s16 pa = (vec_s16)pel_load(src + 2 * x + a), pb = (vec_s16)pel_load(src + 2 * x + b);
+            const vec_s16 sa = vec_sub((vec_s16)vec_cmpgt(pa, c), (vec_s16)vec_cmpgt(c, pa));
+            const vec_s16 sb = vec_sub((vec_s16)vec_cmpgt(pb, c), (vec_s16)vec_cmpgt(c, pb));
+            const vec_u8 i = lane_index((vec_u16)vec_add(vec_add(sa, sb), two));
+            store10(dst + 2 * x, clip10(vec_add(c, vec_perm(t, t, i))), width - x > 4 ? 8 : 4);
+        }
+        src += stride_src;
+        dst += stride_dst;
+    }
+}
+
+/* 8 rows of 8 halfwords into 8 columns; the same undoes it. */
+static av_always_inline void lf10_transpose(vec_s16 c[8], const vec_s16 r[8])
+{
+    const vec_s16 a0 = vec_mergeh(r[0], r[4]), a1 = vec_mergel(r[0], r[4]);
+    const vec_s16 a2 = vec_mergeh(r[1], r[5]), a3 = vec_mergel(r[1], r[5]);
+    const vec_s16 a4 = vec_mergeh(r[2], r[6]), a5 = vec_mergel(r[2], r[6]);
+    const vec_s16 a6 = vec_mergeh(r[3], r[7]), a7 = vec_mergel(r[3], r[7]);
+    const vec_s16 b0 = vec_mergeh(a0, a4), b1 = vec_mergel(a0, a4);
+    const vec_s16 b2 = vec_mergeh(a1, a5), b3 = vec_mergel(a1, a5);
+    const vec_s16 b4 = vec_mergeh(a2, a6), b5 = vec_mergel(a2, a6);
+    const vec_s16 b6 = vec_mergeh(a3, a7), b7 = vec_mergel(a3, a7);
+    c[0] = vec_mergeh(b0, b4);
+    c[1] = vec_mergel(b0, b4);
+    c[2] = vec_mergeh(b1, b5);
+    c[3] = vec_mergel(b1, b5);
+    c[4] = vec_mergeh(b2, b6);
+    c[5] = vec_mergel(b2, b6);
+    c[6] = vec_mergeh(b3, b7);
+    c[7] = vec_mergel(b3, b7);
+}
+
+/* beta and tc as at 10 bits (4 times the 8-bit ones) fit splat_byte up to 255. */
+#define LF10_OK(pix, stride, beta, tc) \
+    (!(((uintptr_t)(pix) | (stride)) & 3) && (beta) < 64 && (unsigned)(tc)[0] < 64 && (unsigned)(tc)[1] < 64)
+
+static void lf10_luma_h_vmx(uint8_t *pix, ptrdiff_t stride, int beta, const int32_t *tc, const uint8_t *no_p,
+                            const uint8_t *no_q)
+{
+    vec_s16 v[8];
+    if (!LF10_OK(pix, stride, beta, tc)) {
+        lf10_luma_h_c(pix, stride, beta, tc, no_p, no_q);
+        return;
+    }
+    for (int i = 0; i < 8; i++)
+        v[i] = (vec_s16)pel_load(pix + (i - 4) * stride);
+    if (!lf_luma(v, beta, tc, no_p, no_q, 2))
+        return;
+    for (int i = 1; i < 7; i++)
+        store10(pix + (i - 4) * stride, clip10(v[i]), 8);
+}
+
+static void lf10_luma_v_vmx(uint8_t *pix, ptrdiff_t stride, int beta, const int32_t *tc, const uint8_t *no_p,
+                            const uint8_t *no_q)
+{
+    vec_s16 r[8], v[8];
+    if (!LF10_OK(pix, stride, beta, tc)) {
+        lf10_luma_v_c(pix, stride, beta, tc, no_p, no_q);
+        return;
+    }
+    for (int i = 0; i < 8; i++)
+        r[i] = (vec_s16)pel_load(pix - 8 + i * stride);
+    lf10_transpose(v, r);
+    if (!lf_luma(v, beta, tc, no_p, no_q, 2))
+        return;
+    for (int i = 0; i < 8; i++)
+        v[i] = clip10(v[i]);
+    lf10_transpose(r, v);
+    for (int i = 0; i < 8; i++)
+        store10(pix - 8 + i * stride, r[i], 8);
+}
+
+static av_cold void hevc_10_init_vmx128(HEVCDSPContext *c, const int bit_depth)
+{
+    if (bit_depth != 10 || !PPC_ALTIVEC(av_get_cpu_flags()))
+        return;
+    pel10_c       = c->put_hevc_qpel[0][0][0];
+    pel10_uni_c   = c->put_hevc_qpel_uni[0][0][0];
+    pel10_uni_w_c = c->put_hevc_qpel_uni_w[0][0][0];
+    pel10_bi_c    = c->put_hevc_qpel_bi[0][0][0];
+    for (int i = 0; i < 10; i++) {
+        c->put_hevc_qpel[i][0][0] = c->put_hevc_epel[i][0][0] = pel10_pixels_vmx;
+        c->put_hevc_qpel_uni[i][0][0] = c->put_hevc_epel_uni[i][0][0] = pel10_uni_vmx;
+        c->put_hevc_qpel_uni_w[i][0][0] = c->put_hevc_epel_uni_w[i][0][0] = pel10_uni_w_vmx;
+        c->put_hevc_qpel_bi[i][0][0] = c->put_hevc_epel_bi[i][0][0] = pel10_bi_vmx;
+    }
+    sao10_band_c = c->sao_band_filter[0];
+    sao10_edge_c = c->sao_edge_filter[0];
+    for (int i = 0; i < 5; i++) {
+        c->sao_band_filter[i] = sao10_band_vmx;
+        c->sao_edge_filter[i] = sao10_edge_vmx;
+    }
+    lf10_luma_h_c = c->hevc_h_loop_filter_luma;
+    lf10_luma_v_c = c->hevc_v_loop_filter_luma;
+    c->hevc_h_loop_filter_luma = lf10_luma_h_vmx;
+    c->hevc_v_loop_filter_luma = lf10_luma_v_vmx;
 }
 
 /*
@@ -1543,6 +1847,7 @@ av_cold void ff_hevc_dsp_init_ppc(HEVCDSPContext *c, const int bit_depth)
     hevc_pel_init_vmx128(c, bit_depth);
     hevc_sao_init_vmx128(c, bit_depth);
     hevc_lf_init_vmx128(c, bit_depth);
+    hevc_10_init_vmx128(c, bit_depth);
 #endif
 #endif
 }
