@@ -1,0 +1,7 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzmemexp-hang\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+FAIL: the draw finishes, 1 vectors a vertex, floats, a step of 1
+memexport: 1 checks, 1 failures, stopped early
+gpu: the GPU didn't finish: 0xC00000B5; keeping it and its memory
+exit: status 1

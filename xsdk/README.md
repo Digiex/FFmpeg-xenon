@@ -135,9 +135,9 @@ thread; on the console they are slow ("Every decoder on the devkit" below). What
 frame decodes to isn't repeatable: the cut-off last frame of a file came out differently from run to run, on one
 thread too.
 
-## Bitstreams and inverse DCTs (2026-12-30, not timed on the console)
+## Bitstreams and inverse DCTs (2026-12-30)
 
-Four changes to what the decoders' C spent on the integer unit. **None has been timed on the console yet.** All decode as
+Four changes to what the decoders' C spent on the integer unit, together 0 to 70% faster on the devkit. All decode as
 before: `tests/ffcheck`'s clips, 16 unusual H.264 and HEVC streams (PCM macroblocks, MBAFF, field pictures, 4:2:2, 4:4:4,
 lossless, small slices) and WMV 8, WMV 9 and VC-1 ones in Xenia against the PC, and `tests/checkasm`.
 
@@ -156,12 +156,57 @@ lossless, small slices) and WMV 8, WMV 9 and VC-1 ones in Xenia against the PC, 
 - **VC-1's coefficients** (`vc1_block.c`): the run, the value with its sign, and whether it's the last from one table
   entry for codes of up to 9 bits.
 
-To time them: `tests/idctcheck`, `micro.xex` (`tests/hevcbench`: shifts, record forms, unaligned loads), and
-`tests/codecbench` with the same clips over these libraries and over those of `ceb0e1e9c8`.
+**On the devkit** (`tests/codecbench`, 1080p, the same clips over `ceb0e1e9c8`'s libraries and these, frames a second;
+logs in `results/2026-12-30-devkit`):
+
+| Clip | 1 thread, before | after | 6 threads, before | after | |
+|---|---|---|---|---|---|
+| WMV 8 | 26.6 | 45.3 | has no threading | | +70% |
+| MPEG-4 | 32.4 | 36.1 | 82.3 | 98.5 | +20% |
+| MPEG-2 | 39.7 | 42.7 | 82.4 | 91.2 | +11% |
+| HEVC | 10.3 | 10.8 | 31.3 | 33.2 | +6% |
+| HEVC, a film | 12.6 | 12.7 | 33.5 | 33.8 | +1% |
+| H.264, a film | 10.2 | 10.8 | 31.5 | 33.3 | +6% |
+| H.264 | 11.5 | 11.8 | 36.0 | 36.7 | +2% |
+| VC-1 | 16.9 | 17.7 | 53.1 | 55.1 | +4% |
+| VP9 | 16.6 | 16.6 | 49.4 | 49.3 | 0 |
+
+- One run each, so differences of 1 to 2% may be noise. The last column is 6 threads', WMV 8's 1.
+- `tests/idctcheck` passed all 9 checks there. A full DCT took 1418 to 2324 ns in C and 676 to 805 ns in VMX128.
+- `micro.xex`, cycles each: a shift by a register 16, a record form (`andi.`) 14, an unaligned `lwz` 2.4 but **56 where it
+  crosses 32 bytes**, against 1.6 for an add and a shift by a constant.
 
 The first two and the last follow ideas of [GOffrier-DEV's FFmpeg for the Xbox 360](https://github.com/GOffrier-DEV/FFmpeg);
 the code is this branch's own, since theirs is GPL. Theirs also decodes H.264, and VC-1 above 720p, on the graphics chip, which
 is where most of its lead at 1080p comes from.
+
+## Decoding on the graphics chip: what it would take (2026-12-30)
+
+GOffrier-DEV's fork has the CPU read the stream into lists, and vertex shaders do the rest, writing to memory (memory
+export) for each point drawn. Nothing here does that yet. `tests/memexport` asked whether it can, without its code:
+
+- **It works from xsdk.** Hand-assembled shaders wrote every word right on the devkit: 324 million vertices a second writing
+  4 elements of 4 bytes each, 5.2 GB/s, so a 1080p frame's 3.1 MB in 0.6 ms. That's the ceiling for writing alone; no
+  decoding was timed.
+- **The shader's `alloc` must count the groups of 4 elements a vertex writes in.** With too few, elements are lost without
+  an error. Xenia writes them all, so only the console shows it.
+- **Flush before the CPU reads:** at the fence the last words may still be in the GPU's cache. The flush of a resolve works;
+  `EVENT_WRITE_SHD` with `CACHE_FLUSH_TS` hangs the GPU.
+
+**What's missing:**
+
+1. **The shader compiler:** xost's assembler writes memory exports, its compiler doesn't. It needs an export and a vertex
+   fetch at a computed index, which their HLSL has in `asm` blocks (about 2,000 lines of HLSL, built in many variants).
+2. **Registers:** xsdk gives vertex shaders 64 of 128; their decoder takes 112 while it runs. Either its shaders fit in 64 or
+   xsdk switches the split between passes, which it hasn't tried.
+3. **The driver code:** their 650 lines on Direct3D (H.264 and VC-1) to xsdk's calls, and the lists their CPU side writes.
+4. **Sharing the GPU with the interface:** there's one command stream. The decoder would submit from the thread that draws, a
+   part of a frame at a time, and put back what it changed; while it runs, the interface waits.
+5. **Stale samples:** a pass reading what another just wrote can see old data in the texture cache; their comments describe
+   a workaround whose equivalent here is untested.
+
+The next step, if any, is one real pass: H.264's luma motion compensation, checked against C and timed beside the interface.
+Using their code makes these libraries GPL, and with them whatever links them statically.
 
 ## The checks
 

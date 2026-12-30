@@ -1,0 +1,21 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzidct\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+| IDCT | few: C, ns | VMX128 | full: C, ns | VMX128 |
+| simple put | 825 | 382 | 1626 | 748 |
+| simple add | 917 | 395 | 1620 | 805 |
+| simple in place | 719 | 319 | 1418 | 687 |
+| wmv2 put | 1560 | 436 | 1581 | 704 |
+| wmv2 add | 2317 | 450 | 2324 | 716 |
+| xvid put | 900 | 433 | 1768 | 688 |
+| xvid add | 1308 | 454 | 2183 | 718 |
+| xvid in place | 661 | 412 | 1539 | 676 |
+wmv2 motion 1,0: 168 ns
+wmv2 motion 2,0: 139 ns
+wmv2 motion 3,0: 169 ns
+wmv2 motion 0,2: 109 ns
+wmv2 motion 1,2: 224 ns
+wmv2 motion 2,2: 201 ns
+wmv2 motion 3,2: 224 ns
+idctcheck: 9 checks, 0 failures
+exit: status 0

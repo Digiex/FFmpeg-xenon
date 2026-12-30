@@ -1,0 +1,43 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzmemexp\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+PASS: every word, 1 vectors a vertex, floats, a step of 1
+| 1 | floats, a step of 1 | 443 million vertices/s | 7090 MB/s |
+PASS: every word, 2 vectors a vertex, floats, a step of 2
+| 2 | floats, a step of 2 | 440 million vertices/s | 14092 MB/s |
+PASS: every word, 3 vectors a vertex, floats, a step of 4
+| 3 | floats, a step of 4 | 182 million vertices/s | 8725 MB/s |
+PASS: every word, 4 vectors a vertex, floats, a step of 4
+| 4 | floats, a step of 4 | 183 million vertices/s | 11735 MB/s |
+3 vectors a vertex, floats, a step of 3, in more groups than allocated: 269984 words wrong
+| 3 | floats, a step of 3 | 237 million vertices/s | 11388 MB/s |
+PASS: every word, 3 vectors a vertex, floats, a step of 3, allocating 2
+| 3 | floats, a step of 3, allocating 2 | 210 million vertices/s | 10067 MB/s |
+5 vectors a vertex, floats, a step of 5, in more groups than allocated: 779968 words wrong
+| 5 | floats, a step of 5 | 184 million vertices/s | 14753 MB/s |
+PASS: every word, 5 vectors a vertex, floats, a step of 5, allocating 2
+| 5 | floats, a step of 5, allocating 2 | 121 million vertices/s | 9652 MB/s |
+PASS: every word, 1 vectors a vertex, bytes, a step of 1
+  16 more were wrong before the flush
+| 1 | bytes, a step of 1 | 498 million vertices/s | 1994 MB/s |
+PASS: every word, 2 vectors a vertex, bytes, a step of 2
+  4 more were wrong before the flush
+| 2 | bytes, a step of 2 | 324 million vertices/s | 2592 MB/s |
+PASS: every word, 3 vectors a vertex, bytes, a step of 4
+  6 more were wrong before the flush
+| 3 | bytes, a step of 4 | 324 million vertices/s | 3888 MB/s |
+PASS: every word, 4 vectors a vertex, bytes, a step of 4
+  8 more were wrong before the flush
+| 4 | bytes, a step of 4 | 324 million vertices/s | 5186 MB/s |
+3 vectors a vertex, bytes, a step of 3, in more groups than allocated: 67496 words wrong
+| 3 | bytes, a step of 3 | 346 million vertices/s | 4152 MB/s |
+PASS: every word, 3 vectors a vertex, bytes, a step of 3, allocating 2
+  7 more were wrong before the flush
+| 3 | bytes, a step of 3, allocating 2 | 269 million vertices/s | 3227 MB/s |
+5 vectors a vertex, bytes, a step of 5, in more groups than allocated: 194992 words wrong
+| 5 | bytes, a step of 5 | 370 million vertices/s | 7402 MB/s |
+PASS: every word, 5 vectors a vertex, bytes, a step of 5, allocating 2
+  13 more were wrong before the flush
+| 5 | bytes, a step of 5, allocating 2 | 228 million vertices/s | 4565 MB/s |
+memexport: 12 checks, 0 failures
+exit: status 0
