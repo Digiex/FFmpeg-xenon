@@ -171,8 +171,10 @@ logs in `results/2026-12-30-devkit`):
 | VC-1 | 16.9 | 17.7 | 53.1 | 55.1 | +4% |
 | VP9 | 16.6 | 16.6 | 49.4 | 49.3 | 0 |
 
-- **Whole clips haven't been compared with the PC's on the console:** codecbench only times. Run `tests/ffcheck` there
-  before shipping this.
+- **Whole clips decode as on the PC there too** (`tests/ffcheck`, 63 clips, on one thread and six): 377 checks passed and
+  one failed. That one is a VC-1 clip's cut-off last frame on six threads, which differed over `ceb0e1e9c8`'s libraries as
+  well, in Xenia ("VC-1", above). `ffcheck-streams.log` leaves out FFmpeg's warnings about many slices,
+  and lost two of its 112 passes' lines when the log filled up.
 - The speeds are for all four changes together; none was measured alone.
 - One run each, so differences of 1 to 2% may be noise. The last column is 6 threads', WMV 8's 1.
 - `tests/idctcheck` passed all 9 checks there. A full DCT took 1418 to 2324 ns in C and 676 to 805 ns in VMX128.

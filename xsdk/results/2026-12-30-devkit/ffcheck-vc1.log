@@ -1,0 +1,77 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzff3\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+ffcheck: FFmpeg n9.1-60-gb9cfc0486a, CPU flags 0x1, 6 CPUs; verify 2, bench 0, repeat 1
+memory at start: 461 MB free
+[wmv3 @ 0x71090] Extra data: 8 bits left, value: 20
+PASS: c1.wmv demuxes (0.05 s)
+PASS: c1.wmv has the PC's decode of its 1 streams
+[wmv3 @ 0x81010] Extra data: 8 bits left, value: 20
+PASS: c1.wmv video wmv3 1280x720 C/1t: 210 frames as the PC decodes them (threads: 1, none)
+PASS: c1.wmv swscale yuv420p to bgra (C) as on the PC
+[wmv3 @ 0x81010] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x837f0] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x85f80] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x88890] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x8b320] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x8dc30] Extra data: 8 bits left, value: 20
+PASS: c1.wmv video wmv3 1280x720 AV/6t: 210 frames as the PC decodes them (threads: 6, frame)
+PASS: c1.wmv swscale yuv420p to bgra (AltiVec) as on the PC
+memory c1.wmv: malloc peak 24.6 MB; kernel: peak 31 MB in use above the start, 2 MB now, 459 MB free
+PASS: c2.wmv demuxes (0.05 s)
+PASS: c2.wmv has the PC's decode of its 1 streams
+PASS: c2.wmv video vc1 1280x720 C/1t: 210 frames as the PC decodes them (threads: 1, none)
+PASS: c2.wmv swscale yuv420p to bgra (C) as on the PC
+PASS: c2.wmv video vc1 1280x720 AV/6t: 210 frames as the PC decodes them (threads: 6, frame)
+PASS: c2.wmv swscale yuv420p to bgra (AltiVec) as on the PC
+memory c2.wmv: malloc peak 24.7 MB; kernel: peak 31 MB in use above the start, 2 MB now, 459 MB free
+[wmv3 @ 0xb7940] Extra data: 8 bits left, value: 20
+PASS: c3.wmv demuxes (0.02 s)
+PASS: c3.wmv has the PC's decode of its 1 streams
+[wmv3 @ 0x109200] Extra data: 8 bits left, value: 20
+PASS: c3.wmv video wmv3 640x352 C/1t: 180 frames as the PC decodes them (threads: 1, none)
+PASS: c3.wmv swscale yuv420p to bgra (C) as on the PC
+[wmv3 @ 0x905c0] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x95a80] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x98390] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x9aca0] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x9d5b0] Extra data: 8 bits left, value: 20
+[wmv3 @ 0x9fd40] Extra data: 8 bits left, value: 20
+PASS: c3.wmv video wmv3 640x352 AV/6t: 180 frames as the PC decodes them (threads: 6, frame)
+PASS: c3.wmv swscale yuv420p to bgra (AltiVec) as on the PC
+memory c3.wmv: malloc peak 6.9 MB; kernel: peak 13 MB in use above the start, 2 MB now, 459 MB free
+PASS: c4.wmv demuxes (0.02 s)
+PASS: c4.wmv has the PC's decode of its 1 streams
+PASS: c4.wmv video vc1 640x352 C/1t: 180 frames as the PC decodes them (threads: 1, none)
+PASS: c4.wmv swscale yuv420p to bgra (C) as on the PC
+PASS: c4.wmv video vc1 640x352 AV/6t: 180 frames as the PC decodes them (threads: 6, frame)
+PASS: c4.wmv swscale yuv420p to bgra (AltiVec) as on the PC
+memory c4.wmv: malloc peak 6.9 MB; kernel: peak 13 MB in use above the start, 2 MB now, 459 MB free
+PASS: c5.mkv demuxes (0.25 s)
+PASS: c5.mkv has the PC's decode of its 1 streams
+PASS: c5.mkv video vc1 1920x1080 C/1t: 240 frames as the PC decodes them (threads: 1, none)
+PASS: c5.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: c5.mkv video vc1 1920x1080 AV/6t: 240 frames as the PC decodes them (threads: 6, frame)
+PASS: c5.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory c5.mkv: malloc peak 58.5 MB; kernel: peak 65 MB in use above the start, 2 MB now, 459 MB free
+PASS: c6.mkv demuxes (0.46 s)
+PASS: c6.mkv has the PC's decode of its 1 streams
+[vc1 @ 0x7b0e0] Error or Bits overconsumption: 418560 > 418552 at 94x35
+[vc1 @ 0x7b0e0] concealing 3915 DC, 3915 AC, 3915 MV errors in P frame
+PASS: c6.mkv video vc1 1920x1080 C/1t: 461 frames as the PC decodes them (threads: 1, none)
+PASS: c6.mkv swscale yuv420p to bgra (C) as on the PC
+[vc1 @ 0x84830] Error or Bits overconsumption: 418560 > 418552 at 94x35
+[vc1 @ 0x84830] concealing 3915 DC, 3915 AC, 3915 MV errors in P frame
+  c6.mkv AV/6t: 461 frames (PC 461), md5 61daec257462f71d51ca0a99901f0eb7 (PC 6a32c76163643aa60d45b9d5ded93d4a), first frame that differs 460
+FAIL: c6.mkv video vc1 1920x1080 AV/6t: 461 frames as the PC decodes them (threads: 6, frame)
+PASS: c6.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory c6.mkv: malloc peak 69.4 MB; kernel: peak 76 MB in use above the start, 2 MB now, 459 MB free
+PASS: c7.mkv demuxes (0.24 s)
+PASS: c7.mkv has the PC's decode of its 1 streams
+PASS: c7.mkv video vc1 1920x1080 C/1t: 240 frames as the PC decodes them (threads: 1, none)
+PASS: c7.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: c7.mkv video vc1 1920x1080 AV/6t: 240 frames as the PC decodes them (threads: 6, frame)
+PASS: c7.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory c7.mkv: malloc peak 58.5 MB; kernel: peak 65 MB in use above the start, 2 MB now, 459 MB free
+checks: 41 passed, 1 failed
+exit: status 1

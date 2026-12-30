@@ -1,0 +1,141 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzff2\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+ffcheck: FFmpeg n9.1-60-gb9cfc0486a, CPU flags 0x1, 6 CPUs; verify 2, bench 0, repeat 1
+memory at start: 461 MB free
+PASS: cavlc.mkv demuxes (0.13 s)
+PASS: cavlc.mkv has the PC's decode of its 1 streams
+PASS: cavlc.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: cavlc.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: cavlc.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: cavlc.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory cavlc.mkv: malloc peak 16.7 MB; kernel: peak 23 MB in use above the start, 8 MB now, 453 MB free
+PASS: cu265.mkv demuxes (0.15 s)
+PASS: cu265.mkv has the PC's decode of its 1 streams
+PASS: cu265.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: cu265.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: cu265.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: cu265.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory cu265.mkv: malloc peak 22.4 MB; kernel: peak 29 MB in use above the start, 8 MB now, 453 MB free
+PASS: h422.mkv demuxes (0.18 s)
+PASS: h422.mkv has the PC's decode of its 1 streams
+PASS: h422.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: h422.mkv swscale yuv422p10be to bgra (C) as on the PC
+PASS: h422.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: h422.mkv swscale yuv422p10be to bgra (AltiVec) as on the PC
+memory h422.mkv: malloc peak 25.1 MB; kernel: peak 32 MB in use above the start, 8 MB now, 453 MB free
+PASS: h444.mkv demuxes (0.14 s)
+PASS: h444.mkv has the PC's decode of its 1 streams
+PASS: h444.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: h444.mkv swscale yuv444p to bgra (C) as on the PC
+PASS: h444.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: h444.mkv swscale yuv444p to bgra (AltiVec) as on the PC
+memory h444.mkv: malloc peak 20.4 MB; kernel: peak 27 MB in use above the start, 8 MB now, 453 MB free
+PASS: hi10.mkv demuxes (0.30 s)
+PASS: hi10.mkv has the PC's decode of its 1 streams
+PASS: hi10.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: hi10.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: hi10.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: hi10.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+memory hi10.mkv: malloc peak 31.0 MB; kernel: peak 38 MB in use above the start, 8 MB now, 453 MB free
+PASS: intra.mkv demuxes (0.56 s)
+PASS: intra.mkv has the PC's decode of its 1 streams
+PASS: intra.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: intra.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: intra.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: intra.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory intra.mkv: malloc peak 17.8 MB; kernel: peak 24 MB in use above the start, 8 MB now, 453 MB free
+PASS: ll265.mkv demuxes (0.16 s)
+PASS: ll265.mkv has the PC's decode of its 1 streams
+PASS: ll265.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: ll265.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: ll265.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: ll265.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory ll265.mkv: malloc peak 22.3 MB; kernel: peak 29 MB in use above the start, 8 MB now, 453 MB free
+PASS: lossless.mkv demuxes (0.29 s)
+PASS: lossless.mkv has the PC's decode of its 1 streams
+PASS: lossless.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: lossless.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: lossless.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: lossless.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory lossless.mkv: malloc peak 23.4 MB; kernel: peak 30 MB in use above the start, 8 MB now, 453 MB free
+PASS: mbaff.mkv demuxes (0.11 s)
+PASS: mbaff.mkv has the PC's decode of its 1 streams
+PASS: mbaff.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: mbaff.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: mbaff.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: mbaff.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory mbaff.mkv: malloc peak 14.8 MB; kernel: peak 21 MB in use above the start, 8 MB now, 453 MB free
+PASS: nowpp.mkv demuxes (0.11 s)
+PASS: nowpp.mkv has the PC's decode of its 1 streams
+PASS: nowpp.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: nowpp.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: nowpp.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: nowpp.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+memory nowpp.mkv: malloc peak 22.1 MB; kernel: peak 29 MB in use above the start, 8 MB now, 453 MB free
+PASS: paff.mkv demuxes (0.08 s)
+PASS: paff.mkv has the PC's decode of its 1 streams
+PASS: paff.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: paff.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: paff.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: paff.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory paff.mkv: malloc peak 12.8 MB; kernel: peak 19 MB in use above the start, 8 MB now, 453 MB free
+PASS: pcm.mkv demuxes (0.83 s)
+PASS: pcm.mkv has the PC's decode of its 1 streams
+PASS: pcm.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: pcm.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: pcm.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: pcm.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory pcm.mkv: malloc peak 24.2 MB; kernel: peak 31 MB in use above the start, 8 MB now, 453 MB free
+PASS: r422.mkv demuxes (0.12 s)
+PASS: r422.mkv has the PC's decode of its 1 streams
+PASS: r422.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: r422.mkv swscale yuv422p10be to bgra (C) as on the PC
+PASS: r422.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: r422.mkv swscale yuv422p10be to bgra (AltiVec) as on the PC
+memory r422.mkv: malloc peak 25.4 MB; kernel: peak 32 MB in use above the start, 8 MB now, 453 MB free
+PASS: r444.mkv demuxes (0.13 s)
+PASS: r444.mkv has the PC's decode of its 1 streams
+PASS: r444.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: r444.mkv swscale yuv444p to bgra (C) as on the PC
+PASS: r444.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: r444.mkv swscale yuv444p to bgra (AltiVec) as on the PC
+memory r444.mkv: malloc peak 21.7 MB; kernel: peak 28 MB in use above the start, 8 MB now, 453 MB free
+PASS: slices.mkv demuxes (0.46 s)
+PASS: slices.mkv has the PC's decode of its 1 streams
+PASS: slices.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: slices.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory slices.mkv: malloc peak 17.5 MB; kernel: peak 24 MB in use above the start, 8 MB now, 453 MB free
+PASS: wpp.mkv demuxes (0.09 s)
+PASS: wpp.mkv has the PC's decode of its 1 streams
+PASS: wpp.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: wpp.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: wpp.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: wpp.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+memory wpp.mkv: malloc peak 15.9 MB; kernel: peak 22 MB in use above the start, 8 MB now, 453 MB free
+PASS: r_h264_a.mkv demuxes (0.73 s)
+PASS: r_h264_a.mkv has the PC's decode of its 2 streams
+PASS: r_h264_a.mkv video h264 1920x800 C/1t: 73 frames as the PC decodes them (threads: 1, none)
+PASS: r_h264_a.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_h264_a.mkv video h264 1920x800 AV/6t: 73 frames as the PC decodes them (threads: 6, frame)
+PASS: r_h264_a.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_h264_a.mkv audio eac3 48000 Hz 6 ch (C): bit-exact with the PC
+PASS: r_h264_a.mkv audio eac3 48000 Hz 6 ch (AltiVec): bit-exact with the PC
+memory r_h264_a.mkv: malloc peak 51.5 MB; kernel: peak 58 MB in use above the start, 8 MB now, 453 MB free
+PASS: r_hevc8_a.mkv demuxes (0.01 s)
+PASS: r_hevc8_a.mkv has the PC's decode of its 2 streams
+PASS: r_hevc8_a.mkv video hevc 1920x1080 C/1t: 76 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc8_a.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_hevc8_a.mkv video hevc 1920x1080 AV/6t: 76 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc8_a.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_hevc8_a.mkv audio aac_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: r_hevc8_a.mkv audio aac_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+memory r_hevc8_a.mkv: malloc peak 72.5 MB; kernel: peak 79 MB in use above the start, 8 MB now, 453 MB free
+checks: 112 passed, 0 failed
+exit: status 0
+
+==== log: the newest line is above, the oldest kept below ====
+nd recompile if there are artifacts
+
+==== log: full at 1 MB, so it goes on further up, over the oldest lines ====
+                  
