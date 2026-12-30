@@ -107,4 +107,34 @@ static av_always_inline void av_write_bswap64(void *p, uint64_t v)
 
 #endif /* HAVE_XFORM_ASM */
 
+/* Xenon loads and stores integers at any address of cached memory, but its build has -mstrict-align (GCC would also use
+ * floating-point and vector registers for unaligned copies), with which the compiler reads a uint32_t of a packed struct,
+ * as intreadwrite.h does, in four byte loads, three shifts and three ors. The bitstream readers do that for every code. */
+#if HAVE_VMX128 && HAVE_BIGENDIAN
+#define AV_RN16 av_read_unaligned16
+#define AV_RN32 av_read_unaligned32
+#define AV_RN64 av_read_unaligned64
+
+static av_always_inline uint16_t av_read_unaligned16(const void *p)
+{
+    uint16_t v;
+    __asm__ ("lhz%U1%X1 %0, %1" : "=r"(v) : "m"(*(const uint8_t (*)[2])p));
+    return v;
+}
+
+static av_always_inline uint32_t av_read_unaligned32(const void *p)
+{
+    uint32_t v;
+    __asm__ ("lwz%U1%X1 %0, %1" : "=r"(v) : "m"(*(const uint8_t (*)[4])p));
+    return v;
+}
+
+static av_always_inline uint64_t av_read_unaligned64(const void *p)
+{
+    uint64_t v;
+    __asm__ ("ldx     %0, %y1" : "=r"(v) : "Z"(*(const uint8_t (*)[8])p));
+    return v;
+}
+#endif /* HAVE_VMX128 && HAVE_BIGENDIAN */
+
 #endif /* AVUTIL_PPC_INTREADWRITE_H */
