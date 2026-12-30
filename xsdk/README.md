@@ -188,7 +188,8 @@ is where most of its lead at 1080p comes from.
 ## Decoding on the graphics chip: what it would take (2026-12-30)
 
 GOffrier-DEV's fork has the CPU read the stream into lists, and vertex shaders do the rest, writing to memory (memory
-export) for each point drawn. No decoder here does that. `tests/memexport` asked whether it can, without its code, and
+export) for each point drawn. `gpu/` now does that for H.264, in a test and not yet in a player ("Whole pictures", below).
+`tests/memexport` asked whether it can, without its code, and
 `tests/mcgpu` did one step of H.264 that way ("Motion compensation", below):
 
 - **Writing works from xsdk.** Hand-assembled shaders wrote every word right on the devkit: 324 million vertices a second writing
@@ -222,6 +223,43 @@ The lists include the intra prediction's and the motion compensation's; they are
 **A barrier costs 6 to 10 us:** 500 small draws took 1.4 ms, and 4.5 ms with a flush after each, whether of 4 KB or
 6 MB. Intra prediction and the loop filter go along the picture's diagonals, 254 steps at 1080p, with a barrier or two
 a step, so that waiting alone would be 2 to 5 ms a frame. The filter's own work isn't in that.
+
+**Whole pictures** (`gpu/h264_gpu.c`, `tests/h264gpu` with clips): everything after H.264's bitstream runs on the GPU: residual,
+prediction from other pictures with weights, intra prediction, loop filter, and the finished frame with its borders. FFmpeg's
+own parser fills the records (`libavcodec/h264_recorder.c`), when a program sets an `H264Recorder` as `hwaccel_context`;
+other programs decode as before. The records, lists and shaders come from GOffrier-DEV's fork, as above.
+
+The test runs three decoders side by side: the parser with the GPU, FFmpeg without the loop filter, and FFmpeg. Each picture
+is predicted from FFmpeg's own references, so an error can't carry over, but neither is a chain of the GPU's own references
+tested. On the devkit every picture matched FFmpeg to the bit, before the filter and after it
+(`results/2026-12-30-devkit/h264gpu-*.log`): 14 of a 1080p film, and 24 of each of `make_clips.sh`'s clips (6 of `pcm`).
+
+| 1080p film, 10 Mbit/s, a picture's average | Time |
+|---|---|
+| residual | 0.9 ms |
+| prediction | 9.6 ms |
+| intra | 3.0 ms |
+| the filter's strengths | 2.0 ms |
+| loop filter | 19.2 ms |
+| into the frame, and borders | 2.5 ms |
+| **the GPU in all** | **37.2 ms** |
+| the CPU's lists, one thread | 16.3 ms |
+
+A film's frame lasts 41.7 ms, so the GPU's part alone would keep up, but leaves the interface little. **The time FFmpeg
+needs to parse the stream and write the records hasn't been measured on the console** (`time` before a clip's name in the
+test's `list.txt` does). The filter is the first thing to make faster: 508 passes,
+each with a barrier.
+
+- **An address register has to last until the fetch is done.** A shader that wrote over a fetch's address register before the
+  next `serialize` now and then read the wrong element on the console: a few samples a picture, a level or two off. `compute.py` keeps
+  such registers until then. Xenia fetches at once and never showed it.
+- **Wait for idle before the flush too.** Without `WAIT_UNTIL` before `CACHE_FLUSH`, the last shaders' writes were missing from the
+  next pass: 11 of 12 intra pictures wrong. More waiting, a second flush or draws in between made no difference.
+- **Not decoded:** fields and MBAFF, more than 8 bits, 4:2:2 and 4:4:4, lossless macroblocks, and damaged streams. The
+  recorder refuses the first four. Slices with different picture parameters in one picture, and gaps in frame numbers, aren't handled.
+- **Raw (PCM) macroblocks** have only run in Xenia, right in all 6 pictures: the `pcm` clip of the devkit's run turned out to have
+  none, and `make_clips.sh` has made another since.
+- **Never run by a clip:** weighted averages of two pictures for blocks below 8x8, and six luma shaders for 8x8 blocks.
 
 **Motion compensation** (`tests/mcgpu`): H.264's luma prediction for a whole 1080p frame, all 16 quarter-pel positions, in
 64 vertex shaders of this branch's own. Each point drawn is a 4x4 block. The vectors are random and the reference is made
@@ -260,28 +298,16 @@ same 0.6 to 0.7 in the first two and 0.1 in the hub.
 - **What this leaves out:** the lists were written once, at the start; 16x16 blocks only; no decoder was running, and
   nothing showed the predicted frame.
 
-**What's missing:**
+**What's missing** before a player can use it:
 
-1. **The shader compiler:** xost's assembler writes memory exports, its compiler doesn't. It needs an export and a vertex
-   fetch at a computed index, which their HLSL has in `asm` blocks (about 2,400 statements of HLSL, built in many variants).
-2. **Registers:** xsdk gives vertex shaders 64 of 128; their decoder takes 112 while it runs. Either its shaders fit in 64 or
-   xsdk switches the split between passes, which it hasn't tried.
-3. **The driver code:** their C++ for Direct3D and the lists the CPU side writes, about 2,500 statements for H.264 and
-   1,700 for VC-1, to xsdk's calls.
+1. **The processor's time:** parsing on one thread and the lists, against 41.7 ms. The lists could be written while the next
+   picture is parsed.
+2. **Working ahead:** the test waits for each picture. A player needs jobs with fences and a pool of frames.
+3. **Showing the frame** from the GPU's memory, without a copy through the processor.
 4. **Sharing the GPU with the interface:** there's one command stream. The decoder would submit from the thread that draws, a
    part of a frame at a time, and put back what it changed; while it runs, the interface waits.
-5. **Stale samples:** a pass that reads what another just wrote can see old data in the texture cache; their comments describe
-   a workaround. Through the vertex cache, invalidating it was enough in the test above; textures are untested.
-6. **The rest of the frame:** a predicted frame is only useful on the GPU if what follows is there too, or the CPU waits
-   for it and reads it back from uncached memory: the residual, intra blocks, which need their neighbours finished, and the
-   loop filter, whose output the next frame predicts from. Bi-prediction, weights, chroma, vectors that reach further than 32
-   pixels past the edge, field pictures and 10-bit aren't in the test either.
-
-What it could gain: an H.264 film's frame takes about 93 ms on one thread, all of it (10.8 frames a second, above). The
-luma prediction timed here is 14 to 17 ms for a frame with one vector a block, so moving it alone couldn't make decoding
-more than about a fifth faster. The gain is in moving everything after the bitstream, and that is the size of their decoder.
-
-Using their code makes these libraries GPL, and with them whatever links them statically.
+5. **Falling back** to the processor for the streams above that it doesn't decode.
+6. **HEVC,** on the same compiler and barriers, 10 bits first.
 
 ## The checks
 

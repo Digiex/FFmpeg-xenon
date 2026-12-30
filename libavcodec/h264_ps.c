@@ -33,6 +33,7 @@
 #include "h264data.h"
 #include "h2645_vui.h"
 #include "h264_ps.h"
+#include "h264_recorder.h"
 #include "golomb.h"
 #include "libavutil/refstruct.h"
 
@@ -817,6 +818,8 @@ int ff_h264_decode_picture_parameter_set(GetBitContext *gb, AVCodecContext *avct
                    sps->bit_depth_luma);
 
     init_dequant_tables(pps, sps);
+    if (ff_h264_recorder(avctx) && !ff_h264_recorder(avctx)->samples)
+        ff_h264_recorder_levels(pps);
 
     if (pps->chroma_qp_index_offset[0] != pps->chroma_qp_index_offset[1])
         pps->chroma_qp_diff = 1;

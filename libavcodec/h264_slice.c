@@ -2683,6 +2683,15 @@ static void er_add_slice(H264SliceContext *sl,
     }
 }
 
+/* A parsed macroblock's samples, or its records for the graphics chip. */
+static av_always_inline void h264_make_mb(const H264Context *h, H264SliceContext *sl)
+{
+    if (h->recording)
+        ff_h264_recorder_mb(h, sl);
+    else
+        ff_h264_hl_decode_mb(h, sl);
+}
+
 static int decode_slice(struct AVCodecContext *avctx, void *arg)
 {
     H264SliceContext *sl = arg;
@@ -2699,10 +2708,12 @@ static int decode_slice(struct AVCodecContext *avctx, void *arg)
         return ret;
 
     sl->mb_skip_run = -1;
+    if (h->recording)
+        ff_h264_recorder_slice(h, sl);
 
     av_assert0(h->block_offset[15] == (4 * ((scan8[15] - scan8[0]) & 7) << h->pixel_shift) + 4 * sl->linesize * ((scan8[15] - scan8[0]) >> 3));
 
-    if (h->postpone_filter)
+    if (h->postpone_filter || h->recording)
         sl->deblocking_filter = 0;
 
     sl->is_complex = FRAME_MBAFF(h) || h->picture_structure != PICT_FRAME ||
@@ -2745,7 +2756,7 @@ static int decode_slice(struct AVCodecContext *avctx, void *arg)
             ret = ff_h264_decode_mb_cabac(h, sl);
 
             if (ret >= 0)
-                ff_h264_hl_decode_mb(h, sl);
+                h264_make_mb(h, sl);
 
             // FIXME optimal? or let mb_decode decode 16x32 ?
             if (ret >= 0 && FRAME_MBAFF(h)) {
@@ -2754,7 +2765,7 @@ static int decode_slice(struct AVCodecContext *avctx, void *arg)
                 ret = ff_h264_decode_mb_cabac(h, sl);
 
                 if (ret >= 0)
-                    ff_h264_hl_decode_mb(h, sl);
+                    h264_make_mb(h, sl);
                 sl->mb_y--;
             }
             eos = get_cabac_terminate(&sl->cabac);
@@ -2817,7 +2828,7 @@ static int decode_slice(struct AVCodecContext *avctx, void *arg)
             ret = ff_h264_decode_mb_cavlc(h, sl);
 
             if (ret >= 0)
-                ff_h264_hl_decode_mb(h, sl);
+                h264_make_mb(h, sl);
 
             // FIXME optimal? or let mb_decode decode 16x32 ?
             if (ret >= 0 && FRAME_MBAFF(h)) {
@@ -2825,7 +2836,7 @@ static int decode_slice(struct AVCodecContext *avctx, void *arg)
                 ret = ff_h264_decode_mb_cavlc(h, sl);
 
                 if (ret >= 0)
-                    ff_h264_hl_decode_mb(h, sl);
+                    h264_make_mb(h, sl);
                 sl->mb_y--;
             }
 
@@ -2906,6 +2917,8 @@ int ff_h264_execute_decode_slices(H264Context *h)
     int i, j;
 
     h->slice_ctx[0].next_slice_idx = INT_MAX;
+    if (context_count > 0 && h->slice_ctx[0].slice_num == 1)
+        ff_h264_recorder_begin(h);
 
     if (h->avctx->hwaccel || context_count < 1)
         return 0;

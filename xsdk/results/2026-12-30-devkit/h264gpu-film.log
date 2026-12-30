@@ -1,0 +1,19 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+PASS: film.mkv: 14 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.94, prediction 9.55, intra 3.01, strengths 1.97, filter 19.19, output 2.49 | lists 16.31 ms, 1532 draws, 75 levels |
+PASS: i4.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.85, strengths 0.08, filter 2.00, output 0.13 | lists 0.56 ms, 517 draws, 102 levels |
+PASS: ip.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| ip.mp4 | GPU ms: residual 0.02, prediction 0.21, intra 0.09, strengths 0.08, filter 2.00, output 0.13 | lists 0.49 ms, 270 draws, 3 levels |
+PASS: bframes.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| bframes.mp4 | GPU ms: residual 0.02, prediction 0.48, intra 0.11, strengths 0.11, filter 2.00, output 0.13 | lists 0.68 ms, 308 draws, 4 levels |
+  never run: 36 of 64 luma shaders of 4x4 blocks, of a kind, 4 first
+  never run: 19 of 64 luma shaders of 4x4 blocks, of a kind, 8 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, of a kind, 0 first
+  chroma of 4x4 blocks: 10 15 0
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 2 of 6 kinds of intra blocks, 3 first
+h264gpu: 4 checks, 0 failures
+exit: status 0

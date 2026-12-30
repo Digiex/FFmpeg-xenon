@@ -34,6 +34,7 @@
 #include "error_resilience.h"
 #include "h264_parse.h"
 #include "h264_ps.h"
+#include "h264_recorder.h"
 #include "h264_sei.h"
 #include "h2645_parse.h"
 #include "h264chroma.h"
@@ -351,6 +352,9 @@ typedef struct H264Context {
     H264DSPContext h264dsp;
     H264ChromaContext h264chroma;
     H264QpelContext h264qpel;
+
+    H264RecorderPicture recorded;   ///< the picture whose records are being written
+    int recording;                  ///< macroblocks go there, and no samples are made
 
     H264Picture DPB[H264_MAX_PICTURE_COUNT];
     H264Picture *cur_pic_ptr;

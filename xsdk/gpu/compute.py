@@ -122,6 +122,13 @@ def pack(*lanes):
     return Value(Node("pack", lanes))
 
 
+def dots(pairs):
+    """Up to four dot products as one vector; a pair is a value and what to weigh its lanes with. None: 0."""
+    pairs = [p or (0, 0) for p in pairs]
+    pairs += [pairs[-1]] * (4 - len(pairs))
+    return Value(Node("dots", [as_value(v) for pair in pairs for v in pair]))
+
+
 def transpose(a, b, c, d):
     return [pack(*(getattr(v, lane) for v in (a, b, c, d))) for lane in LANES]
 
@@ -191,6 +198,8 @@ class Shader:
             return [{0}]
         if node.name == "dp4":
             return [set(range(4))] * 2
+        if node.name == "dots":
+            return [set(range(4)) if i // 2 in lanes else set() for i in range(8)]
         if node.name == "pack":
             return [{0} if i in lanes else set() for i in range(4)]
         return [lanes] * len(node.sources)
@@ -229,6 +238,9 @@ class Shader:
         place, free, top = {}, list(range(1, self.REGISTERS)), 0
         lines, state = [], {"kind": None, "count": 0}
         fetched = set()     # registers a fetch has written since the last wait
+        # Registers with the addresses of fetches since the last wait, read for the last time. The console may read an
+        # address after the instructions that follow have run, so nothing may write there before; Xenia doesn't show it.
+        held = []
         for node in order:
             if node.name == "index":
                 place[id(node)] = 0
@@ -240,6 +252,9 @@ class Shader:
             if fetched & reads:
                 lines.append("serialize")
                 fetched.clear()
+                free.extend(held)
+                free.sort()
+                held.clear()
             lines.append(text)
             state["count"] += 1
 
@@ -267,13 +282,13 @@ class Shader:
             some = swizzle[min(read)] if read else 0
             return ("-" if negate else "") + text + "." + "".join(LANES[swizzle[k] if k in read else some] for k in range(4))
 
-        def release(node):
+        def release(node, to=free):
             for key in {id(v.node) for v in node.sources}:
                 if key in left:
                     left[key] -= 1
                     if not left[key] and key in place:
-                        free.append(place[key])
-                        free.sort()
+                        to.append(place[key])
+                        to.sort()
 
         def take():
             nonlocal top
@@ -303,7 +318,7 @@ class Shader:
                 if node.sources[0].node.name in ("literal", "constant") or node.sources[0].negate:
                     raise ValueError("a fetch's index has to be a register")
                 index = source(node.sources[0], {0}, reads, one=True)
-                release(node)
+                release(node, held)
                 register = place[id(node)] = take()
                 attributes = f"DataFormat=FMT_{more['layout']}, Stride={more['stride']}, Offset={more['offset']}"
                 if not more["layout"].endswith("FLOAT"):
@@ -312,6 +327,14 @@ class Shader:
                     attributes += ", Signed=true"
                 put(f"vfetch_full r{register}.{mask}, {index}, vf{more['stream']}, {attributes}", "fetch", reads)
                 fetched.add(register)
+                return
+            if node.name == "dots":
+                register = place[id(node)] = take()
+                for k in sorted(lanes):
+                    reads = set()
+                    a, b = (source(v, {0, 1, 2, 3}, reads) for v in node.sources[2 * k:2 * k + 2])
+                    put(f"dp4 r{register}." + "".join(LANES[i] if i == k else "_" for i in range(4)) + f", {a}, {b}", "alu", reads)
+                release(node)
                 return
             if node.name == "pack":
                 # Written a source at a time, so it can't share a register with one read later.

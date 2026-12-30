@@ -13,33 +13,18 @@
 #include <xsdk/log.h>
 #include <xsdk/shader.h>
 
-#define JX_NO_FAST
-#include "../../gpu/h264_lists.h"
-#include "../../gpu/h264_shaders.h"
+#include "../../gpu/h264_gpu.h"
+#include "test.h"
 
 enum {
 	WIDTH = 120,
 	HEIGHT = 68,
 	MACROBLOCKS = WIDTH * HEIGHT,
-	// Elements of four s16: 64 of luma and 32 of chroma a macroblock.
-	ELEMENTS = MACROBLOCKS * 96,
+	// Elements of four s16: 64 of luma and 32 of chroma a macroblock; and those of the spare one between them.
+	CHROMA = (MACROBLOCKS + 1) * 64,
+	ELEMENTS = MACROBLOCKS * 96 + 64,
 	RESIDUAL_BYTES = ELEMENTS * 8,
-	CELLS = MACROBLOCKS * JX_CELLS_PER_MB + 1,
-	PARTS = 4,
 	UNTOUCHED = 0x5A5A,
-	CLOCK_WORDS = 4,
-	PM4_WAIT_REG_MEM = 0x3C,
-	PM4_EVENT_WRITE = 0x46,
-	CACHE_FLUSH = 6,
-	WAIT_UNTIL = 0x05C8,
-	COHER_SIZE_HOST = 0x0A2F,
-	COHER_BASE_HOST = 0x0A30,
-	COHER_STATUS_HOST = 0x0A31,
-	COHER_ACTIONS = 0x03000100,
-	WAIT_EQUAL = 3,
-	WAIT_INTERVAL = 8,
-	WAIT_3D_IDLE_CLEAN = 1 << 17,
-	PAGE = 4096,
 };
 
 typedef struct {
@@ -48,18 +33,12 @@ typedef struct {
 	bool weighted;
 } Mix;
 
-static XsdkShader shaders[SH_COUNT], pixel;
-static volatile uint32_t *residual, *clocks;
-static H264Cell *cells;  // in the GPU's memory, as the lists and scales are
-static float *scale;
-static JxLists lists;
-static JxBuilder builder;
-static H264Head head;
-static H264Slice slice;
+static H264Gpu gpu;
+static H264Cell *cells;
 static H264Mb *mbs;
 static int16_t *expected;
 static uint32_t state = 0x2545F491;
-static int checks, failures;
+int checks, failures;
 
 static uint32_t next_random(void)
 {
@@ -74,14 +53,14 @@ static bool chance(int of_256)
 	return (int)(next_random() >> 9 & 255) < of_256;
 }
 
-static double now_ms(void)
+double now_ms(void)
 {
 	struct timespec now;
 	(void)clock_gettime(CLOCK_MONOTONIC, &now);
 	return now.tv_sec * 1000.0 + now.tv_nsec / 1e6;
 }
 
-static void check(bool good, const char *what)
+void check(bool good, const char *what)
 {
 	checks++;
 	failures += !good;
@@ -150,7 +129,7 @@ static void expect4(int16_t *to, const H264Cell *cell, const int16_t *dc, int li
 	int d[4][4] = { 0 };
 	for (int r = 0; r < 4 && cell; r++)
 		for (int c = 0; c < 4; c++)
-			d[r][c] = shifted(cell->v[4 * c + r] * head.scale4[list][4 * r + c] * norm4(qp, r, c), qp, 4);
+			d[r][c] = shifted(cell->v[4 * c + r] * gpu.head.scale4[list][4 * r + c] * norm4(qp, r, c), qp, 4);
 	if (dc)
 		d[0][0] = *dc;
 	transform4(d);
@@ -164,7 +143,7 @@ static void expect_macroblock(int at)
 	const H264Mb *const m = &mbs[at];
 	const H264Cell *cell = &cells[m->cell];
 	const int intra = m->kind != JX_INTER;
-	int16_t *const luma = expected + at * 64 * 4, *const chroma = expected + (MACROBLOCKS * 64 + at * 32) * 4;
+	int16_t *const luma = expected + at * 64 * 4, *const chroma = expected + (CHROMA + at * 32) * 4;
 	const int16_t *const dcs = m->flags & JX_LUMA_DC ? (cell++)->v : NULL;
 	for (int q = 0; q < 4; q++) {
 		if (!(m->coded >> 4 * q & 15) && !dcs)
@@ -173,7 +152,7 @@ static void expect_macroblock(int at)
 			int d[8][8];
 			for (int r = 0; r < 8; r++)
 				for (int c = 0; c < 8; c++)
-					d[r][c] = shifted(cell[c / 2].v[c % 2 * 8 + r] * head.scale8[!intra][8 * r + c] * norm8(m->qp, r, c), m->qp, 6);
+					d[r][c] = shifted(cell[c / 2].v[c % 2 * 8 + r] * gpu.head.scale8[!intra][8 * r + c] * norm8(m->qp, r, c), m->qp, 6);
 			transform8(d);
 			for (int r = 0; r < 8; r++)
 				for (int c = 0; c < 8; c++)
@@ -188,7 +167,7 @@ static void expect_macroblock(int at)
 	}
 	const int16_t *const chroma_dcs = m->flags & JX_CHROMA_DC ? (cell++)->v : NULL;
 	for (int plane = 0; plane < 2; plane++) {
-		const int qp = jx_chroma_qp(m->qp + slice.chroma_qp_offset[plane]);
+		const int qp = jx_chroma_qp(m->qp + gpu.slices[0].chroma_qp_offset[plane]);
 		for (int q = 0; q < 4; q++) {
 			const H264Cell *const own = m->coded_c >> (4 * plane + q) & 1 ? cell++ : NULL;
 			if (chroma_dcs || m->coded_c & 0x11 << q)
@@ -211,7 +190,7 @@ static void random_cell(H264Cell *cell, int size, int qp, int list, bool lone, b
 	memset(cell, 0, size == 8 ? 128 : 32);
 	for (int i = 0; i < wanted; i++) {
 		const int at = lone ? 0 : next_random() % (size * size), r = at % size, c = at / size;
-		const int by = size == 8 ? head.scale8[list][8 * r + c] * norm8(qp, r, c) : head.scale4[list][4 * r + c] * norm4(qp, r, c);
+		const int by = size == 8 ? gpu.head.scale8[list][8 * r + c] * norm8(qp, r, c) : gpu.head.scale4[list][4 * r + c] * norm4(qp, r, c);
 		if (at || !no_dc)
 			cell[at / 16].v[at % 16] = random_level(by, qp, size == 8 ? 6 : 4) / (lone ? 1 : 4);
 	}
@@ -269,81 +248,28 @@ static int random_macroblock(int at, int cell, const Mix *mix)
 	for (int b = 0; b < 8; b++) {
 		if (!chance(mix->coded / 2))
 			continue;
-		random_cell(&cells[cell++], 4, jx_chroma_qp(m->qp + slice.chroma_qp_offset[b / 4]), (intra ? 1 : 4) + b / 4, false, true);
+		random_cell(&cells[cell++], 4, jx_chroma_qp(m->qp + gpu.slices[0].chroma_qp_offset[b / 4]), (intra ? 1 : 4) + b / 4, false, true);
 		m->coded_c |= 1 << b;
 	}
 	return cell;
 }
 
-static void flush(uint32_t address, uint32_t bytes)
-{
-	const uint32_t words[] = {
-		xsdk_gpu_type3(PM4_EVENT_WRITE, 1), CACHE_FLUSH,
-		COHER_STATUS_HOST, COHER_ACTIONS,
-		COHER_SIZE_HOST, (bytes + 2 * (PAGE - 1)) & ~(PAGE - 1),
-		COHER_BASE_HOST, address & ~(uint32_t)(PAGE - 1),
-		xsdk_gpu_type3(PM4_WAIT_REG_MEM, 5), WAIT_EQUAL, COHER_STATUS_HOST, 0, 0x80000000, WAIT_INTERVAL,
-		WAIT_UNTIL, WAIT_3D_IDLE_CLEAN,
-	};
-	volatile uint32_t *const packets = xsdk_gpu_reserve(sizeof(words) / 4);
-	for (unsigned i = 0; i < sizeof(words) / 4; i++)
-		packets[i] = words[i];
-	xsdk_gpu_invalidate(address, bytes);
-}
-
-static uint32_t address_of(const void *memory)
-{
-	return xsdk_gpu_address((volatile uint32_t *)memory);
-}
-
-static int draw_residual(bool weighted)
-{
-	// Kinds in the lists' order: their shaders, dwords an entry and memory.
-	static const int kinds[8] = { SH_T4, SH_T4ONE, SH_T4VAL, SH_T4DC, SH_T8, SH_T8DC, SH_C4DC, SH_C4 };
-	static const int words[8] = { 2, 2, 2, 3, 2, 2, 2, 4 };
-	const uint32_t *const from[8] = { lists.t4a, lists.t4a, lists.t4b, lists.t4b, lists.t8, lists.t8, lists.c4, lists.c4 };
-	const uint32_t target = address_of((const void *)residual);
-	const union { uint32_t words[4]; float floats[4]; } stream = { { 0x40000000 | target >> 2, 0x4B000000,
-		0x4B000000 | 3 << 16 | 26 << 8 | 2, 0x4B000000 | ELEMENTS } };
-	const float base[4] = { MACROBLOCKS * 64 };
-	int draws = 0;
-	xsdk_gpu_set_vertex_constants(0, stream.floats, 1);
-	xsdk_gpu_set_vertex_constants(1, base, 1);
-	xsdk_gpu_set_vertex_constants(SH_LITERALS, sh_literals[0], SH_LITERAL_COUNT);
-	xsdk_gpu_set_vertices(1, address_of(cells), CELLS * sizeof(H264Cell));
-	xsdk_gpu_set_vertices(2, address_of(scale), JX_SCALE8 * 4);
-	xsdk_gpu_set_vertices(3, address_of(scale + (weighted ? JX_SCALE8W : JX_SCALE8)), weighted ? 128 * 64 * 4 : 128 * 8 * 4);
-	for (int k = 0; k < 8; k++) {
-		const int own = kinds[k] + (weighted && (k == 0 || k == 3 || k == 4 || k == 7) ? SH_T4_W - SH_T4 : 0);
-		for (int part = 0; part < lists.parts; part++) {
-			const uint32_t count = lists.part[part].count[k];
-			if (!count)
-				continue;
-			xsdk_gpu_set_shaders(&shaders[own], &pixel);
-			xsdk_gpu_set_vertices(0, address_of(from[k] + lists.part[part].first[k] * words[k]), count * words[k] * 4);
-			xsdk_gpu_draw(XSDK_PRIMITIVE_POINT_LIST, count);
-			draws++;
-		}
-	}
-	flush(target, RESIDUAL_BYTES);
-	return draws;
-}
-
 static bool compare(const char *what)
 {
-	static uint32_t row[96 * 2];
+	static uint32_t row[32 * 2];
 	int wrong = 0;
-	for (int at = 0; at < ELEMENTS; at += 96) {
-		for (int i = 0; i < 96 * 2; i++)
-			row[i] = residual[at * 2 + i];
+	for (int at = 0; at < ELEMENTS; at += 32) {
+		for (int i = 0; i < 32 * 2; i++)
+			row[i] = gpu.residual[at * 2 + i];
 		if (!memcmp(row, expected + at * 4, sizeof(row)))
 			continue;
-		for (int i = 0; i < 96 * 4; i++)
+		for (int i = 0; i < 32 * 4; i++)
 			if (((int16_t *)row)[i] != expected[at * 4 + i] && wrong++ < 4) {
-				const int element = at + i / 4, chroma = element >= MACROBLOCKS * 64;
-				const H264Mb *const m = &mbs[chroma ? (element - MACROBLOCKS * 64) / 32 : element / 64];
+				const int element = at + i / 4, chroma = element >= CHROMA;
+				const int spare = !chroma && element >= MACROBLOCKS * 64;
+				const H264Mb *const m = &mbs[spare ? 0 : chroma ? (element - CHROMA) / 32 : element / 64];
 				xsdk_log_write("  %s element %d value %d: %d, wanted %d (kind %d flags %d qp %d coded %04X %02X dconly %04X)",
-					chroma ? "chroma" : "luma", chroma ? (element - MACROBLOCKS * 64) % 32 : element % 64, i % 4,
+					chroma ? "chroma" : "luma", chroma ? (element - CHROMA) % 32 : element % 64, i % 4,
 					((int16_t *)row)[i], expected[at * 4 + i], m->kind, m->flags, m->qp, m->coded, m->coded_c, m->dconly);
 			}
 	}
@@ -353,78 +279,47 @@ static bool compare(const char *what)
 	return !wrong;
 }
 
-static bool run(const Mix *mix)
+static void run(const Mix *mix)
 {
-	memset(&head, 0, sizeof(head));
-	head.structure = 3;
-	head.slices = 1;
-	head.scaling = mix->weighted;
+	memset(&gpu.head, 0, sizeof(gpu.head));
+	gpu.head.structure = 3;
+	gpu.head.slices = 1;
+	gpu.head.scaling = mix->weighted;
 	for (int i = 0; i < 6 * 16; i++)
-		head.scale4[i / 16][i % 16] = mix->weighted ? 4 + next_random() % 60 : 16;
+		gpu.head.scale4[i / 16][i % 16] = mix->weighted ? 4 + next_random() % 60 : 16;
 	for (int i = 0; i < 2 * 64; i++)
-		head.scale8[i / 64][i % 64] = mix->weighted ? 4 + next_random() % 60 : 16;
+		gpu.head.scale8[i / 64][i % 64] = mix->weighted ? 4 + next_random() % 60 : 16;
 	int cell = 0;
 	for (int at = 0; at < MACROBLOCKS; at++)
 		cell = random_macroblock(at, cell, mix);
 	for (int i = 0; i < ELEMENTS * 2; i++) {
 		((uint32_t *)expected)[i] = UNTOUCHED << 16 | UNTOUCHED;
-		residual[i] = UNTOUCHED << 16 | UNTOUCHED;
+		gpu.residual[i] = UNTOUCHED << 16 | UNTOUCHED;
 	}
-	double start = now_ms();
 	for (int at = 0; at < MACROBLOCKS; at++)
 		expect_macroblock(at);
-	const double plain_ms = now_ms() - start;
-	jx_scale(&head, scale, 52);
-	start = now_ms();
-	const int error = jx_build(&builder, &head, &slice, mbs, NULL, &lists);
+	for (int i = 0; i < cell * 8; i++)
+		((volatile uint32_t *)gpu.cells)[i] = ((const uint32_t *)cells)[i];
+	const double start = now_ms();
+	const int error = h264_gpu_prepare(&gpu);
 	const double lists_ms = now_ms() - start;
 	if (error) {
 		xsdk_log_write("  the lists: error %d", error);
 		check(false, mix->name);
-		return true;
-	}
-	__asm__ volatile("sync" ::: "memory");
-	xsdk_gpu_invalidate(address_of(lists.t4a), MACROBLOCKS * (128 + 192 + 32 + 64));
-	xsdk_gpu_invalidate(address_of(cells), CELLS * sizeof(H264Cell));
-	xsdk_gpu_invalidate(address_of(scale), JX_SCALE_FLOATS * 4);
-	xsdk_gpu_set_target(1280, 720);
-	xsdk_gpu_write_clock(xsdk_gpu_address(clocks), true);
-	const int draws = draw_residual(mix->weighted);
-	xsdk_gpu_write_clock(xsdk_gpu_address(clocks + CLOCK_WORDS), true);
-	if (!NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), 40000))) {
-		check(false, "the GPU finishes");
-		return false;
-	}
-	const double gpu_ms = (xsdk_gpu_clock_value(clocks + CLOCK_WORDS) - xsdk_gpu_clock_value(clocks)) / 498750.0;
-	compare(mix->name);
-	xsdk_log_write("| %s | %d cells | GPU %.2f ms, %d draws | CPU: lists %.2f ms, the plain C %.1f ms |", mix->name, cell, gpu_ms,
-		draws, lists_ms, plain_ms);
-	return true;
-}
-
-// What it costs to let the next draw read what one wrote: the loop filter and intra prediction need that hundreds of
-// times a picture, for macroblocks along a diagonal each time. The residual's lists of the last run serve as the draws.
-static void time_passes(int passes, int points, uint32_t bytes)
-{
-	xsdk_gpu_write_clock(xsdk_gpu_address(clocks), true);
-	xsdk_gpu_set_shaders(&shaders[SH_T8], &pixel);
-	xsdk_gpu_set_vertices(3, address_of(scale + JX_SCALE8), 128 * 8 * 4);
-	for (int i = 0; i < passes; i++) {
-		xsdk_gpu_set_vertices(0, address_of(lists.t8 + i % 32 * points * 2), points * 8);
-		xsdk_gpu_draw(XSDK_PRIMITIVE_POINT_LIST, points);
-		if (bytes)
-			flush(xsdk_gpu_address(residual), bytes);
-	}
-	xsdk_gpu_write_clock(xsdk_gpu_address(clocks + CLOCK_WORDS), true);
-	if (!NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), 40000))) {
-		check(false, "the GPU finishes the passes");
 		return;
 	}
-	const double ms = (xsdk_gpu_clock_value(clocks + CLOCK_WORDS) - xsdk_gpu_clock_value(clocks)) / 498750.0;
-	xsdk_log_write("| %d passes of %d 8x8 blocks, %u KB flushed after each | %.2f ms |", passes, points, (unsigned)bytes / 1024, ms);
+	check(h264_gpu_draw(&gpu, H264_GPU_RESIDUAL) && NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), 40000)), "the GPU finishes");
+	compare(mix->name);
+	xsdk_log_write("| %s | %d cells | GPU %.2f ms, %d draws | CPU: lists %.2f ms |", mix->name, cell, clock_ms(&gpu, 0, 1),
+		gpu.draws, lists_ms);
 }
 
-int main(void)
+double clock_ms(const H264Gpu *g, int from, int to)
+{
+	return (xsdk_gpu_clock_value(g->clocks + 4 * to) - xsdk_gpu_clock_value(g->clocks + 4 * from)) / 498750.0;
+}
+
+static void residual_alone(void)
 {
 	static const Mix mixes[] = {
 		{ "a film's: a tenth of the blocks", 26, 100, 128, 10, 60, false },
@@ -434,52 +329,34 @@ int main(void)
 		{ "Intra16x16", 100, 0, 0, 256, 200, false },
 		{ "Intra16x16's DCs alone", 0, 0, 0, 256, 256, false },
 		{ "half the blocks, scaling lists", 128, 60, 128, 40, 128, true },
+		{ "every block, 8x8, once more", 256, 0, 256, 0, 256, false },
 	};
-	void *scratch = NULL;
-	mbs = calloc(MACROBLOCKS, sizeof(*mbs));
+	if (!h264_gpu_open(&gpu, WIDTH, HEIGHT)) {
+		check(false, "memory for the residual");
+		return;
+	}
+	mbs = gpu.mbs;
+	cells = malloc(gpu.cell_limit * sizeof(H264Cell));
 	expected = memalign(128, RESIDUAL_BYTES);
-	scratch = memalign(128, jx_attach(&lists, WIDTH, HEIGHT, PARTS, JX_REFS, NULL));
-	bool good = mbs && expected && scratch && NT_SUCCESS(xsdk_gpu_open());
-	uint8_t *const memory = good ? (uint8_t *)xsdk_gpu_alloc(MACROBLOCKS * (128 + 192 + 32 + 64)) : NULL;
-	uint8_t *const other = good ? (uint8_t *)xsdk_gpu_alloc(MACROBLOCKS * (4 + 64 + 16 + 16 + 4 + 16 + 8 + 8) + 4096 * 16) : NULL;
-	good = good && memory && other && (residual = xsdk_gpu_alloc(RESIDUAL_BYTES)) && (clocks = xsdk_gpu_alloc(64))
-		&& (cells = (H264Cell *)xsdk_gpu_alloc(CELLS * sizeof(H264Cell))) && (scale = (float *)xsdk_gpu_alloc(JX_SCALE_FLOATS * 4));
-	good = good && NT_SUCCESS(xsdk_shader_load(&pixel, sh_pixel, sizeof(sh_pixel)));
-	for (int i = 0; i < SH_COUNT; i++)
-		good = good && NT_SUCCESS(xsdk_shader_load(&shaders[i], sh_code[i].words, sh_code[i].bytes));
-	if (!good) {
-		xsdk_log_write("FAIL: the GPU, memory or the shaders");
+	gpu.slices[0].refs[0] = 1;
+	gpu.slices[0].chroma_qp_offset[0] = -2;
+	gpu.slices[0].chroma_qp_offset[1] = 3;
+	for (unsigned i = 0; cells && expected && i < sizeof(mixes) / sizeof(mixes[0]); i++)
+		run(&mixes[i]);
+	free(cells);
+	free(expected);
+	h264_gpu_close(&gpu);
+}
+
+int main(void)
+{
+	if (!NT_SUCCESS(xsdk_gpu_open())) {
+		check(false, "the GPU");
 		return 1;
 	}
-	memset(&cells[CELLS - 1], 0, sizeof(H264Cell));
-	jx_attach(&lists, WIDTH, HEIGHT, PARTS, JX_REFS, scratch);
-	jx_init(&builder, WIDTH, HEIGHT, CELLS - 1, NULL);
-	lists.t4a = (uint32_t *)memory;
-	lists.t4b = lists.t4a + MACROBLOCKS * 32;
-	lists.t8 = lists.t4b + MACROBLOCKS * 48;
-	lists.c4 = lists.t8 + MACROBLOCKS * 8;
-	lists.edge = (uint32_t *)other;
-	lists.unit = lists.edge + MACROBLOCKS;
-	lists.cunit = lists.unit + MACROBLOCKS * 16 + 4096 * 4;
-	lists.placeY = lists.cunit + MACROBLOCKS * 4;
-	lists.placeC = lists.placeY + MACROBLOCKS * 4;
-	lists.item = (uint16_t *)(lists.placeC + MACROBLOCKS);
-	lists.weightOf = lists.item + MACROBLOCKS * 8;
-	slice.refs[0] = 1;
-	slice.chroma_qp_offset[0] = -2;
-	slice.chroma_qp_offset[1] = 3;
-
-	bool alive = true;
-	for (unsigned i = 0; alive && i < sizeof(mixes) / sizeof(mixes[0]); i++)
-		alive = run(&mixes[i]);
-	static const Mix whole = { "every block, 8x8, once more", 256, 0, 256, 0, 256, false };
-	if (alive && (alive = run(&whole)))
-		for (int points = 1; points <= 256; points *= 16) {
-			time_passes(500, points, 0);
-			time_passes(500, points, PAGE);
-			time_passes(500, points, RESIDUAL_BYTES);
-		}
-	xsdk_log_write("h264gpu: %d checks, %d failures%s", checks, failures, alive ? "" : ", stopped early");
+	if (!streams())
+		residual_alone();
+	xsdk_log_write("h264gpu: %d checks, %d failures", checks, failures);
 	(void)xsdk_gpu_close();
-	return failures != 0 || !alive;
+	return failures != 0;
 }
