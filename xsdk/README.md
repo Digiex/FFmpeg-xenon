@@ -150,7 +150,9 @@ lossless, small slices) and WMV 8, WMV 9 and VC-1 ones in Xenia against the PC, 
   builds the PC's decoders with it.
 - **Inverse DCTs** (`ppc/idctdsp_vmx128.c`): those of MPEG-1, 2 and 4, Motion JPEG and WMV 7 and 8, and Xvid's, to the
   bit. VMX128 multiplies only floats, which hold the sums of products exactly once each weight is split in two. WMV 8's
-  quarter-pel motion (`ppc/wmv2_mspel_vmx128.c`) comes with them. `tests/idctcheck` compares both with C and times them.
+  quarter-pel motion (`ppc/wmv2_mspel_vmx128.c`) comes with them. `tests/idctcheck` compares the DCTs with C, with
+  coefficients up to 4096, and the motion with a plain version that agrees with `wmv2dec.c`'s on the PC. No clip here
+  uses that motion: FFmpeg's own WMV 8 encoder never turns it on.
 - **VC-1's coefficients** (`vc1_block.c`): the run, the value with its sign, and whether it's the last from one table
   entry for codes of up to 9 bits.
 

@@ -27,7 +27,9 @@
  * 15-bit weight. So each weight is split into a multiple of 256 and a rest of
  * -128 to 127, and the sums of both products are kept apart until they are
  * integers: four products of any 16-bit number with a weight's upper part, or
- * with its rest, add up to 24 bits at most, so nothing is ever rounded.
+ * with its rest, add up to 24 bits at most, so nothing is ever rounded. (Xvid's
+ * larger weights can pass 31 bits in all with coefficients over 26000, which only
+ * a damaged stream has: those saturate where C wraps.)
  *
  * Both passes work on eight columns at a time, between two transpositions. Most
  * blocks have coefficients in the upper left quarter only, and for those half of
