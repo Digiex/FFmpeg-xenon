@@ -75,6 +75,7 @@ typedef struct {
 	uint32_t *luma, *chroma;            // see h264_motion.py
 	uint16_t *weight_of;
 	uint32_t *filter;                   // see h264_filter.py
+	bool *quiet;                        // of a macroblock, the filter leaves its edges alone
 	float *weights;
 
 	uint32_t residual_first[JX_RESIDUAL_KINDS], residual_count[JX_RESIDUAL_KINDS];
@@ -154,7 +155,8 @@ static bool jx_attach(JxLists *o, int width, int height, int luma_pitch, int chr
 	o->weight_of = (uint16_t *)(p += n * JX_CHROMA_WORDS);
 	o->filter = p += n * JX_WEIGHT_OF_WORDS;
 	o->weights = (float *)(p + n * JX_FILTER_WORDS);
-	bool good = (o->intra_items = malloc(n * sizeof(*o->intra_items))) && (o->codes = malloc(n * 5 * 4));
+	bool good = (o->intra_items = malloc(n * sizeof(*o->intra_items))) && (o->codes = malloc(n * 5 * 4))
+		&& (o->quiet = malloc(n * sizeof(bool)));
 	for (int g = 0; g < JX_GROUPS; g++) {
 		const int blocks = g / 2 ? 16 : 4;
 		good = good && (o->luma_items[g] = malloc(n * blocks * sizeof(JxLumaItem)))
@@ -171,6 +173,7 @@ static void jx_detach(JxLists *o)
 {
 	free(o->intra_items);
 	free(o->codes);
+	free(o->quiet);
 	for (int g = 0; g < JX_GROUPS; g++) {
 		free(o->luma_items[g]);
 		free(o->chroma_items[g]);
@@ -656,6 +659,40 @@ static int jx_sort(JxLists *o)
 
 // What the filter's strengths are made from: a macroblock's edges, 0 for none, 1 by what they part, 3 and 4 of intra
 // macroblocks; its pictures, where its vectors lie behind all macroblocks' records, its levels and QPs.
+static inline bool jx_near(const int16_t a[2], const int16_t b[2])
+{
+	return (unsigned)(a[0] - b[0] + 3) < 7 && (unsigned)(a[1] - b[1] + 3) < 7;
+}
+
+// Whether the edge between m, all of it with the same references, and a neighbour has strength 0. May say no where it has.
+// The neighbour's 8x8 blocks a and b lie at m's a ^ across and b ^ across.
+static inline bool jx_alike(const H264Mb *m, const H264Mb *other, int coded, int a, int b, int across)
+{
+	if (other->slice != m->slice || other->kind || other->flags & JX_FINE || other->coded & coded)
+		return false;
+	for (int l = 0; l < 2; l++)
+		if (other->u.ref[l][a] != m->u.ref[l][0] || other->u.ref[l][b] != m->u.ref[l][0] || !jx_near(other->mv[l][a], m->mv[l][a ^ across])
+			|| !jx_near(other->mv[l][b], m->mv[l][b ^ across]))
+			return false;
+	return true;
+}
+
+// Whether the filter leaves all edges of a macroblock as they are, by the modes jx_filter makes.
+static inline bool jx_quiet(const JxLists *o, const H264Mb *m, uint32_t modes)
+{
+	if (!modes)
+		return true;
+	if (m->kind || m->flags & JX_FINE || m->coded)
+		return false;
+	for (int l = 0; l < 2; l++)
+		for (int q = 1; q < 4; q++)
+			if (m->u.ref[l][q] != m->u.ref[l][0] || !jx_near(m->mv[l][q], m->mv[l][q ^ 1])
+				|| !jx_near(m->mv[l][q], m->mv[l][q ^ 2]))
+				return false;
+	// The neighbours' blocks along the edge, in decoding order: 5, 7, 13 and 15; 10, 11, 14 and 15.
+	return (!(modes & 255) || jx_alike(m, m - 1, 0xA0A0, 1, 3, 1)) && (!(modes >> 8 & 255) || jx_alike(m, m - o->width, 0xCC00, 2, 3, 2));
+}
+
 static inline void jx_filter(JxLists *o, const H264Slice *s, const H264Mb *m, int at)
 {
 	uint32_t *const to = o->filter + JX_FILTER_WORDS * at;
@@ -670,6 +707,7 @@ static inline void jx_filter(JxLists *o, const H264Slice *s, const H264Mb *m, in
 		modes |= (intra ? 3 : 1) << 16 | (uint32_t)(m->flags & JX_T8x8 ? 1 : 0) << 24;
 	}
 	to[0] = modes;
+	o->quiet[at] = jx_quiet(o, m, modes);
 	to[1] = to[2] = ~0u;
 	if (!intra)
 		for (int l = 0; l < 2; l++) {

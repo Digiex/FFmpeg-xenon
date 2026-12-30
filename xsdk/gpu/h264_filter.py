@@ -1,6 +1,6 @@
 """H.264's deblocking filter (ITU-T H.264, 8.7) on the graphics chip, and the finished picture's way into rows.
 
-The filter's arithmetic and its order, by diagonals of macroblocks (x + 2 y), are those of xenon/gpu/shaders/waves.hlsl,
+The filter's arithmetic and its order, by diagonals of macroblocks, are those of xenon/gpu/shaders/waves.hlsl,
 params.hlsl and params_side.hlsl of https://github.com/GOffrier-DEV/FFmpeg (d53f852), used with its author's permission.
 
 First every macroblock's strengths, vertical edges and horizontal ones. Streams: 0 h264_lists.h's filter records, 1 the

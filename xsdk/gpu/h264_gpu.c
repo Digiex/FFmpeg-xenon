@@ -161,12 +161,13 @@ bool h264_gpu_open(H264Gpu *g, int width, int height)
 		+ 2 * ((height * 8 + 2 * JX_CHROMA_PAD) * 3 + 2 * JX_CHROMA_PAD * (width / 2));
 	bool good = (g->slices = calloc(JX_MAX_SLICES, sizeof(H264Slice))) && (g->mbs = calloc(n, sizeof(H264Mb)))
 		&& (g->fines = calloc(n, sizeof(H264Fine))) && (g->shaders = calloc(SH_COUNT, sizeof(XsdkShader)))
-		&& (g->loaded = calloc(SH_COUNT, sizeof(bool))) && (g->diagonal_first = calloc(width + 2 * height, 4))
+		&& (g->loaded = calloc(SH_COUNT, sizeof(bool))) && (g->diagonal_first = calloc(width + height, 4))
 		&& (g->cells = (H264Cell *)xsdk_gpu_alloc((g->cell_limit + 1) * sizeof(H264Cell)))
 		&& (g->residual = xsdk_gpu_alloc(g->elements * 8)) && (g->picture = xsdk_gpu_alloc(g->elements * 4))
 		&& (g->list_memory = xsdk_gpu_alloc(jx_list_bytes(width, height))) && (g->vectors = xsdk_gpu_alloc(n * (64 + 128)))
 		&& (g->scale = xsdk_gpu_alloc(JX_SCALE_FLOATS * 4)) && (g->tables = xsdk_gpu_alloc(52 * 32))
-		&& (g->fixed = xsdk_gpu_alloc((n + borders * 3) * 4)) && (g->parameters = xsdk_gpu_alloc(n * PARAMETERS * 4))
+		&& (g->fixed = xsdk_gpu_alloc(borders * 3 * 4)) && (g->diagonals = xsdk_gpu_alloc(n * 4))
+		&& (g->order = calloc(n, 4)) && (g->parameters = xsdk_gpu_alloc(n * PARAMETERS * 4))
 		&& (g->clocks = xsdk_gpu_alloc(H264_GPU_CLOCKS * 16)) && NT_SUCCESS(xsdk_shader_load(&g->pixel, sh_pixel, sizeof(sh_pixel)))
 		&& jx_attach(&g->lists, width, height, g->luma_pitch, g->chroma_pitch, g->cell_limit, (void *)g->list_memory);
 	if (!good) {
@@ -176,25 +177,20 @@ bool h264_gpu_open(H264Gpu *g, int width, int height)
 	for (int i = 0; i < 8; i++)
 		((volatile uint32_t *)&g->cells[g->cell_limit])[i] = 0;
 	jx_filter_tables((float *)g->tables);
-	// The macroblocks by diagonals x + 2 y, with whether there is one to the left and one above.
+	// The macroblocks by diagonals x + y, with whether there is one to the left and one above. Each diagonal's vertical
+	// edges go before its horizontal ones, so what is filtered above and to the right, a diagonal's equal in x + y, has
+	// its vertical edges done when (x, y) needs them for the horizontal ones, and its horizontal ones a diagonal earlier.
+	uint32_t *order = g->order;
+	for (int d = 0; d < width + height - 1; d++)
+		for (int y = d < width ? 0 : d - width + 1; y < height && y <= d; y++)
+			*order++ = (y * width + d - y) | (uint32_t)(d > y) << 16 | (uint32_t)(y > 0) << 17;
 	uint32_t *to = (uint32_t *)g->fixed;
-	const int diagonals = width + 2 * (height - 1);
-	for (int d = 0; d < diagonals; d++) {
-		g->diagonal_first[d] = to - (uint32_t *)g->fixed;
-		for (int y = 0; y < height; y++) {
-			const int x = d - 2 * y;
-			if (x >= 0 && x < width)
-				*to++ = (y * width + x) | (uint32_t)(x > 0) << 16 | (uint32_t)(y > 0) << 17;
-		}
-	}
-	g->diagonal_first[diagonals] = n;
-	g->border_first = n;
 	to = border(to, g->luma_first, g->luma_pitch, width * 16, height * 16, JX_LUMA_PAD);
 	to = border(to, g->cb_first, g->chroma_pitch, width * 8, height * 8, JX_CHROMA_PAD);
 	to = border(to, g->cr_first, g->chroma_pitch, width * 8, height * 8, JX_CHROMA_PAD);
-	g->border_count = (to - (uint32_t *)g->fixed - n) / 3;
+	g->border_count = (to - (uint32_t *)g->fixed) / 3;
 	__asm__ volatile("sync" ::: "memory");
-	xsdk_gpu_invalidate(address_of(g->fixed), (n + g->border_count * 3) * 4);
+	xsdk_gpu_invalidate(address_of(g->fixed), g->border_count * 3 * 4);
 	xsdk_gpu_invalidate(address_of(g->tables), 52 * 32);
 	return true;
 }
@@ -202,7 +198,7 @@ bool h264_gpu_open(H264Gpu *g, int width, int height)
 void h264_gpu_close(H264Gpu *g)
 {
 	volatile uint32_t *const memory[] = { (volatile uint32_t *)g->cells, g->residual, g->picture, g->list_memory, g->vectors, g->scale,
-		g->tables, g->fixed, g->parameters, g->clocks };
+		g->tables, g->fixed, g->parameters, g->diagonals, g->clocks };
 	for (unsigned i = 0; i < sizeof(memory) / sizeof(memory[0]); i++)
 		if (memory[i])
 			xsdk_gpu_free(memory[i]);
@@ -216,6 +212,7 @@ void h264_gpu_close(H264Gpu *g)
 	free(g->shaders);
 	free(g->loaded);
 	free(g->diagonal_first);
+	free(g->order);
 	memset(g, 0, sizeof(*g));
 }
 
@@ -245,6 +242,17 @@ int h264_gpu_prepare(H264Gpu *g)
 		g->scaled = true;
 		xsdk_gpu_invalidate(address_of(g->scale), JX_SCALE_FLOATS * 4);
 	}
+	// The filter's diagonals, without the macroblocks it leaves alone.
+	const uint32_t *from = g->order;
+	uint32_t count = 0;
+	for (int d = 0; d < g->width + g->height - 1; d++) {
+		g->diagonal_first[d] = count;
+		for (int y = d < g->width ? 0 : d - g->width + 1; y < g->height && y <= d; y++, from++)
+			if (!g->lists.quiet[*from & 0xFFFF])
+				g->diagonals[count++] = *from;
+	}
+	g->diagonal_first[g->width + g->height - 1] = g->filtered = count;
+	xsdk_gpu_invalidate(address_of(g->diagonals), g->count * 4);
 	memcpy((void *)g->vectors, g->mbs, g->count * sizeof(H264Mb));
 	memcpy((void *)(g->vectors + g->count * 16), g->fines, g->head.fines * sizeof(H264Fine));
 	__asm__ volatile("sync" ::: "memory");
@@ -342,11 +350,13 @@ static bool draw_filter(H264Gpu *g)
 	set_out(g->picture, BYTES4, g->elements);
 	set_stream(1, g->parameters, g->count * PARAMETERS * 4);
 	set_stream(3, g->picture, g->elements * 4);
-	for (int d = 0; d < g->width + 2 * (g->height - 1); d++) {
+	for (int d = 0; d < g->width + g->height - 1; d++) {
 		const uint32_t first = g->diagonal_first[d], count = g->diagonal_first[d + 1] - first;
+		if (!count)
+			continue;
 		for (int direction = 0; direction < 2; direction++) {
-			good = draw(g, direction ? SH_FILTER_LUMA_1 : SH_FILTER_LUMA_0, g->fixed + first, count, count * 4) && good;
-			good = draw(g, direction ? SH_FILTER_CHROMA_1 : SH_FILTER_CHROMA_0, g->fixed + first, count, count * 2) && good;
+			good = draw(g, direction ? SH_FILTER_LUMA_1 : SH_FILTER_LUMA_0, g->diagonals + first, count, count * 4) && good;
+			good = draw(g, direction ? SH_FILTER_CHROMA_1 : SH_FILTER_CHROMA_0, g->diagonals + first, count, count * 2) && good;
 			flush(g->picture, g->elements * 4);
 		}
 	}
@@ -364,7 +374,7 @@ static bool draw_place(H264Gpu *g)
 	good = draw(g, SH_PLACE_CHROMA, NULL, 0, g->count * 4) && good;
 	flush(frame, g->frame_bytes);
 	set_stream(3, frame, g->frame_bytes);
-	good = draw(g, SH_BORDER, g->fixed + g->border_first, g->border_count * 3, g->border_count) && good;
+	good = draw(g, SH_BORDER, g->fixed, g->border_count * 3, g->border_count) && good;
 	flush(frame, g->frame_bytes);
 	return good;
 }

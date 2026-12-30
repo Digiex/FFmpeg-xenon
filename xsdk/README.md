@@ -230,8 +230,8 @@ own parser fills the records (`libavcodec/h264_recorder.c`), when a program sets
 other programs decode as before. The records, lists and shaders come from GOffrier-DEV's fork, as above.
 
 The test runs three decoders side by side: the parser with the GPU, FFmpeg without the loop filter, and FFmpeg. Each picture
-is predicted from FFmpeg's own references, so an error can't carry over, but neither is a chain of the GPU's own references
-tested. On the devkit every picture matched FFmpeg to the bit, before the filter and after it
+is predicted from FFmpeg's own references, so an error can't carry over; with `chain` before a clip's name in the test's
+`list.txt`, from the GPU's own. On the devkit every picture matched FFmpeg to the bit, before the filter and after it
 (`results/2026-12-30-devkit/h264gpu-*.log`): 14 of a 1080p film, and 24 of each of `make_clips.sh`'s clips (6 of `pcm`).
 
 | 1080p film, 10 Mbit/s, a picture's average | Time |
@@ -247,8 +247,12 @@ tested. On the devkit every picture matched FFmpeg to the bit, before the filter
 
 A film's frame lasts 41.7 ms, so the GPU's part alone would keep up, but leaves the interface little. **The time FFmpeg
 needs to parse the stream and write the records hasn't been measured on the console** (`time` before a clip's name in the
-test's `list.txt` does). The filter is the first thing to make faster: 508 passes,
-each with a barrier.
+test's `list.txt` does). The filter was the first thing to make
+faster: it took 508 passes, each with a barrier.
+
+**The filter since:** its diagonals are x + y instead of x + 2y, 374 passes at 1080p, and it leaves out macroblocks whose edges all
+have strength 0, which was 0 to 78% of them in the clips. In Xenia the clips are right with it to the bit, `i4` in normal runs only,
+`odd`, `move` and `cavlc` in chained ones only, the others in both. It hasn't run on the console yet: the times above are from before.
 
 - **An address register has to last until the fetch is done.** A shader that wrote over a fetch's address register before the
   next `serialize` now and then read the wrong element on the console: a few samples a picture, a level or two off. `compute.py` keeps

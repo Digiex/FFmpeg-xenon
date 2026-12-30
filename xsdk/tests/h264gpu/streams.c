@@ -28,8 +28,8 @@ static Oracle oracles[KINDS];
 static bool opened, stopped;
 static int pictures_done, pictures_wrong[KINDS], shown, luma_seen[2][JX_LUMA_KEYS], chroma_seen[2][JX_CHROMA_KEYS], residual_seen[2][JX_RESIDUAL_KINDS],
 	level_seen[6], picture_limit;
-static bool spoil;
-static double stage_ms[H264_GPU_CLOCKS], prepare_ms, draws_total, levels_total;
+static bool spoil, chain;  // chain: predicted from the graphics chip's own pictures, not FFmpeg's
+static double filtered_total, stage_ms[H264_GPU_CLOCKS], prepare_ms, draws_total, levels_total;
 
 static uint32_t picture_bytes(void)
 {
@@ -211,9 +211,9 @@ static void end(void *opaque, int number, int poc, const AVFrame *frame, const H
 		return;
 	}
 	count_kinds();
-	for (int kind = 0; kind < KINDS; kind++) {
+	for (int kind = chain ? FILTERED : PLAIN; kind < KINDS; kind++) {
 		bool good = true;
-		for (int i = 0; i < gpu.lists.references; i++) {
+		for (int i = 0; !chain && i < gpu.lists.references; i++) {
 			const int from = gpu.lists.pictures[i];
 			good = good && from < SLOTS && upload(from, oracles[kind].pictures[from]);
 		}
@@ -236,6 +236,7 @@ static void end(void *opaque, int number, int poc, const AVFrame *frame, const H
 	for (int i = 0; i + 1 < H264_GPU_CLOCKS; i++)
 		stage_ms[i] += clock_ms(&gpu, i, i + 1);
 	draws_total += gpu.draws;
+	filtered_total += gpu.filtered;
 	levels_total += gpu.lists.levels;
 	pictures_done++;
 }
@@ -253,7 +254,7 @@ static AVCodecContext *decoder(const AVCodecParameters *from, H264Recorder *reco
 
 static void clip(const char *name, int limit)
 {
-	static char path[256], text[200];
+	static char path[256], text[260];
 	H264Recorder keeps[KINDS], records = { H264_RECORDER_MAGIC, 0, begin, end, NULL };
 	AVFormatContext *format = NULL;
 	AVCodecContext *c[3] = { NULL };
@@ -263,7 +264,7 @@ static void clip(const char *name, int limit)
 	memset(oracles, 0, sizeof(oracles));
 	memset(pictures_wrong, 0, sizeof(pictures_wrong));
 	memset(stage_ms, 0, sizeof(stage_ms));
-	prepare_ms = draws_total = levels_total = pictures_done = shown = 0;
+	filtered_total = prepare_ms = draws_total = levels_total = pictures_done = shown = 0;
 	stopped = opened = false;
 	picture_limit = limit;
 	int stream = -1;
@@ -286,12 +287,12 @@ static void clip(const char *name, int limit)
 		av_packet_unref(packet);
 	}
 	const int n = pictures_done ? pictures_done : 1;
-	snprintf(text, sizeof(text), "%s: %d pictures of %dx%d macroblocks, wrong without the filter %d, finished %d%s", name, pictures_done,
+	snprintf(text, sizeof(text), "%.60s%s: %d pictures of %dx%d macroblocks, wrong without the filter %d, finished %d%s", name, chain ? " from its own" : "", pictures_done,
 		gpu.width, gpu.height, pictures_wrong[PLAIN], pictures_wrong[FILTERED], good ? stopped ? ", stopped" : "" : ", not opened");
 	check(good && !stopped && pictures_done && !pictures_wrong[PLAIN] && !pictures_wrong[FILTERED], text);
 	xsdk_log_write("| %s | GPU ms: residual %.2f, prediction %.2f, intra %.2f, strengths %.2f, filter %.2f, output %.2f | lists %.2f ms, %.0f draws,"
-		" %.0f levels |", name, stage_ms[0] / n, stage_ms[1] / n, stage_ms[2] / n, stage_ms[3] / n, stage_ms[4] / n, stage_ms[5] / n,
-		prepare_ms / n, draws_total / n, levels_total / n);
+		" %.0f levels, %.0f macroblocks filtered |", name, stage_ms[0] / n, stage_ms[1] / n, stage_ms[2] / n, stage_ms[3] / n, stage_ms[4] / n, stage_ms[5] / n,
+		prepare_ms / n, draws_total / n, levels_total / n, filtered_total / n);
 	for (int k = 0; k < 3; k++)
 		avcodec_free_context(&c[k]);
 	avformat_close_input(&format);
@@ -391,6 +392,9 @@ bool streams(void)
 			continue;
 		}
 		char name[160];
+		chain = !strncmp(line, "chain ", 6);
+		if (chain)
+			memmove(line, line + 6, strlen(line + 6) + 1);
 		if (sscanf(line, "time %159s %d", name, &limit) >= 1)
 			time_clip(name, limit);
 		else if (sscanf(line, "%159s %d", name, &limit) >= 1)

@@ -37,10 +37,11 @@ typedef struct {
 	JxLists lists;
 	int draws;
 
-	volatile uint32_t *list_memory, *vectors, *scale, *tables, *fixed, *parameters, *clocks;
+	volatile uint32_t *list_memory, *vectors, *scale, *tables, *fixed, *parameters, *diagonals, *clocks;
 	H264Head scale_of;
 	bool scaled;
-	uint32_t border_first, border_count, *diagonal_first;
+	uint32_t border_count, *order, *diagonal_first;  // order: the macroblocks by diagonals
+	int filtered;                             // of the picture prepared last, macroblocks with an edge to filter
 	XsdkShader *shaders, pixel;
 	bool *loaded;
 } H264Gpu;
