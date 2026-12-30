@@ -29,6 +29,8 @@
 
 #include <stdint.h>
 
+#include "config.h"
+
 extern const uint8_t ff_h264_cabac_tables[512 + 4*2*64 + 4*64 + 63];
 #define H264_NORM_SHIFT_OFFSET 0
 #define H264_LPS_RANGE_OFFSET 512
@@ -38,8 +40,22 @@ extern const uint8_t ff_h264_cabac_tables[512 + 4*2*64 + 4*64 + 63];
 #define CABAC_BITS 16
 #define CABAC_MASK ((1<<CABAC_BITS)-1)
 
+/* The decoder's other engine (cabac_functions.h), for a CPU with 64-bit registers on which shifts by a register, loads of
+ * what was just stored and several table lookups a bin are slow: Xenon. Set it to 1 to try it elsewhere. */
+#ifndef CABAC_WINDOW
+#define CABAC_WINDOW HAVE_VMX128
+#endif
+
+#if CABAC_WINDOW
+extern const uint32_t ff_cabac_window_table[4 * 128];
+#endif
+
 typedef struct CABACContext{
-    int low;
+#if CABAC_WINDOW
+    uint64_t window;    ///< the stream from the current bin on, below a clear top bit
+    int bits;           ///< how many bits of window are read; those below may hold a part of the next byte already
+#endif
+    int low;            ///< not used by the decoder with CABAC_WINDOW
     int range;
     const uint8_t *bytestream_start;
     const uint8_t *bytestream;

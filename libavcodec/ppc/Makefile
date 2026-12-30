@@ -25,3 +25,9 @@ OBJS-$(CONFIG_SVQ1_ENCODER)            += ppc/svq1enc_altivec.o
 OBJS-$(CONFIG_VORBIS_DECODER)          += ppc/vorbisdsp_altivec.o
 OBJS-$(CONFIG_VP9_DECODER)             += ppc/vp9dsp_init.o ppc/vp9dsp_vmx128.o
 OBJS-$(CONFIG_VP7_DECODER)             += ppc/vp8dsp_altivec.o
+
+# HEVC's residual decoding has every bin read inline (hevc/cabac.c): with -O3's copies of its loops it takes 32 KB, all of
+# Xenon's instruction cache, which two hardware threads share; with -O2 it takes 12.
+ifeq ($(HAVE_VMX128),yes)
+libavcodec/hevc/cabac.o: CFLAGS += -O2
+endif

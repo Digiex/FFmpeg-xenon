@@ -1642,22 +1642,27 @@ decode_cabac_residual_internal(const H264Context *h, H264SliceContext *sl,
     uint8_t *last_coeff_ctx_base;
     uint8_t *abs_level_m1_ctx_base;
 
-#if !ARCH_X86
+#if !ARCH_X86 || CABAC_WINDOW
 #define CABAC_ON_STACK
 #endif
 #ifdef CABAC_ON_STACK
 #define CC &cc
 /* On Xenon the bins are read inline, so cc stays in registers (cabac_functions.h, CABAC_HELPER_INLINE). */
-#if HAVE_VMX128
+#if CABAC_WINDOW
 #define CC_GET_CABAC(c, state) get_cabac_inline(c, state)
 #else
 #define CC_GET_CABAC(c, state) get_cabac(c, state)
 #endif
     CABACContext cc;
     cc.range     = sl->cabac.range;
+#if CABAC_WINDOW
+    cc.window    = sl->cabac.window;
+    cc.bits      = sl->cabac.bits;
+#else
     cc.low       = sl->cabac.low;
+#endif
     cc.bytestream= sl->cabac.bytestream;
-#if !UNCHECKED_BITSTREAM_READER || ARCH_AARCH64
+#if !UNCHECKED_BITSTREAM_READER || ARCH_AARCH64 || CABAC_WINDOW
     cc.bytestream_end = sl->cabac.bytestream_end;
 #endif
 #else
@@ -1776,7 +1781,12 @@ decode_cabac_residual_internal(const H264Context *h, H264SliceContext *sl,
     }
 #ifdef CABAC_ON_STACK
             sl->cabac.range     = cc.range     ;
+#if CABAC_WINDOW
+            sl->cabac.window    = cc.window    ;
+            sl->cabac.bits      = cc.bits      ;
+#else
             sl->cabac.low       = cc.low       ;
+#endif
             sl->cabac.bytestream= cc.bytestream;
 #endif
 
@@ -2044,13 +2054,7 @@ decode_intra_mb:
         int ret;
 
         // We assume these blocks are very rare so we do not optimize it.
-        // FIXME The two following lines get the bitstream position in the cabac
-        // decode, I think it should be done by a function in cabac.h (or cabac.c).
-        ptr= sl->cabac.bytestream;
-        if(sl->cabac.low&0x1) ptr--;
-        if(CABAC_BITS==16){
-            if(sl->cabac.low&0x1FF) ptr--;
-        }
+        ptr = cabac_next_byte(&sl->cabac);
 
         // The pixels are stored in the same order as levels in h->mb array.
         if ((int) (sl->cabac.bytestream_end - ptr) < mb_size)

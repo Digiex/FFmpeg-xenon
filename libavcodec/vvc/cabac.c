@@ -889,6 +889,9 @@ static void vvc_refill2(CABACContext* c) {
         c->bytestream += CABAC_BITS / 8;
 }
 
+#if CABAC_WINDOW
+#error "VVC's bins aren't written for CABAC_WINDOW yet"
+#endif
 static int inline vvc_get_cabac(CABACContext *c, VVCCabacState* base, const int ctx)
 {
     VVCCabacState *s = base + ctx;

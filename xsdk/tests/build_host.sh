@@ -4,6 +4,8 @@
 # wherever it has no AltiVec), plus the ffmpeg program and the framemd5 muxer to cross-check the reference writer.
 #
 #   xsdk/tests/build_host.sh [out, default ~/build/ffmpeg-host]
+#
+# HOST_CFLAGS adds compiler flags: -DCABAC_WINDOW=1 builds Xenon's CABAC engine (libavcodec/cabac_functions.h) for the PC.
 set -euo pipefail
 
 src=$(cd "$(dirname "$0")/../.." && pwd)
@@ -17,6 +19,7 @@ cd "$out"
 	--prefix="$out" \
 	--enable-static --disable-shared --enable-pthreads \
 	--disable-x86asm --disable-inline-asm \
+	--extra-cflags="${HOST_CFLAGS:-}" \
 	--disable-autodetect --enable-zlib --disable-doc --disable-debug \
 	--disable-avdevice \
 	--disable-everything \

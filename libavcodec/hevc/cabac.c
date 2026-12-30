@@ -863,7 +863,12 @@ int ff_hevc_res_scale_sign_flag(HEVCLocalContext *lc, int idx)
     return GET_CABAC(RES_SCALE_SIGN_FLAG_OFFSET + idx);
 }
 
-static av_always_inline void last_significant_coeff_xy_prefix_decode(HEVCLocalContext *lc, int c_idx,
+/* The residual's bins are read inline from a copy of the context in ff_hevc_hls_residual_coding(), which the compiler
+ * keeps in registers as long as its address goes to no call. On Xenon a context in memory is loaded right after the bin
+ * before stored it, which stalls the core for tens of cycles. */
+#define CC_GET_CABAC(ctx) get_cabac_inline(cc, &lc->cabac_state[ctx])
+
+static av_always_inline void last_significant_coeff_xy_prefix_decode(HEVCLocalContext *lc, CABACContext *cc, int c_idx,
                                                    int log2_size, int *last_scx_prefix, int *last_scy_prefix)
 {
     int i = 0;
@@ -878,66 +883,82 @@ static av_always_inline void last_significant_coeff_xy_prefix_decode(HEVCLocalCo
         ctx_shift = log2_size - 2;
     }
     while (i < max &&
-           GET_CABAC(LAST_SIGNIFICANT_COEFF_X_PREFIX_OFFSET + (i >> ctx_shift) + ctx_offset))
+           CC_GET_CABAC(LAST_SIGNIFICANT_COEFF_X_PREFIX_OFFSET + (i >> ctx_shift) + ctx_offset))
         i++;
     *last_scx_prefix = i;
 
     i = 0;
     while (i < max &&
-           GET_CABAC(LAST_SIGNIFICANT_COEFF_Y_PREFIX_OFFSET + (i >> ctx_shift) + ctx_offset))
+           CC_GET_CABAC(LAST_SIGNIFICANT_COEFF_Y_PREFIX_OFFSET + (i >> ctx_shift) + ctx_offset))
         i++;
     *last_scy_prefix = i;
 }
 
-static av_always_inline int last_significant_coeff_suffix_decode(HEVCLocalContext *lc,
+static av_always_inline int last_significant_coeff_suffix_decode(HEVCLocalContext *lc, CABACContext *cc,
                                                  int last_significant_coeff_prefix)
 {
     int i;
     int length = (last_significant_coeff_prefix >> 1) - 1;
-    int value = get_cabac_bypass(&lc->cc);
+    int value = get_cabac_bypass(cc);
 
     for (i = 1; i < length; i++)
-        value = (value << 1) | get_cabac_bypass(&lc->cc);
+        value = (value << 1) | get_cabac_bypass(cc);
     return value;
 }
 
-static av_always_inline int significant_coeff_group_flag_decode(HEVCLocalContext *lc, int c_idx, int ctx_cg)
+static av_always_inline int significant_coeff_group_flag_decode(HEVCLocalContext *lc, CABACContext *cc, int c_idx, int ctx_cg)
 {
     int inc;
 
     inc = FFMIN(ctx_cg, 1) + (c_idx>0 ? 2 : 0);
 
-    return GET_CABAC(SIGNIFICANT_COEFF_GROUP_FLAG_OFFSET + inc);
+    return CC_GET_CABAC(SIGNIFICANT_COEFF_GROUP_FLAG_OFFSET + inc);
 }
-static av_always_inline int significant_coeff_flag_decode(HEVCLocalContext *lc, int n,
+static av_always_inline int significant_coeff_flag_decode(HEVCLocalContext *lc, CABACContext *cc, int n,
                                            int offset, const uint8_t *ctx_idx_map)
 {
     int inc = ctx_idx_map[n] + offset;
-    return GET_CABAC(SIGNIFICANT_COEFF_FLAG_OFFSET + inc);
+    return CC_GET_CABAC(SIGNIFICANT_COEFF_FLAG_OFFSET + inc);
 }
 
-static av_always_inline int significant_coeff_flag_decode_0(HEVCLocalContext *lc, int c_idx, int offset)
+static av_always_inline int significant_coeff_flag_decode_0(HEVCLocalContext *lc, CABACContext *cc, int c_idx, int offset)
 {
-    return GET_CABAC(SIGNIFICANT_COEFF_FLAG_OFFSET + offset);
+    return CC_GET_CABAC(SIGNIFICANT_COEFF_FLAG_OFFSET + offset);
 }
 
-static av_always_inline int coeff_abs_level_greater1_flag_decode(HEVCLocalContext *lc, int c_idx, int inc)
+static av_always_inline int coeff_abs_level_greater1_flag_decode(HEVCLocalContext *lc, CABACContext *cc, int c_idx, int inc)
 {
 
     if (c_idx > 0)
         inc += 16;
 
-    return GET_CABAC(COEFF_ABS_LEVEL_GREATER1_FLAG_OFFSET + inc);
+    return CC_GET_CABAC(COEFF_ABS_LEVEL_GREATER1_FLAG_OFFSET + inc);
 }
 
-static av_always_inline int coeff_abs_level_greater2_flag_decode(HEVCLocalContext *lc, int c_idx, int inc)
+static av_always_inline int coeff_abs_level_greater2_flag_decode(HEVCLocalContext *lc, CABACContext *cc, int c_idx, int inc)
 {
     if (c_idx > 0)
         inc += 4;
 
-    return GET_CABAC(COEFF_ABS_LEVEL_GREATER2_FLAG_OFFSET + inc);
+    return CC_GET_CABAC(COEFF_ABS_LEVEL_GREATER2_FLAG_OFFSET + inc);
 }
 
+#if CABAC_WINDOW
+/* a division takes Xenon longer than the bins one by one */
+static av_always_inline int cabac_bypass_bits(CABACContext *c, int n)
+{
+    return get_cabac_bypass_bits(c, n);
+}
+
+static av_always_inline int cabac_unary_prefix(CABACContext *c, int max)
+{
+    int prefix = 0;
+
+    while (prefix < max && get_cabac_bypass(c))
+        prefix++;
+    return prefix;
+}
+#else
 /* a run of bypass bins is the quotient of the offset by range << 17 */
 static int cabac_bypass_bits(CABACContext *c, int n)
 {
@@ -1003,22 +1024,23 @@ static int cabac_unary_prefix(CABACContext *c, int max)
     }
     return prefix;
 }
+#endif /* CABAC_WINDOW */
 
-static av_always_inline int coeff_abs_level_remaining_decode(HEVCLocalContext *lc, int rc_rice_param)
+static av_always_inline int coeff_abs_level_remaining_decode(HEVCLocalContext *lc, CABACContext *cc, int rc_rice_param)
 {
     int prefix;
     int suffix = 0;
     int last_coeff_abs_level_remaining;
     int i;
 
-    prefix = cabac_unary_prefix(&lc->cc, CABAC_MAX_BIN);
+    prefix = cabac_unary_prefix(cc, CABAC_MAX_BIN);
 
     if (prefix < 3) {
         if (rc_rice_param > 2)
-            suffix = cabac_bypass_bits(&lc->cc, rc_rice_param);
+            suffix = cabac_bypass_bits(cc, rc_rice_param);
         else
             for (i = 0; i < rc_rice_param; i++)
-                suffix = (suffix << 1) | get_cabac_bypass(&lc->cc);
+                suffix = (suffix << 1) | get_cabac_bypass(cc);
         last_coeff_abs_level_remaining = (prefix << rc_rice_param) + suffix;
     } else {
         int prefix_minus3 = prefix - 3;
@@ -1031,13 +1053,13 @@ static av_always_inline int coeff_abs_level_remaining_decode(HEVCLocalContext *l
 
         k = prefix_minus3 + rc_rice_param;
         if (k > 16) {
-            suffix  = cabac_bypass_bits(&lc->cc, 16) << (k - 16);
-            suffix |= cabac_bypass_bits(&lc->cc, k - 16);
+            suffix  = cabac_bypass_bits(cc, 16) << (k - 16);
+            suffix |= cabac_bypass_bits(cc, k - 16);
         } else if (k > 2) {
-            suffix = cabac_bypass_bits(&lc->cc, k);
+            suffix = cabac_bypass_bits(cc, k);
         } else {
             for (i = 0; i < k; i++)
-                suffix = (suffix << 1) | get_cabac_bypass(&lc->cc);
+                suffix = (suffix << 1) | get_cabac_bypass(cc);
         }
         last_coeff_abs_level_remaining = (((1 << prefix_minus3) + 3 - 1)
                                               << rc_rice_param) + suffix;
@@ -1045,16 +1067,16 @@ static av_always_inline int coeff_abs_level_remaining_decode(HEVCLocalContext *l
     return last_coeff_abs_level_remaining;
 }
 
-static av_always_inline int coeff_sign_flag_decode(HEVCLocalContext *lc, uint8_t nb)
+static av_always_inline int coeff_sign_flag_decode(HEVCLocalContext *lc, CABACContext *cc, uint8_t nb)
 {
     int i;
     int ret = 0;
 
     if (nb > 2)
-        return cabac_bypass_bits(&lc->cc, nb);
+        return cabac_bypass_bits(cc, nb);
 
     for (i = 0; i < nb; i++)
-        ret = (ret << 1) | get_cabac_bypass(&lc->cc);
+        ret = (ret << 1) | get_cabac_bypass(cc);
     return ret;
 }
 
@@ -1100,6 +1122,7 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
     static const uint8_t level_scale[] = { 40, 45, 51, 57, 64, 72 };
     const uint8_t *scale_matrix = NULL;
     uint8_t dc_scale;
+    CABACContext residual_cc, *const cc = &residual_cc;
     int pred_mode_intra = (c_idx == 0) ? lc->tu.intra_pred_mode :
                                          lc->tu.intra_pred_mode_c;
 
@@ -1188,18 +1211,19 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
         }
     }
 
-    last_significant_coeff_xy_prefix_decode(lc, c_idx, log2_trafo_size,
+    residual_cc = lc->cc;
+    last_significant_coeff_xy_prefix_decode(lc, cc, c_idx, log2_trafo_size,
                                            &last_significant_coeff_x, &last_significant_coeff_y);
 
     if (last_significant_coeff_x > 3) {
-        int suffix = last_significant_coeff_suffix_decode(lc, last_significant_coeff_x);
+        int suffix = last_significant_coeff_suffix_decode(lc, cc, last_significant_coeff_x);
         last_significant_coeff_x = (1 << ((last_significant_coeff_x >> 1) - 1)) *
         (2 + (last_significant_coeff_x & 1)) +
         suffix;
     }
 
     if (last_significant_coeff_y > 3) {
-        int suffix = last_significant_coeff_suffix_decode(lc, last_significant_coeff_y);
+        int suffix = last_significant_coeff_suffix_decode(lc, cc, last_significant_coeff_y);
         last_significant_coeff_y = (1 << ((last_significant_coeff_y >> 1) - 1)) *
         (2 + (last_significant_coeff_y & 1)) +
         suffix;
@@ -1297,7 +1321,7 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
                 ctx_cg += significant_coeff_group_flag[x_cg][y_cg + 1];
 
             significant_coeff_group_flag[x_cg][y_cg] =
-                significant_coeff_group_flag_decode(lc, c_idx, ctx_cg);
+                significant_coeff_group_flag_decode(lc, cc, c_idx, ctx_cg);
             implicit_non_zero_coeff = 1;
         } else {
             significant_coeff_group_flag[x_cg][y_cg] =
@@ -1382,7 +1406,7 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
             // the flag is a fresh bin: store always, advance conditionally
             nb0 = nb_significant_coeff_flag;
             for (n = n_end; n > 0; n--) {
-                int sig = significant_coeff_flag_decode(lc, n, scf_offset, ctx_idx_map_p);
+                int sig = significant_coeff_flag_decode(lc, cc, n, scf_offset, ctx_idx_map_p);
                 significant_coeff_flag_idx[nb_significant_coeff_flag] = n;
                 nb_significant_coeff_flag += sig;
             }
@@ -1408,7 +1432,7 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
                 }
                 significant_coeff_flag_idx[nb_significant_coeff_flag] = 0;
                 nb_significant_coeff_flag +=
-                    significant_coeff_flag_decode_0(lc, c_idx, scf_offset);
+                    significant_coeff_flag_decode_0(lc, cc, c_idx, scf_offset);
             } else {
                 significant_coeff_flag_idx[nb_significant_coeff_flag] = 0;
                 nb_significant_coeff_flag++;
@@ -1450,7 +1474,7 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
             // fresh bins: branchless context update, first set index from the mask
             for (m = 0; m < (n_end > 8 ? 8 : n_end); m++) {
                 int inc  = (ctx_set << 2) + greater1_ctx;
-                int flag = coeff_abs_level_greater1_flag_decode(lc, c_idx, inc);
+                int flag = coeff_abs_level_greater1_flag_decode(lc, cc, c_idx, inc);
                 coeff_abs_level_greater1_flag[m] = flag;
                 gt1_mask |= flag << m;
                 greater1_ctx = (greater1_ctx + (greater1_ctx - 1U < 2)) & (flag - 1);
@@ -1469,12 +1493,12 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
                 sign_hidden = (last_nz_pos_in_cg - first_nz_pos_in_cg >= 4);
 
             if (first_greater1_coeff_idx != -1) {
-                coeff_abs_level_greater1_flag[first_greater1_coeff_idx] += coeff_abs_level_greater2_flag_decode(lc, c_idx, ctx_set);
+                coeff_abs_level_greater1_flag[first_greater1_coeff_idx] += coeff_abs_level_greater2_flag_decode(lc, cc, c_idx, ctx_set);
             }
             if (!pps->sign_data_hiding_flag || !sign_hidden ) {
-                coeff_sign_flag = coeff_sign_flag_decode(lc, nb_significant_coeff_flag) << (16 - nb_significant_coeff_flag);
+                coeff_sign_flag = coeff_sign_flag_decode(lc, cc, nb_significant_coeff_flag) << (16 - nb_significant_coeff_flag);
             } else {
-                coeff_sign_flag = coeff_sign_flag_decode(lc, nb_significant_coeff_flag - 1) << (16 - (nb_significant_coeff_flag - 1));
+                coeff_sign_flag = coeff_sign_flag_decode(lc, cc, nb_significant_coeff_flag - 1) << (16 - (nb_significant_coeff_flag - 1));
             }
 
             for (m = 0; m < n_end; m++) {
@@ -1485,7 +1509,7 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
                 if (m < 8) {
                     trans_coeff_level = 1 + coeff_abs_level_greater1_flag[m];
                     if (trans_coeff_level == ((m == first_greater1_coeff_idx) ? 3 : 2)) {
-                        int last_coeff_abs_level_remaining = coeff_abs_level_remaining_decode(lc, c_rice_param);
+                        int last_coeff_abs_level_remaining = coeff_abs_level_remaining_decode(lc, cc, c_rice_param);
 
                         trans_coeff_level += last_coeff_abs_level_remaining;
                         if (trans_coeff_level > (3 << c_rice_param))
@@ -1501,7 +1525,7 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
                         }
                     }
                 } else {
-                    int last_coeff_abs_level_remaining = coeff_abs_level_remaining_decode(lc, c_rice_param);
+                    int last_coeff_abs_level_remaining = coeff_abs_level_remaining_decode(lc, cc, c_rice_param);
 
                     trans_coeff_level = 1 + last_coeff_abs_level_remaining;
                     if (trans_coeff_level > (3 << c_rice_param))
@@ -1546,6 +1570,8 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
             }
         }
     }
+
+    lc->cc = residual_cc;
 
     if (lc->cu.cu_transquant_bypass_flag) {
         if (explicit_rdpcm_flag || (sps->implicit_rdpcm_enabled &&
