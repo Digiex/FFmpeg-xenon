@@ -38,7 +38,7 @@ def sample(v):
 
 def split(v, by):
     """v / by and what is left."""
-    whole = floor(v * (1 / by))
+    whole = floor(v * (1 / by)) if by & (by - 1) == 0 else floor((v + 0.5) * (1 / by))
     return whole, v - whole * by
 
 

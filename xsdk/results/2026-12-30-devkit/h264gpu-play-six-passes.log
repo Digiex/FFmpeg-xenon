@@ -1,0 +1,36 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+free: 462928 KB
+PASS: film.mkv from its own: 40 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.52, prediction 8.36, intra 1.49, strengths 1.97, filter 6.48, output 1.98 | lists 17.32 ms, 556 draws, 42 levels, 7149 macroblocks filtered |
+free: 462604 KB
+PASS: dense.mkv from its own: 24 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| dense.mkv | GPU ms: residual 0.88, prediction 8.11, intra 3.73, strengths 1.89, filter 6.48, output 1.98 | lists 17.07 ms, 686 draws, 96 levels, 7564 macroblocks filtered |
+free: 462604 KB
+PASS: i4.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.06, prediction 0.00, intra 2.88, strengths 0.08, filter 0.38, output 0.10 | lists 0.61 ms, 307 draws, 105 levels, 396 macroblocks filtered |
+free: 462604 KB
+vertex shaders' registers: 96
+free: 462604 KB
+PASS: film.mkv from its own: 40 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.52, prediction 7.93, intra 1.46, strengths 1.60, filter 5.87, output 1.99 | lists 17.26 ms, 556 draws, 42 levels, 7149 macroblocks filtered |
+free: 462604 KB
+vertex shaders' registers: 64
+free: 462604 KB
+PASS: film.mkv, 4 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 4 threads | 33.5 pictures a second, 29.88 ms each | the bitstream alone 19.95 ms | lists 24.63, commands 0.54, the GPU 21.41, the queue's thread idle 75.84 ms | FFmpeg's own decoding 51.07 ms |
+free: 446204 KB
+PASS: film.mkv, 5 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 5 threads | 37.0 pictures a second, 27.06 ms each | the bitstream alone 15.51 ms | lists 23.57, commands 0.50, the GPU 21.67, the queue's thread idle 60.27 ms | FFmpeg's own decoding 41.64 ms |
+free: 446264 KB
+PASS: dense.mkv, 5 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| dense.mkv | 5 threads | 30.4 pictures a second, 32.86 ms each | the bitstream alone 23.47 ms | lists 23.20, commands 0.68, the GPU 24.50, the queue's thread idle 72.25 ms | FFmpeg's own decoding 39.66 ms |
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 2 of 6 kinds of intra blocks, 3 first
+h264gpu: 7 checks, 0 failures
+exit: status 0

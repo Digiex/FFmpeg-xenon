@@ -1,0 +1,42 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264b\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+free: 462928 KB
+PASS: film.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+free: 462600 KB
+PASS: dense.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+free: 462604 KB
+PASS: ip.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459404 KB
+PASS: i4.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459408 KB
+PASS: bframes.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459404 KB
+PASS: temporal.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459404 KB
+PASS: parts.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459404 KB
+PASS: slices.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459408 KB
+PASS: jvt.mp4, 2 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459340 KB
+PASS: cavlc.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459404 KB
+PASS: fade.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459404 KB
+PASS: pcm.mp4, 4 threads, against FFmpeg: 6 frames of 6, 0 wrong, 0 errors
+free: 459404 KB
+PASS: odd.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 459404 KB
+PASS: move.mp4, 5 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+  never run: 320 of 320 luma shaders of 8x8 blocks, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  never run: 20 of 20 chroma shaders of 8x8 blocks, 0 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 8 of 8 kinds of residual, 0 first
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 6 of 6 kinds of intra blocks, 0 first
+h264gpu: 14 checks, 0 failures
+exit: status 0

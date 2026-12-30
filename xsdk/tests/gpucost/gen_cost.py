@@ -84,6 +84,31 @@ ENCODINGS = [  # name, what the mini fetches keep, and of the shader
 ]
 
 
+def strided(s, lines):
+    """One of 32768 lines of 32 bytes a vertex, each once, so many lines apart."""
+    at = s.index * lines
+    turn = floor(at * (1 / 32768))
+    return at - turn * 32768 + turn
+
+
+def read_line(lines):
+    s = Shader()
+    at = strided(s, lines) * 8
+    v = [s.fetch(1, at, "8_8_8_8", 1, n) for n in range(8)]
+    return finish(s, [v[n] + v[n + 4] for n in range(4)], 1)
+
+
+def write_line(lines, vectors):
+    s = Shader()
+    at = strided(s, lines) * 8
+    for n in range(vectors):
+        s.export4(at + 4 * n, OUT, [s.index.xxxx * 0.25] * 4)
+    return s
+
+
+STRIDES = (1, 8, 64, 128, 512, 1024)
+
+
 def shaders():
     for name, _, shape in ENCODINGS:
         yield name, words(**shape)
@@ -95,6 +120,12 @@ def shaders():
         for count in (8, 32, 64):
             for together in (0, 1):
                 yield f"{count} words, {'far' if spread else 'near'}, {'together' if together else 'alone'}", reads(count, together, spread)
+    for lines in STRIDES:
+        yield f"a line read, {lines * 32} bytes apart", read_line(lines)
+    for lines in STRIDES:
+        yield f"half a line written, {lines * 32} bytes apart", write_line(lines, 1)
+    for lines in STRIDES:
+        yield f"a line written, {lines * 32} bytes apart", write_line(lines, 2)
     yield "8 of 2 words, far, alone", reads(8, 0, 1, "16_16_16_16", 2)
     yield "8 of 2 words, far, together", reads(8, 1, 1, "16_16_16_16", 2)
 

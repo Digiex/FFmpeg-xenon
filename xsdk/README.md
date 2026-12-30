@@ -222,8 +222,7 @@ The lists are the whole decoder's, for every stage below (before the filter's an
 much of the difference is theirs hasn't been measured); they are written on one thread and could be spread over four pieces.
 
 **A barrier costs 6 to 10 us:** 500 small draws took 1.4 ms, and 4.5 ms with a flush after each, whether of 4 KB or
-6 MB. Intra prediction and the loop filter go along the picture's diagonals, 254 steps at 1080p, with a barrier or two
-a step, so that waiting alone would be 2 to 5 ms a frame. The filter's own work isn't in that.
+6 MB. Intra prediction goes by levels, each after the last, with a barrier each.
 
 **Whole pictures** (`gpu/h264_gpu.c`, `tests/h264gpu` with clips): everything after H.264's bitstream runs on the GPU: residual,
 prediction from other pictures with weights, intra prediction, loop filter, and the finished frame with its borders. FFmpeg's
@@ -236,17 +235,19 @@ is predicted from FFmpeg's own references, so an error can't carry over; with `c
 the filter and after it, both ways (`results/2026-12-30-devkit/h264gpu-chain.log`): 40 of a 1080p film, and 24 of each of
 `make_clips.sh`'s clips (6 of `pcm`).
 
-| 1080p film, 10 Mbit/s, average a picture | Time |
-|---|---|
-| residual | 0.7 ms |
-| prediction, from its own pictures | 12.4 ms |
-| intra | 1.6 ms |
-| the filter's strengths | 2.0 ms |
-| loop filter | 14.0 ms |
-| into the frame, and borders | 2.5 ms |
-| **the GPU in all** | **33.2 ms** |
-| the CPU: bitstream into records, one thread (300 pictures) | 41.9 ms, 113.4 at most |
-| the CPU: lists, one thread | 17.5 ms |
+| 1080p film, 10 Mbit/s, average a picture | At first | Now (`h264gpu-play-six-passes.log`) |
+|---|---|---|
+| residual | 0.7 ms | 0.5 ms |
+| prediction, from its own pictures | 12.4 ms | 8.4 ms |
+| intra | 1.6 ms | 1.5 ms |
+| the filter's strengths | 2.0 ms | 2.0 ms |
+| loop filter | 14.0 ms | 6.5 ms |
+| into the frame, and borders | 2.5 ms | 2.0 ms |
+| **the GPU in all** | **33.2 ms** | **20.8 ms** |
+| the CPU: bitstream into records, one thread (300 pictures) | 41.9 ms, 113.4 at most | |
+| the CPU: lists, one thread | 17.5 ms | 17.3 ms |
+
+What made the difference is fetching several dwords at once, and a loop filter that goes through memory in order (both below).
 
 **Several pictures at once** (`gpu/h264_queue.c`): FFmpeg's frame threads parse, a thread of the queue's makes the lists and hands them
 to the GPU in decoding order, two pictures ahead at most, and the frames FFmpeg gives back lie in the GPU's memory, whole once
@@ -257,31 +258,20 @@ clip's name in `list.txt`; `h264gpu-verify.log`), raw macroblocks included. How 
 
 | 1080p | FFmpeg's threads | Pictures a second | Bitstream alone | Lists | GPU | FFmpeg without the GPU |
 |---|---|---|---|---|---|---|
-| film, 10 Mbit/s | 1 | 17.6 | 41.1 ms | 19.5 ms | 32.5 ms | 113.1 ms |
-| | 2 | 21.7 | 32.2 ms | 23.4 ms | 33.3 ms | 92.5 ms |
-| | 3 | 25.6 | 22.4 ms | 22.7 ms | 33.5 ms | 59.5 ms |
-| | 4 | 28.7 | 19.4 ms | 24.1 ms | 33.9 ms | 50.6 ms |
-| | 5 | 28.9 | 15.3 ms | 22.7 ms | 33.8 ms | 41.3 ms |
-| the same at 25 Mbit/s | 3 | 21.5 | 35.5 ms | 23.0 ms | 37.1 ms | 58.1 ms |
-| | 5 | 25.4 | 23.3 ms | 22.9 ms | 37.5 ms | 39.4 ms |
+| film, 10 Mbit/s | 4 | 33.5 | 20.0 ms | 24.6 ms | 21.4 ms | 51.1 ms |
+| | 5 | 37.0 | 15.5 ms | 23.6 ms | 21.7 ms | 41.6 ms |
+| the same at 25 Mbit/s | 5 | 30.4 | 23.5 ms | 23.2 ms | 24.5 ms | 39.7 ms |
 
-Those are from before the shaders fetched several dwords at once ("What a vertex costs", below). With that (`h264gpu-play-together.log`):
+These are `h264gpu-play-six-passes.log`'s; `h264gpu-play.log` has the first ones, 28.7, 28.9 and 25.4 pictures a second, and
+`h264gpu-play-together.log` those with fetches together, 31.7, 32.9 and 28.1. Now the lists, made by one thread, take as long as the GPU.
+With all five threads busy FFmpeg alone comes to 24 pictures a second, a film's rate with nothing to spare. The logs' "idle"
+counts the runs before it too, when the queue had nothing to do.
 
-| 1080p | FFmpeg's threads | Pictures a second | GPU |
-|---|---|---|---|
-| film, 10 Mbit/s | 4 | 31.7 | 29.0 ms |
-| | 5 | 32.9 | 29.2 ms |
-| the same at 25 Mbit/s | 5 | 28.1 | 32.4 ms |
-
-Of a film's picture prediction now takes 8.4 ms and not 11.4, the filter 13.6. With 96 of 128 registers for vertex shaders the stages take
-0.9 ms less, but changing the share isn't in that.
-
-From 4 threads on the GPU is what limits it. With all five threads busy FFmpeg alone comes to 24 pictures a second, a film's rate with nothing
-to spare. The logs' "idle" counts the runs before it too, when the queue had nothing to do.
-
-**The filter's diagonals** are x + y, 374 passes at 1080p, and it leaves out macroblocks whose edges all have strength 0. Along
-x + 2y, with 508 passes and every macroblock, the film's first 14 pictures took 19.2 ms each (`h264gpu-film.log`); the 14.0 ms
-above is over 40 pictures, so the two aren't quite the same work.
+**The loop filter goes over the whole picture six times**, in place (`h264_filter.py` says why that gives what the standard's order
+gives; the idea is that of GOffrier-DEV's `gpu/fast`). Before, it went by diagonals of macroblocks, x + y, 374 passes at 1080p, 14.0 ms.
+Waiting wasn't what cost: the same work in two passes, with wrong pictures, still took 10.7 ms with the macroblocks by diagonals, but
+3.3 ms with them row by row, as they lie in memory (`h264gpu-filter-order.log`). On the devkit every clip is exact with the six
+passes (`h264gpu-verify-six-passes.log`).
 
 **What a vertex costs** (`tests/gpucost`, `gpucost.log`; 32768 points a draw, on the devkit):
 
@@ -291,14 +281,15 @@ above is over 40 pictures, so the two aren't quite the same work.
 | Four elements of four bytes written | 3.1 ns, 3.6 with eight such writes |
 | A fetch next to the last | 1.0 ns |
 | A fetch from anywhere in 1 MB | 24 ns, though the vertex's next fetch takes the following dword of the same 32 bytes |
+| 32 bytes read, one line after another | 6.5 ns with the shader's rest |
+| the same, 256 bytes, 2 KB, 32 KB apart | 20, 39, 63 ns |
+| 16 bytes written, one after another | 3.1 ns |
+| the same, 256 bytes, 2 KB, 4 KB apart | 6, 13, 25 ns |
 | A draw of 16 points | 0.2 us, 1.9 with a flush after it; 1.5 and 9.8 with 512 instructions |
 
-So memory's reads decide, by their number and not their size. `compute.py` fetches dwords from one address together, up to four with a full fetch
+So memory decides: how many reads there are, whatever their size, and how far apart they and the writes lie (`gpucost-order.log`). `compute.py` fetches dwords from one address together, up to four with a full fetch
 and mini fetches after it: a miss then costs 25 ns for the four and not 96. **The console forgets the address after four fetches of
 a block:** a fifth, a mini one, brings something else (`gpucost-encodings.log`). Xenia has it right.
-
-**Following the edges that are really filtered gains little:** if a macroblock only waits for a neighbour whose shared edge has a strength and a QP
-that filter it, the film still needs 326 passes on average for 374 (counted on the PC, 300 pictures).
 
 **A cheaper barrier gains little:** six variants on the same pictures (`h264gpu-barriers.log`) were within 0.4 ms a frame of each
 other. Flushing 4 KB instead of the whole buffer gave wrong pictures, so the range matters.

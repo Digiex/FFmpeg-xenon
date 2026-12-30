@@ -1,0 +1,127 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzcost\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+PASS: each alone, 0 wrong, 10.45 ns a vertex
+FAIL: nothing kept, 8192 wrong, 9.48 ns a vertex
+  vertex 0: 0 1 2 3 436f8000 42bf0000 6 7
+  vertex 1: 8 9 a b 436f8000 42bf0000 e f
+  vertex 2: 10 11 12 13 436f8000 42bf0000 16 17
+  vertex 131: 418 419 41a 41b 436f8000 42bf0000 41e 41f
+FAIL: nothing kept, bit 19 off, 8192 wrong, 10.10 ns a vertex
+  vertex 0: 0 1 2 3 436f8000 42bf0000 6 7
+  vertex 1: 8 9 a b 436f8000 42bf0000 e f
+  vertex 2: 10 11 12 13 436f8000 42bf0000 16 17
+  vertex 131: 418 419 41a 41b 436f8000 42bf0000 41e 41f
+PASS: all kept, 0 wrong, 10.31 ns a vertex
+PASS: all kept, bit 19 off, 0 wrong, 10.96 ns a vertex
+FAIL: source and constant kept, 8190 wrong, 9.74 ns a vertex
+  vertex 0: 0 1 2 3 4 5 6 7
+  vertex 1: 8 9 a b 4 5 e f
+  vertex 2: 10 11 12 13 4 5 16 17
+  vertex 131: 418 419 41a 41b 4 5 41e 41f
+FAIL: constant kept, 8190 wrong, 9.84 ns a vertex
+  vertex 0: 0 1 2 3 4 5 6 7
+  vertex 1: 8 9 a b 4 5 e f
+  vertex 2: 10 11 12 13 4 5 16 17
+  vertex 131: 418 419 41a 41b 4 5 41e 41f
+FAIL: source kept, 8192 wrong, 9.90 ns a vertex
+  vertex 0: 0 1 2 3 436f8000 42bf0000 6 7
+  vertex 1: 8 9 a b 436f8000 42bf0000 e f
+  vertex 2: 10 11 12 13 436f8000 42bf0000 16 17
+  vertex 131: 418 419 41a 41b 436f8000 42bf0000 41e 41f
+FAIL: stride kept, 8192 wrong, 9.34 ns a vertex
+  vertex 0: 0 1 2 3 436f8000 42bf0000 6 7
+  vertex 1: 8 9 a b 42bf0000 42bf0000 e f
+  vertex 2: 10 11 12 13 42bf0000 42bf0000 16 17
+  vertex 131: 418 419 41a 41b 42bf0000 42bf0000 41e 41f
+FAIL: prefetch 8, 8192 wrong, 10.18 ns a vertex
+  vertex 0: 0 1 2 3 436f8000 42bf0000 6 7
+  vertex 1: 8 9 a b 436f8000 42bf0000 e f
+  vertex 2: 10 11 12 13 436f8000 42bf0000 16 17
+  vertex 131: 418 419 41a 41b 436f8000 42bf0000 41e 41f
+PASS: prefetch 8, all kept, 0 wrong, 10.32 ns a vertex
+FAIL: prefetch 1, 8192 wrong, 9.22 ns a vertex
+  vertex 0: 0 1 2 3 436f8000 42bf0000 6 7
+  vertex 1: 8 9 a b 436f8000 42bf0000 e f
+  vertex 2: 10 11 12 13 436f8000 42bf0000 16 17
+  vertex 131: 418 419 41a 41b 436f8000 42bf0000 41e 41f
+PASS: fours, 0 wrong, 9.56 ns a vertex
+PASS: fours, all kept, 0 wrong, 9.55 ns a vertex
+PASS: pairs, 0 wrong, 8.83 ns a vertex
+ns a vertex, by the vertex shaders' registers of 128 (w: written once, s: stepped)
+| shader | ALU | fetches | registers | 64w | 112w | 64w | 112s | 64s | 32s | sum |
+| each alone | 15 | 8 | 6 | 10.01 | 10.08 | 10.14 | 10.10 | 10.05 | 10.14 | 545b1e13 |
+| nothing kept | 15 | 8 | 8 | 9.34 | 9.31 | 9.37 | 9.43 | 9.36 | 9.37 | 33156802 |
+| nothing kept, bit 19 off | 15 | 8 | 8 | 9.34 | 9.31 | 9.37 | 9.52 | 9.24 | 9.40 | 33156802 |
+| all kept | 15 | 8 | 8 | 9.88 | 9.84 | 9.84 | 11.08 | 9.92 | 9.67 | 545b1e13 |
+| all kept, bit 19 off | 15 | 8 | 8 | 9.95 | 9.82 | 9.92 | 11.08 | 9.74 | 9.80 | 545b1e13 |
+| source and constant kept | 15 | 8 | 8 | 9.37 | 9.37 | 9.36 | 9.47 | 9.33 | 9.33 | 33156802 |
+| constant kept | 15 | 8 | 8 | 9.36 | 9.41 | 9.30 | 9.46 | 9.37 | 9.31 | 33156802 |
+| source kept | 15 | 8 | 8 | 9.36 | 9.40 | 9.38 | 9.46 | 9.35 | 9.37 | 33156802 |
+| stride kept | 15 | 8 | 8 | 9.33 | 9.29 | 9.38 | 9.50 | 9.39 | 9.34 | db556802 |
+| prefetch 8 | 15 | 8 | 8 | 10.08 | 10.02 | 9.99 | 9.77 | 10.04 | 10.09 | 33156802 |
+| prefetch 8, all kept | 15 | 8 | 8 | 9.90 | 9.91 | 9.88 | 11.20 | 9.91 | 9.86 | 545b1e13 |
+| prefetch 1 | 15 | 8 | 8 | 9.38 | 9.34 | 9.38 | 9.48 | 9.25 | 9.37 | 33156802 |
+| fours | 15 | 8 | 6 | 9.68 | 9.68 | 9.62 | 9.54 | 9.68 | 9.48 | 545b1e13 |
+| fours, all kept | 15 | 8 | 6 | 9.64 | 9.61 | 9.57 | 9.62 | 9.65 | 9.44 | 545b1e13 |
+| pairs | 15 | 8 | 6 | 9.53 | 9.77 | 9.61 | 9.63 | 9.57 | 9.76 | 545b1e13 |
+| alu 16, 4 registers | 41 | 0 | 8 | 3.13 | 3.12 | 3.13 | 3.14 | 3.13 | 3.12 | 00000000 |
+| alu 128, 4 registers | 153 | 0 | 8 | 7.35 | 7.34 | 7.34 | 6.88 | 7.34 | 7.27 | b59ad08b |
+| alu 512, 4 registers | 537 | 0 | 8 | 23.42 | 23.42 | 23.42 | 22.91 | 23.42 | 23.43 | 00000000 |
+| alu 128, 16 registers | 177 | 0 | 21 | 8.30 | 8.29 | 8.29 | 8.33 | 8.29 | 16.71 | 426c8596 |
+| alu 512, 16 registers | 561 | 0 | 31 | 24.59 | 24.59 | 24.59 | 24.46 | 24.59 | 48.85 | a50ce428 |
+| alu 512, 28 registers | 586 | 0 | 43 | 50.94 | 50.94 | 50.94 | 25.65 | 50.94 | 0.00 | b0178e4e |
+| alu 512, 44 registers | 615 | 0 | 30 | 26.87 | 26.87 | 26.87 | 26.20 | 26.87 | 53.37 | 3dbd8c2c |
+| alu 512, 56 registers | 642 | 0 | 26 | 28.00 | 28.00 | 28.00 | 27.85 | 28.00 | 55.63 | 590eafac |
+| alu 16, 2 exports | 60 | 0 | 10 | 6.25 | 6.26 | 6.22 | 6.26 | 6.24 | 6.23 | 00000000 |
+| alu 16, 4 exports | 98 | 0 | 10 | 13.24 | 13.24 | 13.24 | 13.20 | 13.24 | 13.23 | 00000000 |
+| alu 16, 8 exports | 174 | 0 | 10 | 28.68 | 28.53 | 28.68 | 28.45 | 28.53 | 28.68 | 00000000 |
+| 8 words, near, alone | 26 | 8 | 8 | 8.85 | 8.84 | 8.86 | 8.86 | 8.83 | 8.84 | 2519bba2 |
+| 8 words, near, together | 26 | 8 | 8 | 6.46 | 6.47 | 6.47 | 6.49 | 6.45 | 6.50 | 2519bba2 |
+| 32 words, near, alone | 53 | 32 | 16 | 33.12 | 33.13 | 33.18 | 33.18 | 33.03 | 33.15 | e0d4c9fd |
+| 32 words, near, together | 53 | 32 | 16 | 20.79 | 20.59 | 20.71 | 20.60 | 20.76 | 19.42 | e0d4c9fd |
+| 64 words, near, alone | 89 | 64 | 28 | 65.43 | 65.39 | 65.37 | 65.48 | 65.43 | 67.97 | d7c51dc9 |
+| 64 words, near, together | 89 | 64 | 28 | 36.75 | 36.67 | 37.15 | 38.61 | 36.93 | 38.41 | d7c51dc9 |
+| 8 words, far, alone | 31 | 8 | 8 | 191.30 | 191.17 | 191.48 | 191.36 | 191.55 | 191.26 | 899fff10 |
+| 8 words, far, together | 31 | 8 | 8 | 51.00 | 51.05 | 50.76 | 50.82 | 50.83 | 51.40 | 899fff10 |
+| 32 words, far, alone | 73 | 32 | 16 | 764.34 | 764.15 | 764.25 | 763.94 | 764.07 | 764.62 | f6abfa93 |
+| 32 words, far, together | 73 | 32 | 16 | 198.34 | 198.26 | 198.02 | 198.22 | 197.92 | 198.10 | f6abfa93 |
+| 64 words, far, alone | 129 | 64 | 28 | 1527.33 | 1527.14 | 1526.85 | 1526.04 | 1527.07 | 1526.34 | a2aa9245 |
+| 64 words, far, together | 129 | 64 | 28 | 394.24 | 394.12 | 393.82 | 394.32 | 394.33 | 394.66 | a2aa9245 |
+| a line read, 32 bytes apart | 31 | 8 | 8 | 6.52 | 6.49 | 6.50 | 6.48 | 6.47 | 6.45 | 2519bba2 |
+| a line read, 256 bytes apart | 31 | 8 | 8 | 19.99 | 20.00 | 19.98 | 19.98 | 20.00 | 19.93 | e4f6906b |
+| a line read, 2048 bytes apart | 31 | 8 | 8 | 39.25 | 39.27 | 39.13 | 39.20 | 39.22 | 39.21 | 42e1f607 |
+| a line read, 4096 bytes apart | 31 | 8 | 8 | 32.89 | 32.67 | 32.90 | 32.55 | 32.88 | 32.98 | 0a5e7c2f |
+| a line read, 16384 bytes apart | 31 | 8 | 8 | 48.65 | 48.96 | 48.97 | 48.95 | 49.01 | 48.73 | bf223660 |
+| a line read, 32768 bytes apart | 31 | 8 | 8 | 63.45 | 63.24 | 63.38 | 63.65 | 63.37 | 63.30 | f5005d41 |
+| half a line written, 32 bytes apart | 14 | 0 | 3 | 3.12 | 3.12 | 3.12 | 3.12 | 3.12 | 3.12 | 0a11f979 |
+| half a line written, 256 bytes apart | 14 | 0 | 3 | 6.17 | 6.18 | 6.17 | 6.17 | 6.18 | 6.18 | 0a11f979 |
+| half a line written, 2048 bytes apart | 14 | 0 | 3 | 13.32 | 13.32 | 13.34 | 13.33 | 13.37 | 13.32 | 0a11f979 |
+| half a line written, 4096 bytes apart | 14 | 0 | 3 | 24.98 | 25.27 | 24.99 | 25.28 | 25.07 | 25.24 | 0a11f979 |
+| half a line written, 16384 bytes apart | 14 | 0 | 3 | 23.44 | 23.25 | 23.43 | 23.45 | 23.45 | 23.45 | 0a11f979 |
+| half a line written, 32768 bytes apart | 14 | 0 | 3 | 23.39 | 23.38 | 23.39 | 23.38 | 23.39 | 23.18 | 0a11f979 |
+| a line written, 32 bytes apart | 22 | 0 | 4 | 6.21 | 6.21 | 6.20 | 6.20 | 6.20 | 6.21 | 00000000 |
+| a line written, 256 bytes apart | 22 | 0 | 4 | 12.37 | 12.37 | 12.36 | 12.37 | 12.41 | 12.37 | 00000000 |
+| a line written, 2048 bytes apart | 22 | 0 | 4 | 28.28 | 28.30 | 28.10 | 28.34 | 28.02 | 28.28 | 00000000 |
+| a line written, 4096 bytes apart | 22 | 0 | 4 | 56.98 | 56.99 | 57.17 | 56.92 | 57.14 | 57.04 | 00000000 |
+| a line written, 16384 bytes apart | 22 | 0 | 4 | 56.10 | 56.06 | 56.10 | 56.11 | 55.85 | 56.10 | 00000000 |
+| a line written, 32768 bytes apart | 22 | 0 | 4 | 46.73 | 46.61 | 46.81 | 46.68 | 46.80 | 46.84 | 00000000 |
+| 8 of 2 words, far, alone | 37 | 8 | 11 | 191.37 | 191.55 | 191.19 | 191.37 | 191.43 | 191.23 | 1091fb01 |
+| 8 of 2 words, far, together | 37 | 8 | 11 | 51.27 | 50.75 | 51.41 | 51.06 | 51.33 | 51.02 | 1091fb01 |
+PASS: 8 words, near, together
+PASS: 32 words, near, together
+PASS: 64 words, near, together
+PASS: 8 words, far, together
+PASS: 32 words, far, together
+PASS: 64 words, far, together
+PASS: 8 of 2 words, far, together
+| 256 draws of 16 points, alu 16, 4 registers | together 0.17 us a draw | a flush after each 1.87 us |
+| 256 draws of 16 points, alu 512, 4 registers | together 1.50 us a draw | a flush after each 9.83 us |
+| 256 draws of 64 points, alu 16, 4 registers | together 0.20 us a draw | a flush after each 2.11 us |
+| 256 draws of 64 points, alu 512, 4 registers | together 1.50 us a draw | a flush after each 10.06 us |
+| 64 draws of 256 points, alu 16, 4 registers | together 0.81 us a draw | a flush after each 2.69 us |
+| 64 draws of 256 points, alu 512, 4 registers | together 6.02 us a draw | a flush after each 10.65 us |
+| 16 draws of 1024 points, alu 16, 4 registers | together 3.25 us a draw | a flush after each 5.04 us |
+| 16 draws of 1024 points, alu 512, 4 registers | together 24.07 us a draw | a flush after each 28.76 us |
+gpucost: 0 failures
+exit: status 0

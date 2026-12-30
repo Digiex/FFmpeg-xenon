@@ -1,0 +1,38 @@
+The old filter's work, in other orders: 0 as it was, 1 two passes by diagonals, 5 two passes row by row, 6 luma of 5, 7 chroma of 5.
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+free: 462864 KB
+filter trial: 0
+free: 462864 KB
+PASS: film.mkv from its own: 12 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.67, prediction 7.57, intra 3.27, strengths 1.92, filter 13.62, output 1.98 | lists 17.54 ms, 1268 draws, 86 levels, 7133 macroblocks filtered |
+free: 462540 KB
+filter trial: 1
+free: 462540 KB
+FAIL: film.mkv from its own: 12 pictures of 120x68 macroblocks, wrong without the filter 0, finished 12
+| film.mkv | GPU ms: residual 0.66, prediction 7.55, intra 3.27, strengths 1.92, filter 10.74, output 1.98 | lists 17.46 ms, 526 draws, 86 levels, 7133 macroblocks filtered |
+free: 462476 KB
+filter trial: 5
+free: 462476 KB
+FAIL: film.mkv from its own: 12 pictures of 120x68 macroblocks, wrong without the filter 0, finished 12
+| film.mkv | GPU ms: residual 0.67, prediction 7.94, intra 3.28, strengths 1.92, filter 3.32, output 1.98 | lists 17.47 ms, 526 draws, 86 levels, 7133 macroblocks filtered |
+free: 462476 KB
+filter trial: 6
+free: 462476 KB
+FAIL: film.mkv from its own: 12 pictures of 120x68 macroblocks, wrong without the filter 0, finished 12
+| film.mkv | GPU ms: residual 0.67, prediction 7.94, intra 3.28, strengths 1.92, filter 2.08, output 1.98 | lists 17.47 ms, 524 draws, 86 levels, 7133 macroblocks filtered |
+free: 462476 KB
+filter trial: 7
+free: 462476 KB
+FAIL: film.mkv from its own: 12 pictures of 120x68 macroblocks, wrong without the filter 0, finished 12
+| film.mkv | GPU ms: residual 0.67, prediction 7.93, intra 3.28, strengths 1.92, filter 1.25, output 1.98 | lists 17.48 ms, 524 draws, 86 levels, 7133 macroblocks filtered |
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 1 of 8 kinds of residual, 4 first
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 3 of 6 kinds of intra blocks, 1 first
+h264gpu: 5 checks, 4 failures
+exit: status 1

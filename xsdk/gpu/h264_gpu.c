@@ -33,6 +33,7 @@ enum {
 	SIZE = 1,
 	ROWS = 2,
 	PLANES = 6,
+	SCRATCH_OUT = ROWS,           // the filter's
 };
 
 int h264_gpu_vertex_registers = 64;
@@ -81,11 +82,16 @@ static void share_registers(int from, int to)
 	}
 }
 
-static void set_out(const volatile void *memory, uint32_t format, uint32_t elements)
+static void set_out_at(uint32_t constant, const volatile void *memory, uint32_t format, uint32_t elements)
 {
 	const union { uint32_t words[4]; float floats[4]; } stream = { { 0x40000000 | address_of(memory) >> 2, 0x4B000000,
 		0x4B000000 | format | SWAP_WORDS, 0x4B000000 | elements } };
-	xsdk_gpu_set_vertex_constants(OUT, stream.floats, 1);
+	xsdk_gpu_set_vertex_constants(constant, stream.floats, 1);
+}
+
+static void set_out(const volatile void *memory, uint32_t format, uint32_t elements)
+{
+	set_out_at(OUT, memory, format, elements);
 }
 
 static void set_rows(uint32_t pitch, uint32_t other, uint32_t first)
@@ -187,20 +193,16 @@ bool h264_gpu_open(H264Gpu *g, int width, int height)
 		+ 2 * ((height * 8 + 2 * JX_CHROMA_PAD) * 3 + 2 * JX_CHROMA_PAD * (width / 2));
 	const bool good = (g->shaders = calloc(SH_COUNT, sizeof(XsdkShader))) && (g->loaded = calloc(SH_COUNT, sizeof(bool)))
 		&& (g->residual = xsdk_gpu_alloc(g->elements * 8)) && (g->picture = xsdk_gpu_alloc(g->elements * 4))
-		&& (g->tables = xsdk_gpu_alloc(52 * 32)) && (g->fixed = xsdk_gpu_alloc(borders * 3 * 4)) && (g->order = calloc(n, 4))
-		&& (g->parameters = xsdk_gpu_alloc(n * PARAMETERS * 4)) && NT_SUCCESS(xsdk_shader_load(&g->pixel, sh_pixel, sizeof(sh_pixel)));
+		&& (g->tables = xsdk_gpu_alloc(52 * 32)) && (g->fixed = xsdk_gpu_alloc(borders * 3 * 4))
+		&& (g->parameters = xsdk_gpu_alloc((n + 1) * PARAMETERS * 4)) && (g->scratch = xsdk_gpu_alloc(n * 64 * 4)) && NT_SUCCESS(xsdk_shader_load(&g->pixel, sh_pixel, sizeof(sh_pixel)));
 	if (!good) {
 		h264_gpu_close(g);
 		return false;
 	}
 	jx_filter_tables((float *)g->tables);
-	// The macroblocks by diagonals x + y, with whether there is one to the left and one above. Each diagonal's vertical
-	// edges go before its horizontal ones, so what is filtered above and to the right, a diagonal's equal in x + y, has
-	// its vertical edges done when (x, y) needs them for the horizontal ones, and its horizontal ones a diagonal earlier.
-	uint32_t *order = g->order;
-	for (int d = 0; d < width + height - 1; d++)
-		for (int y = d < width ? 0 : d - width + 1; y < height && y <= d; y++)
-			*order++ = (y * width + d - y) | (uint32_t)(d > y) << 16 | (uint32_t)(y > 0) << 17;
+	// The spare macroblock's, for neighbours that don't exist: no strengths.
+	for (int i = 0; i < PARAMETERS; i++)
+		g->parameters[n * PARAMETERS + i] = 0;
 	uint32_t *to = (uint32_t *)g->fixed;
 	to = border(to, g->luma_first, g->luma_pitch, width * 16, height * 16, JX_LUMA_PAD);
 	to = border(to, g->cb_first, g->chroma_pitch, width * 8, height * 8, JX_CHROMA_PAD);
@@ -209,12 +211,13 @@ bool h264_gpu_open(H264Gpu *g, int width, int height)
 	__asm__ volatile("sync" ::: "memory");
 	xsdk_gpu_invalidate(address_of(g->fixed), g->border_count * 3 * 4);
 	xsdk_gpu_invalidate(address_of(g->tables), 52 * 32);
+	xsdk_gpu_invalidate(address_of(g->parameters), (n + 1) * PARAMETERS * 4);
 	return true;
 }
 
 void h264_gpu_close(H264Gpu *g)
 {
-	volatile uint32_t *const memory[] = { g->residual, g->picture, g->tables, g->fixed, g->parameters };
+	volatile uint32_t *const memory[] = { g->residual, g->picture, g->tables, g->fixed, g->parameters, g->scratch };
 	for (unsigned i = 0; i < sizeof(memory) / sizeof(memory[0]); i++)
 		if (memory[i])
 			xsdk_gpu_free(memory[i]);
@@ -228,7 +231,6 @@ void h264_gpu_close(H264Gpu *g)
 		xsdk_shader_free(&g->pixel);
 	free(g->shaders);
 	free(g->loaded);
-	free(g->order);
 	memset(g, 0, sizeof(*g));
 }
 
@@ -258,9 +260,9 @@ void h264_gpu_close_records(H264Records *r)
 bool h264_gpu_open_work(const H264Gpu *g, H264Work *w)
 {
 	memset(w, 0, sizeof(*w));
-	if (!(w->diagonal_first = calloc(g->width + g->height, 4)) || !(w->list_memory = xsdk_gpu_alloc(jx_list_bytes(g->width, g->height)))
+	if (!(w->list_memory = xsdk_gpu_alloc(jx_list_bytes(g->width, g->height)))
 		|| !(w->vectors = xsdk_gpu_alloc(g->count * (64 + 128))) || !(w->scale = xsdk_gpu_alloc(JX_SCALE_FLOATS * 4))
-		|| !(w->diagonals = xsdk_gpu_alloc(g->count * 4)) || !(w->clocks = xsdk_gpu_alloc(H264_GPU_CLOCKS * 16))
+		|| !(w->clocks = xsdk_gpu_alloc(H264_GPU_CLOCKS * 16))
 		|| !jx_attach(&w->lists, g->width, g->height, g->luma_pitch, g->chroma_pitch, g->cell_limit, (void *)w->list_memory)) {
 		h264_gpu_close_work(w);
 		return false;
@@ -274,9 +276,7 @@ void h264_gpu_close_work(H264Work *w)
 	xsdk_gpu_free(w->list_memory);
 	xsdk_gpu_free(w->vectors);
 	xsdk_gpu_free(w->scale);
-	xsdk_gpu_free(w->diagonals);
 	xsdk_gpu_free(w->clocks);
-	free(w->diagonal_first);
 	memset(w, 0, sizeof(*w));
 }
 
@@ -305,16 +305,9 @@ int h264_gpu_prepare(H264Gpu *g, H264Work *w, const H264Records *r)
 		w->scale_of = r->head;
 		w->scaled = true;
 	}
-	// The filter's diagonals, without the macroblocks it leaves alone.
-	const uint32_t *from = g->order;
-	uint32_t count = 0;
-	for (int d = 0; d < g->width + g->height - 1; d++) {
-		w->diagonal_first[d] = count;
-		for (int y = d < g->width ? 0 : d - g->width + 1; y < g->height && y <= d; y++, from++)
-			if (!w->lists.quiet[*from & 0xFFFF])
-				w->diagonals[count++] = *from;
-	}
-	w->diagonal_first[g->width + g->height - 1] = w->filtered = count;
+	w->filtered = 0;
+	for (int i = 0; i < g->count; i++)
+		w->filtered += !w->lists.quiet[i];
 	memcpy((void *)w->vectors, r->mbs, g->count * sizeof(H264Mb));
 	memcpy((void *)(w->vectors + g->count * 16), r->fines, r->head.fines * sizeof(H264Fine));
 	__asm__ volatile("sync" ::: "memory");
@@ -408,19 +401,29 @@ static bool draw_strengths(H264Gpu *g)
 
 static bool draw_filter(H264Gpu *g)
 {
+	// h264_filter.py's passes: luma's shader and its points a macroblock, then chroma's, and whether SCRATCH is written.
+	static const struct { int16_t luma, points, chroma, chroma_points; bool scratch; } passes[] = {
+		{ SH_FILTER_1, 4, SH_FILTER_1C, 2, true },
+		{ SH_FILTER_2, 1, SH_FILTER_2C, 1, true },
+		{ SH_FILTER_3, 1, SH_FILTER_3C, 1, false },
+		{ SH_FILTER_4, 4, SH_FILTER_4C, 1, false },
+		{ SH_FILTER_5, 3, SH_FILTER_5C, 1, true },
+		{ SH_FILTER_6, 3, -1, 0, false },
+	};
 	bool good = true;
+	if (!g->work->filtered)
+		return true;
 	set_out(g->picture, BYTES4, g->elements);
-	set_stream(1, g->parameters, g->count * PARAMETERS * 4);
+	set_out_at(SCRATCH_OUT, g->scratch, BYTES4, g->count * 64);
+	set_stream(1, g->parameters, (g->count + 1) * PARAMETERS * 4);
 	set_stream(3, g->picture, g->elements * 4);
-	for (int d = 0; d < g->width + g->height - 1; d++) {
-		const uint32_t first = g->work->diagonal_first[d], count = g->work->diagonal_first[d + 1] - first;
-		if (!count)
-			continue;
-		for (int direction = 0; direction < 2; direction++) {
-			good = draw(g, direction ? SH_FILTER_LUMA_1 : SH_FILTER_LUMA_0, g->work->diagonals + first, count, count * 4) && good;
-			good = draw(g, direction ? SH_FILTER_CHROMA_1 : SH_FILTER_CHROMA_0, g->work->diagonals + first, count, count * 2) && good;
-			flush(g->picture, g->elements * 4);
-		}
+	set_stream(4, g->scratch, g->count * 64 * 4);
+	for (unsigned i = 0; i < sizeof(passes) / sizeof(passes[0]); i++) {
+		good = draw(g, passes[i].luma, NULL, 0, g->count * passes[i].points) && good;
+		good = draw(g, passes[i].chroma, NULL, 0, g->count * passes[i].chroma_points) && good;
+		flush(g->picture, g->elements * 4);
+		if (passes[i].scratch)
+			flush(g->scratch, g->count * 64 * 4);
 	}
 	return good;
 }
@@ -463,7 +466,6 @@ bool h264_gpu_draw(H264Gpu *g, H264Work *work, const H264Records *records, int s
 	xsdk_gpu_invalidate(address_of(g->records->cells), (g->cell_limit + 1) * sizeof(H264Cell));
 	xsdk_gpu_invalidate(address_of(g->work->vectors), g->count * 192);
 	xsdk_gpu_invalidate(address_of(g->work->scale), JX_SCALE_FLOATS * 4);
-	xsdk_gpu_invalidate(address_of(g->work->diagonals), g->count * 4);
 	xsdk_gpu_set_target(1280, 720);
 	const int registers = h264_gpu_vertex_registers;
 	if (registers != XSDK_VERTEX_REGISTERS)

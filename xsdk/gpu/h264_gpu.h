@@ -30,10 +30,9 @@ typedef struct {
 // What the GPU reads to make a picture from its records, and its times.
 typedef struct {
 	JxLists lists;
-	volatile uint32_t *list_memory, *vectors, *scale, *diagonals, *clocks;
+	volatile uint32_t *list_memory, *vectors, *scale, *clocks;
 	H264Head scale_of;
 	bool scaled;
-	uint32_t *diagonal_first;
 	int filtered;                        // macroblocks with an edge to filter
 	int draws;
 } H264Work;
@@ -49,8 +48,8 @@ typedef struct {
 	volatile uint32_t *residual, *picture;   // four s16, or four samples, an element: h264_common.py
 	uint32_t cell_limit;                      // of a picture's records
 
-	volatile uint32_t *tables, *fixed, *parameters;
-	uint32_t border_count, *order;            // order: the macroblocks by diagonals
+	volatile uint32_t *tables, *fixed, *parameters, *scratch;
+	uint32_t border_count;
 	const H264Records *records;               // those of the picture being queued
 	H264Work *work;
 	XsdkShader *shaders, pixel;
