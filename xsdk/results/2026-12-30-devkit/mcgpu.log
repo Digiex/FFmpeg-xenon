@@ -1,0 +1,23 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzmc\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+PASS: 16x16, any vector
+| 16x16, any vector | GPU 6.59 ms | CPU: lists 0.73, draws 0.04 ms | FFmpeg on one thread 14.01 ms |
+mcgpu: checksum E841EFA6, of the frame ui_hook.c predicts
+PASS: 8x8, any vector
+| 8x8, any vector | GPU 6.82 ms | CPU: lists 3.02, draws 0.04 ms | FFmpeg on one thread 16.73 ms |
+PASS: 4x4, any vector
+| 4x4, any vector | GPU 11.79 ms | CPU: lists 14.42, draws 0.04 ms | FFmpeg on one thread 51.66 ms |
+PASS: 16x16, whole pixels
+| 16x16, whole pixels | GPU 6.02 ms | CPU: lists 0.75, draws 0.01 ms | FFmpeg on one thread 3.12 ms |
+PASS: 16x16, half across (b)
+| 16x16, half across (b) | GPU 6.11 ms | CPU: lists 0.75, draws 0.01 ms | FFmpeg on one thread 7.92 ms |
+PASS: 16x16, half both ways (j)
+| 16x16, half both ways (j) | GPU 6.63 ms | CPU: lists 0.75, draws 0.01 ms | FFmpeg on one thread 12.90 ms |
+PASS: 16x16, a quarter and a half (i)
+| 16x16, a quarter and a half (i) | GPU 6.65 ms | CPU: lists 0.74, draws 0.01 ms | FFmpeg on one thread 19.46 ms |
+PASS: 16x16, quarters both ways (e)
+| 16x16, quarters both ways (e) | GPU 6.45 ms | CPU: lists 0.75, draws 0.01 ms | FFmpeg on one thread 14.72 ms |
+PASS: 8x8 from a frame written just before, in one submission
+mcgpu: 9 checks, 0 failures
+exit: status 0

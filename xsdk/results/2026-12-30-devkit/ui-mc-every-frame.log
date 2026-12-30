@@ -1,0 +1,127 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzui1\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+open: NtCreateFile(game:\ni-file.txt) failed: 0xC0000034
+display: 1280x720 scaled to the 1920x1080 output
+splash: fading from the surface at 0x1FC59000
+mkdir: NtCreateFile(game:\tmp) failed: 0xC0000035
+display: the kernel's scaler setup for 1280x720 to 1920x1080: taps 0x504
+display: the line counter reached 737 after 0 us
+open: NtCreateFile(game:\ahead.txt) failed: 0xC0000034
+mkdir: NtCreateFile(game:\out) failed: 0xC0000035
+xenon_gpu: the device made in 0 ms
+xenon_display: Xbox 360 video output, 1280x720 at 60000 mHz
+xenon_gpu: the swapchain made in 5 ms
+xenon_gpu_open: 0
+xenon_gpu: drawing at 1280x720
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+vulkan4xenon: SPIR-V B566796EE10D482E read from the shader cache
+vulkan4xenon: SPIR-V D7D86319FBD689F9 read from the shader cache
+vulkan4xenon: SPIR-V 83CDE98F99942D79 read from the shader cache
+vulkan4xenon: SPIR-V 04E09C85A8A9A850 read from the shader cache
+mc: a frame every 1 presents
+probe Buffer.MemoryCopy of a frame (3.6 MB): 3.25 ms
+probe Span.CopyTo of a frame: 3.23 ms
+probe Span.Fill of a frame: 2.65 ms
+probe a new 1280x720 WriteableBitmap, each 4 KB page touched: 4.40 ms
+probe XsdkPlatform.Render with nothing changed: 0.03 ms
+probe Skia: clear a frame: 1.43 ms
+probe Skia: draw a frame's image, Src: 2.18 ms
+probe Skia: draw a frame's image, SrcOver: 11.93 ms
+probe Skia: a frame's rectangle, half-transparent colour: 9.48 ms
+probe Skia: a frame's rectangle, linear gradient: 11.53 ms
+probe Skia: an 800x440 rounded rectangle's blurred shadow (sigma 6): 7.74 ms
+probe Skia: an 800x440 layer at half opacity: 9.15 ms
+probe Skia: an 800x440 card's shadow, as Avalonia draws it: 1.48 ms
+probe Skia: the same shadow without the clip: 5.85 ms
+probe Skia: the same shadow as a mask filter's blur, under the clip: 1.45 ms
+probe Skia: its rounded rectangle unblurred, under the clip: 0.54 ms
+probe Skia: an 800x440 antialiased rounded rectangle, linear gradient: 5.42 ms
+probe Skia: 120 antialiased 20 px circles: 5.16 ms
+probe Skia: 120 circles, each clipped and over a clear: 6.93 ms
+probe TextLayout of the counter's text (5 lines): 3.49 ms
+scene static: the control scene standing still
+vulkan4xenon: SPIR-V ED9227C0C6213A2C read from the shader cache
+vulkan4xenon: SPIR-V 5DF192C0366A3BAD read from the shader cache
+vulkan4xenon: SPIR-V CE25679472E400C8 read from the shader cache
+vulkan4xenon: SPIR-V 0A407A113863F69D read from the shader cache
+vulkan4xenon: SPIR-V BCD91C3980785191 read from the shader cache
+vulkan4xenon: SPIR-V BD8203B9DBE6C10D read from the shader cache
+vulkan4xenon: SPIR-V 85CDE64AA695D6C5 read from the shader cache
+vulkan4xenon: SPIR-V 36ADDFDFD6F7A7FC read from the shader cache
+vulkan4xenon: SPIR-V D1CE7FDC1FA2DC87 read from the shader cache
+vulkan4xenon: SPIR-V 24D77B215C981B90 read from the shader cache
+vulkan4xenon: SPIR-V 664D64A865E21673 read from the shader cache
+vulkan4xenon: SPIR-V 1F1A2A11816ABEDD read from the shader cache
+vulkan4xenon: SPIR-V 91E535C4FBE2988A read from the shader cache
+vulkan4xenon: SPIR-V 447CEBC6CACB3C57 read from the shader cache
+vulkan4xenon: SPIR-V 3C48CA3CD68FBFA2 read from the shader cache
+vulkan4xenon: SPIR-V 438F2C4FD46FDF23 read from the shader cache
+vulkan4xenon: SPIR-V A54A8909B3C58465 read from the shader cache
+  slow frame: 1093 ms; the frame before's jobs 977 ms and wait and Begin 25 ms, jobs 0 ms, render 64 ms, acquire 0 ms, GPU 49 ms, present 0 ms
+  captured /game:/out/static.raw
+  412 frames in 8.2 s, 50.0 fps; frame mean 20.0 ms, 95% 17.0 ms, max 1093.1 ms; jobs 341 us, render 330 us, copy 0 us, acquire 1 us, GPU 784 us, present 4 us
+  frame mean by 10 s:  ms; 388 renders under 2 ms; collections 0/0/0, heap 9 MB
+  frames over 33.3 ms: 2, over 50 ms: 2
+  presented 25 frames (3.0 a second); display: 497 vblanks, 25 flips, 472 showing the last frame again
+  presenting passes: 24, mean 73.7 ms, 95% 312.1 ms, over 33.3 ms 2, over 50 ms 2; jobs 0.2, render 5.3, GPU 13.5 ms
+scene fade: an 800x440 card fading (Avalonia animation)
+vulkan4xenon: SPIR-V 7BDCA044C94D990A read from the shader cache
+mc: 300 frames, GPU 6.48 ms each, 6.97 at most
+mc: checksum E841EFA6
+  captured /game:/out/fade.raw
+  469 frames in 8.2 s, 56.9 fps; frame mean 17.5 ms, 95% 18.0 ms, max 305.8 ms; jobs 1117 us, render 2205 us, copy 0 us, acquire 7900 us, GPU 1305 us, present 296 us
+  frame mean by 10 s:  ms; 11 renders under 2 ms; collections 0/0/0, heap 9 MB
+  frames over 33.3 ms: 3, over 50 ms: 2
+  presented 470 frames (57.0 a second); display: 494 vblanks, 469 flips, 25 showing the last frame again
+  presenting passes: 469, mean 17.5 ms, 95% 18.0 ms, over 33.3 ms 3, over 50 ms 2; jobs 1.1, render 2.2, GPU 1.3 ms
+covers: 24 from /game:/covers, 226 KB
+covers: xenon_thread_move(3) returned 0
+scene grid: Silverdash's TileGrid of 300 covers, moved by scripted gamepad events
+vulkan4xenon: SPIR-V B1CB9E15B6E7E3E9 read from the shader cache
+vulkan4xenon: SPIR-V 2B4263E4BC5DC0EF read from the shader cache
+vulkan4xenon: SPIR-V C481EF966DBED05F read from the shader cache
+vulkan4xenon: SPIR-V 61E06885044C1D91 read from the shader cache
+vulkan4xenon: SPIR-V EB8682F1C8CDA65D read from the shader cache
+vulkan4xenon: SPIR-V 8FFD3CBC66BE04D6 read from the shader cache
+vulkan4xenon: SPIR-V 39BA24964A8A2BC4 read from the shader cache
+vulkan4xenon: SPIR-V FB82A40801EFEF81 read from the shader cache
+vulkan4xenon: SPIR-V 969420FAD0FCE30D read from the shader cache
+vulkan4xenon: SPIR-V 71505FC5D484E72F read from the shader cache
+vulkan4xenon: SPIR-V C63CA771A53241B2 read from the shader cache
+vulkan4xenon: SPIR-V 7C7265883F500EC2 read from the shader cache
+vulkan4xenon: SPIR-V F22466AA886DE9CE read from the shader cache
+vulkan4xenon: SPIR-V 944436F481D20DC1 read from the shader cache
+mc: 600 frames, GPU 6.58 ms each, 6.82 at most
+mc: checksum E841EFA6
+  captured /game:/out/grid.raw
+  392 frames in 8.2 s, 47.7 fps; frame mean 20.9 ms, 95% 45.6 ms, max 308.4 ms; jobs 4071 us, render 2603 us, copy 0 us, acquire 1172 us, GPU 1398 us, present 306 us
+  frame mean by 10 s:  ms; 297 renders under 2 ms; collections 2/0/0, heap 16 MB
+  frames over 33.3 ms: 25, over 50 ms: 19
+  presented 133 frames (16.2 a second); display: 494 vblanks, 132 flips, 362 showing the last frame again
+  presenting passes: 132, mean 25.8 ms, 95% 65.5 ms, over 33.3 ms 19, over 50 ms 14; jobs 6.7, render 7.6, GPU 4.2 ms
+  focused True, at 140; 19 scrolls, tiles made 198 (393 ms), 20 on the surface; pad: 3 downs, 117 repeats, 25 stick, 2 trigger events; 0 invoked, 0 edges; covers asked 198, kept 46, decoded 152
+hub: 4 wallpapers made in 1411 ms
+scene hub: Silverdash's hub: five sections sliding in, wallpapers fading, moved by scripted gamepad events
+vulkan4xenon: SPIR-V 2A3B01108AC33BFE read from the shader cache
+vulkan4xenon: SPIR-V 00F387614C866799 read from the shader cache
+vulkan4xenon: SPIR-V 2A3B01108AC33BFE, instanced, read from the shader cache
+  captured /game:/out/hub.raw
+  460 frames in 8.2 s, 55.9 fps; frame mean 17.9 ms, 95% 18.0 ms, max 305.2 ms; jobs 1932 us, render 1995 us, copy 0 us, acquire 1672 us, GPU 1097 us, present 25 us
+  frame mean by 10 s:  ms; 269 renders under 2 ms; collections 1/0/0, heap 14 MB
+  frames over 33.3 ms: 8, over 50 ms: 6
+  presented 196 frames (23.8 a second); display: 494 vblanks, 196 flips, 298 showing the last frame again
+  presenting passes: 195, mean 19.4 ms, 95% 21.2 ms, over 33.3 ms 7, over 50 ms 5; jobs 3.5, render 4.6, GPU 2.6 ms
+  section 4, focused TileGrid; 5 shown, 4 slides, 5 built, 0 by an edge, 0 edge pushes held back; wallpaper fades 4 begun, 4 ended, 0 cut short; tiles made 76; pad 5 downs, 52 repeats; covers decoded 18
+results screen
+shaders: 0 compiled by xost, 39 read from the cache
+display: the kernel's scaler setup for 1280x720 to 1920x1080: taps 0x504
+PASS 4 scenes
+exit: status 0

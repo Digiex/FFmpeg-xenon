@@ -172,8 +172,8 @@ logs in `results/2026-12-30-devkit`):
 | VP9 | 16.6 | 16.6 | 49.4 | 49.3 | 0 |
 
 - **Whole clips decode as on the PC there too** (`tests/ffcheck`, 63 clips, on one thread and six): 377 checks passed and
-  one failed. That one is a VC-1 clip's cut-off last frame on six threads, which differed over `ceb0e1e9c8`'s libraries as
-  well, in Xenia ("VC-1", above). `ffcheck-streams.log` leaves out FFmpeg's warnings about many slices,
+  one failed. That one is a VC-1 clip's cut-off last frame on six threads, which came out the same over `ceb0e1e9c8`'s
+  libraries there (`ffcheck-vc1-before.log`, the same MD5; "VC-1", above). `ffcheck-streams.log` leaves out FFmpeg's warnings about many slices,
   and lost two of its 112 passes' lines when the log filled up.
 - The speeds are for all four changes together; none was measured alone.
 - One run each, so differences of 1 to 2% may be noise. The last column is 6 threads', WMV 8's 1.
@@ -188,7 +188,8 @@ is where most of its lead at 1080p comes from.
 ## Decoding on the graphics chip: what it would take (2026-12-30)
 
 GOffrier-DEV's fork has the CPU read the stream into lists, and vertex shaders do the rest, writing to memory (memory
-export) for each point drawn. Nothing here does that yet. `tests/memexport` asked whether it can, without its code:
+export) for each point drawn. No decoder here does that. `tests/memexport` asked whether it can, without its code, and
+`tests/mcgpu` did one step of H.264 that way ("Motion compensation", below):
 
 - **Writing works from xsdk.** Hand-assembled shaders wrote every word right on the devkit: 324 million vertices a second writing
   4 elements of 4 bytes each, 5.2 GB/s, so a 1080p frame's 3.1 MB in 0.6 ms. That's the ceiling for writing alone; no
@@ -197,8 +198,44 @@ export) for each point drawn. Nothing here does that yet. `tests/memexport` aske
   cross groups, elements were lost without an error; with 2 every word was right. Xenia writes them all, so only the console shows it.
 - **Flush before the CPU reads:** at the fence the last words may still be in the GPU's cache. The flush of a resolve works;
   `EVENT_WRITE_SHD` with `CACHE_FLUSH_TS` hangs the GPU.
-- **Not tried:** a draw fetching what the one before exported, exports of 16-bit integers, which their packed samples use,
-  and exporting while the interface is drawn.
+- **Not tried:** exports of 16-bit integers, which their packed samples use.
+
+**Motion compensation** (`tests/mcgpu`): H.264's luma prediction for a whole 1080p frame, all 16 quarter-pel positions, in
+64 vertex shaders of this branch's own. Each point drawn is a 4x4 block. The vectors are random and the reference is made
+up: no stream is decoded. On the devkit all 9 checks matched `libavcodec/h264qpel` to the bit, one of them a frame
+predicted from another the GPU had written just before, in one submission. The vertex cache is invalidated between the two.
+
+| A 1920x1088 frame of | GPU | CPU, writing the lists | FFmpeg's functions, one thread |
+|---|---|---|---|
+| 16x16 blocks, any vector | 6.6 ms | 0.7 ms | 14.0 ms |
+| 8x8 blocks, any vector | 6.8 ms | 3.0 ms | 16.7 ms |
+| 4x4 blocks, any vector | 11.8 ms | 14.4 ms | 51.7 ms |
+| 16x16, whole pixels | 6.0 ms | 0.8 ms | 3.1 ms |
+| 16x16, a quarter and a half | 6.7 ms | 0.7 ms | 19.5 ms |
+
+The time barely depends on the filter, so the arithmetic isn't what limits it; the four exports a point makes may be.
+Whole pixels are quicker on the CPU.
+
+**Beside the interface** (`tests/mcgpu/ui_host.sh`): the same prediction before each present, in the ADK's AvaloniaBench
+on the devkit, on the thread that draws (`ui-mc-*.log`):
+
+| Scene | Frames a second without | with | Predictions a second |
+|---|---|---|---|
+| a card fading | 57.6 | 56.9 | 57 |
+| the cover grid scrolling | 48.4 | 47.7 | 16 |
+| the hub's sections sliding | 56.0 | 55.9 | 23 |
+
+(A pass that changes nothing presents nothing, so fewer predictions ran in the last two.) A second pair of runs lost the
+same 0.6 to 0.7 in the first two and 0.1 in the hub.
+
+- The prediction took 6.5 to 6.6 ms of GPU time a frame, 7.0 at most, and came out right each time it was checked.
+- The interface's own pictures, each scene's last frame, were the same with it and without but for the digits of the frame
+  counter, in the runs with Skia's shaders already compiled. (`fade` and `grid` move, so runs that stopped at another moment
+  say nothing there.) In the first runs, while shaders compiled, the counter's half-transparent panel came out one or two levels
+  of 255 different in some scenes, only with the prediction. Both shades turn up without it as well, in different scenes. The
+  cause wasn't found.
+- **What this leaves out:** the lists were written once, at the start; 16x16 blocks only; no decoder was running, and
+  nothing showed the predicted frame.
 
 **What's missing:**
 
@@ -210,10 +247,17 @@ export) for each point drawn. Nothing here does that yet. `tests/memexport` aske
    1,700 for VC-1, to xsdk's calls.
 4. **Sharing the GPU with the interface:** there's one command stream. The decoder would submit from the thread that draws, a
    part of a frame at a time, and put back what it changed; while it runs, the interface waits.
-5. **Stale samples:** a pass reading what another just wrote can see old data in the texture cache; their comments describe
-   a workaround whose equivalent here is untested.
+5. **Stale samples:** a pass that reads what another just wrote can see old data in the texture cache; their comments describe
+   a workaround. Through the vertex cache, invalidating it was enough in the test above; textures are untested.
+6. **The rest of the frame:** a predicted frame is only useful on the GPU if what follows is there too, or the CPU waits
+   for it and reads it back from uncached memory: the residual, intra blocks, which need their neighbours finished, and the
+   loop filter, whose output the next frame predicts from. Bi-prediction, weights, chroma, vectors that reach further than 32
+   pixels past the edge, field pictures and 10-bit aren't in the test either.
 
-The next step, if any, is one real pass: H.264's luma motion compensation, checked against C and timed beside the interface.
+What it could gain: an H.264 film's frame takes about 93 ms on one thread, all of it (10.8 frames a second, above). The
+luma prediction timed here is 14 to 17 ms for a frame with one vector a block, so moving it alone couldn't make decoding
+more than about a fifth faster. The gain is in moving everything after the bitstream, and that is the size of their decoder.
+
 Using their code makes these libraries GPL, and with them whatever links them statically.
 
 ## The checks
