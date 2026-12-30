@@ -1,0 +1,30 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264b\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+PASS: film.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+PASS: dense.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+PASS: ip.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: i4.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: bframes.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: temporal.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: parts.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: slices.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: jvt.mp4, 2 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: cavlc.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: fade.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: pcm.mp4, 4 threads, against FFmpeg: 6 frames of 6, 0 wrong, 0 errors
+PASS: odd.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: move.mp4, 5 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+PASS: pcm.mp4: 6 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| pcm.mp4 | GPU ms: residual 0.01, prediction 0.13, intra 0.33, strengths 0.09, filter 0.00, output 0.13 | lists 0.69 ms, 19 draws, 4 levels, 0 macroblocks filtered |
+  never run: 318 of 320 luma shaders of 8x8 blocks, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  never run: 18 of 20 chroma shaders of 8x8 blocks, 1 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 3 of 8 kinds of residual, 1 first
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 1 of 6 kinds of intra blocks, 2 first
+h264gpu: 15 checks, 0 failures
+exit: status 0

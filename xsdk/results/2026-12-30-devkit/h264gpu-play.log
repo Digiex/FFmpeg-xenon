@@ -1,0 +1,28 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+PASS: film.mkv, 1 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 1 threads | 17.6 pictures a second, 56.87 ms each | the bitstream alone 41.10 ms | lists 19.45, commands 0.84, the GPU 32.49, the queue's thread idle 190.78 ms | FFmpeg's own decoding 113.08 ms |
+PASS: film.mkv, 2 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 2 threads | 21.7 pictures a second, 46.12 ms each | the bitstream alone 32.20 ms | lists 23.42, commands 1.27, the GPU 33.29, the queue's thread idle 146.18 ms | FFmpeg's own decoding 92.49 ms |
+PASS: film.mkv, 3 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 3 threads | 25.6 pictures a second, 39.10 ms each | the bitstream alone 22.43 ms | lists 22.72, commands 1.23, the GPU 33.51, the queue's thread idle 97.20 ms | FFmpeg's own decoding 59.54 ms |
+PASS: film.mkv, 4 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 4 threads | 28.7 pictures a second, 34.81 ms each | the bitstream alone 19.38 ms | lists 24.05, commands 1.35, the GPU 33.85, the queue's thread idle 79.53 ms | FFmpeg's own decoding 50.64 ms |
+PASS: film.mkv, 5 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 5 threads | 28.9 pictures a second, 34.66 ms each | the bitstream alone 15.28 ms | lists 22.74, commands 1.29, the GPU 33.84, the queue's thread idle 67.37 ms | FFmpeg's own decoding 41.33 ms |
+PASS: dense.mkv, 3 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| dense.mkv | 3 threads | 21.5 pictures a second, 46.57 ms each | the bitstream alone 35.54 ms | lists 22.99, commands 1.48, the GPU 37.10, the queue's thread idle 115.83 ms | FFmpeg's own decoding 58.10 ms |
+PASS: dense.mkv, 5 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| dense.mkv | 5 threads | 25.4 pictures a second, 39.41 ms each | the bitstream alone 23.26 ms | lists 22.85, commands 1.44, the GPU 37.45, the queue's thread idle 77.91 ms | FFmpeg's own decoding 39.41 ms |
+  never run: 320 of 320 luma shaders of 8x8 blocks, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  never run: 20 of 20 chroma shaders of 8x8 blocks, 0 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 8 of 8 kinds of residual, 0 first
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 6 of 6 kinds of intra blocks, 0 first
+h264gpu: 7 checks, 0 failures
+exit: status 0
