@@ -1,5 +1,5 @@
 // A clip decoded as a player would, by h264_queue: FFmpeg's frame threads, the queue's thread and the GPU at once.
-// `play`: how fast. `verify`: every frame against FFmpeg's own, in the order they are shown.
+// `play`: how fast, after the bitstream alone and all of FFmpeg's own decoding, for comparison. `verify`: every frame against FFmpeg's own, in the order they are shown.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -121,7 +121,7 @@ void play(const char *name, int limit, int threads, bool verify)
 	AVFormatContext *format = NULL;
 	AVCodecContext *c = NULL, *own = NULL;
 	int stream = -1, count = 0, shown = 0, wrong = 0, parsed = 0;
-	double parse_ms = 0, ms = 0;
+	double parse_ms = 0, own_ms = 0, ms = 0;
 	bool good = false;
 	AVPacket *packet = av_packet_alloc();
 	snprintf(path, sizeof(path), "samples/%s", name);
@@ -153,6 +153,12 @@ void play(const char *name, int limit, int threads, bool verify)
 		parse_ms = decode(c, NULL, count, false, &parsed, &wrong);
 		avcodec_free_context(&c);
 		wrong += error != 0;
+		// And FFmpeg's own decoding.
+		int frames = 0;
+		if (!(c = context_for(p, threads)) || avcodec_open2(c, decoder, NULL) < 0)
+			goto done;
+		own_ms = decode(c, NULL, count, false, &frames, &wrong) / (frames ? frames : 1);
+		avcodec_free_context(&c);
 	}
 	if (!(c = context_for(p, threads)))
 		goto done;
@@ -170,8 +176,8 @@ done:
 	check(good, text);
 	if (!verify && shown)
 		xsdk_log_write("| %s | %d threads | %.1f pictures a second, %.2f ms each | the bitstream alone %.2f ms | lists %.2f, commands %.2f, the GPU %.2f,"
-			" the queue's thread idle %.2f ms |", name, threads, shown * 1000 / ms, ms / n, parse_ms / (parsed ? parsed : 1), queue.list_ms / n,
-			queue.send_ms / n, queue.gpu_ms / n, queue.wait_ms / n);
+			" the queue's thread idle %.2f ms | FFmpeg's own decoding %.2f ms |", name, threads, shown * 1000 / ms, ms / n, parse_ms / (parsed ? parsed : 1), queue.list_ms / n,
+			queue.send_ms / n, queue.gpu_ms / n, queue.wait_ms / n, own_ms);
 	h264_queue_close(&queue);
 	for (int i = 0; i < count; i++)
 		av_packet_free(&packets[i]);
