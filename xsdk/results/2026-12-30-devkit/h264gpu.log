@@ -1,0 +1,30 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+PASS: a film's: a tenth of the blocks
+| a film's: a tenth of the blocks | 18376 cells | GPU 0.63 ms, 32 draws | CPU: lists 6.76 ms, the plain C 81.9 ms |
+PASS: half the blocks
+| half the blocks | 86384 cells | GPU 1.87 ms, 32 draws | CPU: lists 8.86 ms, the plain C 355.9 ms |
+PASS: every block, 4x4
+| every block, 4x4 | 171331 cells | GPU 2.28 ms, 12 draws | CPU: lists 9.44 ms, the plain C 631.9 ms |
+PASS: every block, 8x8
+| every block, 8x8 | 171153 cells | GPU 3.31 ms, 12 draws | CPU: lists 7.63 ms, the plain C 747.1 ms |
+PASS: Intra16x16
+| Intra16x16 | 76448 cells | GPU 1.68 ms, 24 draws | CPU: lists 8.67 ms, the plain C 298.1 ms |
+PASS: Intra16x16's DCs alone
+| Intra16x16's DCs alone | 16320 cells | GPU 0.55 ms, 8 draws | CPU: lists 6.60 ms, the plain C 86.4 ms |
+PASS: half the blocks, scaling lists
+| half the blocks, scaling lists | 86624 cells | GPU 2.29 ms, 32 draws | CPU: lists 8.85 ms, the plain C 357.1 ms |
+PASS: every block, 8x8, once more
+| every block, 8x8, once more | 171303 cells | GPU 3.28 ms, 12 draws | CPU: lists 7.61 ms, the plain C 747.6 ms |
+| 500 passes of 1 8x8 blocks, 0 KB flushed after each | 1.41 ms |
+| 500 passes of 1 8x8 blocks, 4 KB flushed after each | 4.49 ms |
+| 500 passes of 1 8x8 blocks, 6120 KB flushed after each | 4.49 ms |
+| 500 passes of 16 8x8 blocks, 0 KB flushed after each | 1.53 ms |
+| 500 passes of 16 8x8 blocks, 4 KB flushed after each | 4.93 ms |
+| 500 passes of 16 8x8 blocks, 6120 KB flushed after each | 4.93 ms |
+| 500 passes of 256 8x8 blocks, 0 KB flushed after each | 9.50 ms |
+| 500 passes of 256 8x8 blocks, 4 KB flushed after each | 14.54 ms |
+| 500 passes of 256 8x8 blocks, 6120 KB flushed after each | 14.55 ms |
+h264gpu: 8 checks, 0 failures
+exit: status 0

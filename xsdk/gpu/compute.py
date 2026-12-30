@@ -1,0 +1,375 @@
+"""A small compiler for shaders that compute: vertex shaders that read memory by address and write it (memory export),
+with nothing drawn. A shader is written as Python that works on vectors of four floats; this turns it into the text
+xsdk's assembler takes, with registers allocated, fetches grouped and unused lanes left out.
+
+    s = Shader()
+    entry = s.fetch(0, s.index, "32_32", stride=2)       # stream 0's dwords 2 * index and the one after
+    s.export4(entry.y * 4, C(0), [a, b, c, d])           # four elements from entry.y * 4 on, through the stream in c0
+    program = s.compile()
+
+Whole numbers below 2^24 are exact. Literals are gathered in Literals, one table for all of a library's shaders, which
+the program sets once from c(Literals.first) on.
+"""
+import math
+
+LANES = "xyzw"
+
+
+class Value:
+    """Four lanes of a node's result, or of a constant register, each from any lane of it."""
+
+    def __init__(self, node, swizzle=(0, 1, 2, 3), negate=False):
+        self.node, self.swizzle, self.negate = node, tuple(swizzle), negate
+
+    def __getattr__(self, name):
+        if name.startswith("_") or not name or any(c not in LANES for c in name):
+            raise AttributeError(name)
+        picked = [self.swizzle[LANES.index(c)] for c in name]
+        return Value(self.node, (picked * 4)[:4] if len(picked) in (1, 2, 4) else picked + picked[-1:], self.negate)
+
+    def __neg__(self):
+        return Value(self.node, self.swizzle, not self.negate)
+
+    def __add__(self, other):
+        return op("add", self, other)
+
+    __radd__ = __add__
+
+    def __sub__(self, other):
+        return op("add", self, -as_value(other))
+
+    def __rsub__(self, other):
+        return op("add", other, -self)
+
+    def __mul__(self, other):
+        return op("mul", self, other)
+
+    __rmul__ = __mul__
+
+
+class Node:
+    def __init__(self, name, sources, **more):
+        self.name, self.sources, self.more = name, list(sources), more
+
+
+def as_value(v):
+    if isinstance(v, Value):
+        return v
+    if isinstance(v, (int, float)):
+        v = (v,) * 4
+    return Value(Node("literal", (), numbers=tuple(float(n) for n in v)))
+
+
+def op(name, *sources):
+    return Value(Node(name, [as_value(v) for v in sources]))
+
+
+def C(register):
+    """A constant register the program sets."""
+    return Value(Node("constant", (), register=register))
+
+
+def floor(v):
+    return op("floor", v)
+
+
+def fract(v):
+    return op("frc", v)
+
+
+def low(a, b):
+    return op("min", a, b)
+
+
+def high(a, b):
+    return op("max", a, b)
+
+
+def clamp(v, a, b):
+    return low(high(v, a), b)
+
+
+def absolute(v):
+    return high(v, -v)
+
+
+def dot(a, b):
+    return op("dp4", a, b).x
+
+
+def at_least(a, b):
+    """1 in the lanes where a >= b, else 0."""
+    return op("sge", a, b)
+
+
+def above(a, b):
+    return op("sgt", a, b)
+
+
+def equal(a, b):
+    return op("seq", a, b)
+
+
+def choose(test, a, b):
+    """a in the lanes where test > 0, else b."""
+    return op("cndgt", test, a, b)
+
+
+def pack(*lanes):
+    """The x lanes of up to four values as one vector."""
+    lanes = [as_value(v) for v in lanes]
+    lanes += [lanes[-1]] * (4 - len(lanes))
+    return Value(Node("pack", lanes))
+
+
+def transpose(a, b, c, d):
+    return [pack(*(getattr(v, lane) for v in (a, b, c, d))) for lane in LANES]
+
+
+class Literals:
+    """The literals of every shader compiled with it, from constant register first on."""
+
+    def __init__(self, first, limit=256):
+        self.first, self.limit, self.rows = first, limit, []
+
+    def find(self, numbers):
+        """A register and swizzle that hold the numbers; None stands for a lane nobody reads."""
+        wanted = {n for n in numbers if n is not None}
+        for i, row in enumerate(self.rows):
+            if len(set(row) | wanted) <= 4:
+                row += [n for n in sorted(wanted) if n not in row]
+                break
+        else:
+            i, row = len(self.rows), sorted(wanted)
+            self.rows.append(row)
+            if self.first + i >= self.limit:
+                raise ValueError("too many literals")
+        return self.first + i, [0 if n is None else row.index(n) for n in numbers]
+
+
+class Shader:
+    REGISTERS = 64
+
+    def __init__(self):
+        self.index = Value(Node("index", ())).x
+        self.exports = []
+
+    def fetch(self, stream, index, layout, stride, offset=0, signed=False, swizzle=None):
+        """The element of a stream at dword index * stride + offset; whole numbers unless the layout is a FLOAT one."""
+        node = Node("fetch", (as_value(index),), stream=stream, layout=layout, stride=stride, offset=offset, signed=signed)
+        value = Value(node)
+        return getattr(value, swizzle) if swizzle else value
+
+    def export4(self, index, stream, values, groups=1):
+        """Writes elements index to index + 3. groups: how many groups of four elements from an even one they touch."""
+        assert 1 <= len(values) <= 4
+        self.exports.append(Node("export", [as_value(index), stream] + [as_value(v) for v in values], groups=groups))
+
+    # Compiling, step by step.
+
+    def _order(self):
+        """All nodes, sources before what reads them, in the order the exports ask for them."""
+        order, seen = [], set()
+
+        def visit(node):
+            if id(node) in seen:
+                return
+            seen.add(id(node))
+            for v in node.sources:
+                visit(v.node)
+            order.append(node)
+        for node in self.exports:
+            visit(node)
+        return order
+
+    @staticmethod
+    def _read(node, lanes):
+        """Which lanes of each source the node reads to give these lanes."""
+        if node.name == "export":
+            return [{0}] + [set(range(4))] * (len(node.sources) - 1)
+        if node.name == "fetch":
+            return [{0}]
+        if node.name == "dp4":
+            return [set(range(4))] * 2
+        if node.name == "pack":
+            return [{0} if i in lanes else set() for i in range(4)]
+        return [lanes] * len(node.sources)
+
+    def _fuse(self, order):
+        """Products with one reader, an addition, become part of it."""
+        readers = {}
+        for node in order:
+            for v in node.sources:
+                readers[id(v.node)] = readers.get(id(v.node), 0) + 1
+        for node in order:
+            if node.name != "add":
+                continue
+            for i in (0, 1):
+                v = node.sources[i]
+                if v.node.name == "mul" and readers[id(v.node)] == 1:
+                    a, b = (Value(f.node, [f.swizzle[k] for k in v.swizzle], f.negate) for f in v.node.sources)
+                    node.name, node.sources = "mad", [-a if v.negate else a, b, node.sources[1 - i]]
+                    break
+
+    def compile(self, literals):
+        order = self._order()
+        self._fuse(order)
+        order = self._order()
+        demand = {id(n): set() for n in order}
+        for node in reversed(order):
+            lanes = demand[id(node)]
+            for v, read in zip(node.sources, self._read(node, lanes)):
+                demand[id(v.node)] |= {v.swizzle[k] for k in read}
+
+        real = [n for n in order if n.name not in ("literal", "constant", "index")]
+        left = {}
+        for node in real:
+            for source in {id(v.node) for v in node.sources}:
+                left[source] = left.get(source, 0) + 1
+        place, free, top = {}, list(range(1, self.REGISTERS)), 0
+        lines, state = [], {"kind": None, "count": 0}
+        fetched = set()     # registers a fetch has written since the last wait
+        for node in order:
+            if node.name == "index":
+                place[id(node)] = 0
+
+        def put(text, kind, reads):
+            if state["kind"] != kind or state["count"] == (4 if kind == "fetch" else 6):
+                lines.append("exec")
+                state.update(kind=kind, count=0)
+            if fetched & reads:
+                lines.append("serialize")
+                fetched.clear()
+            lines.append(text)
+            state["count"] += 1
+
+        def source(v, read, reads, one=False):
+            """The operand's text."""
+            if v.node.name == "literal":
+                numbers = [v.node.more["numbers"][v.swizzle[k]] if k in read else None for k in range(4)]
+                if all(n is None or n <= 0 for n in numbers) and any(numbers) and not v.negate:
+                    register, swizzle = literals.find([None if n is None else -n + 0.0 for n in numbers])
+                    negate = True
+                else:
+                    register, swizzle = literals.find(numbers)
+                    negate = v.negate
+                text = f"c{register}"
+            else:
+                swizzle, negate = v.swizzle, v.negate
+                if v.node.name == "constant":
+                    text = f"c{v.node.more['register']}"
+                else:
+                    register = place[id(v.node)]
+                    reads.add(register)
+                    text = f"r{register}"
+            if one:
+                return f"{text}.{LANES[swizzle[0]]}"
+            some = swizzle[min(read)] if read else 0
+            return ("-" if negate else "") + text + "." + "".join(LANES[swizzle[k] if k in read else some] for k in range(4))
+
+        def release(node):
+            for key in {id(v.node) for v in node.sources}:
+                if key in left:
+                    left[key] -= 1
+                    if not left[key] and key in place:
+                        free.append(place[key])
+                        free.sort()
+
+        def take():
+            nonlocal top
+            if not free:
+                raise ValueError("out of registers")
+            top = max(top, free[0])
+            return free.pop(0)
+
+        def emit(node):
+            lanes = demand[id(node)]
+            mask = "".join(LANES[k] if k in lanes else "_" for k in range(4))
+            needs = self._read(node, lanes)
+            reads = set()
+            if node.name == "export":
+                lines.append(f"alloc export = {node.more['groups']}")
+                state["kind"] = None
+                texts = [source(v, r, reads) for v, r in zip(node.sources, needs)]
+                unit = source(as_value((0, 1, 0, 0)), {0, 1, 2, 3}, reads)
+                put(f"mad eA, {texts[0].rsplit('.', 1)[0]}.{texts[0][-4] * 4}, {unit}, {texts[1]}", "alu", reads)
+                for i, text in enumerate(texts[2:]):
+                    put(f"max eM{i}, {text}, {text}", "alu", reads)
+                state["kind"] = None
+                release(node)
+                return
+            if node.name == "fetch":
+                more = node.more
+                if node.sources[0].node.name in ("literal", "constant") or node.sources[0].negate:
+                    raise ValueError("a fetch's index has to be a register")
+                index = source(node.sources[0], {0}, reads, one=True)
+                release(node)
+                register = place[id(node)] = take()
+                attributes = f"DataFormat=FMT_{more['layout']}, Stride={more['stride']}, Offset={more['offset']}"
+                if not more["layout"].endswith("FLOAT"):
+                    attributes += ", NumFormat=integer"
+                if more["signed"]:
+                    attributes += ", Signed=true"
+                put(f"vfetch_full r{register}.{mask}, {index}, vf{more['stream']}, {attributes}", "fetch", reads)
+                fetched.add(register)
+                return
+            if node.name == "pack":
+                # Written a source at a time, so it can't share a register with one read later.
+                register = place[id(node)] = take()
+                groups = {}
+                for k in sorted(lanes):
+                    v = node.sources[k]
+                    groups.setdefault((id(v.node) if v.node.name != "literal" else "literal", v.negate), []).append(k)
+                for keys in groups.values():
+                    reads = set()
+                    if node.sources[keys[0]].node.name == "literal":
+                        numbers = [0.0] * 4
+                        for k in keys:
+                            numbers[k] = node.sources[k].node.more["numbers"][0]
+                        v = Value(Node("literal", (), numbers=tuple(numbers)), negate=node.sources[keys[0]].negate)
+                    else:
+                        first = node.sources[keys[0]]
+                        v = Value(first.node, [node.sources[k].swizzle[0] if k in keys else 0 for k in range(4)], first.negate)
+                    text = source(v, set(keys), reads)
+                    put(f"max r{register}." + "".join(LANES[k] if k in keys else "_" for k in range(4)) + f", {text}, {text}",
+                        "alu", reads)
+                release(node)
+                return
+            texts = [source(v, r, reads) for v, r in zip(node.sources, needs)]
+            release(node)
+            register = place[id(node)] = take()
+            if len(texts) == 1:
+                texts *= 1
+            put(f"{node.name} r{register}.{mask}, " + ", ".join(texts), "alu", reads)
+
+        lines += ["alloc position"]
+        put("max oPos, {0}, {0}".format(source(as_value((-8, -8, 0, 1)), {0, 1, 2, 3}, set())), "alu", set())
+        lines += ["alloc interpolators"]
+        state["kind"] = None
+        put("max o0, {0}, {0}".format(source(as_value(0), {0, 1, 2, 3}, set())), "alu", set())
+        state["kind"] = None
+
+        done, waiting = {id(n) for n in order if n.name in ("literal", "constant", "index")}, list(real)
+        while waiting:
+            def ready(n):
+                return all(id(v.node) in done for v in n.sources)
+            if waiting[0].name == "fetch":
+                # The other fetches that can go with it, up to a block's.
+                batch = [n for n in waiting if n.name == "fetch" and ready(n)][:4]
+            else:
+                batch = waiting[:1]
+            for node in batch:
+                emit(node)
+                waiting.remove(node)
+                done.add(id(node))
+        last = max(i for i, line in enumerate(lines) if line == "exec")
+        lines[last] = "exece"
+        return Program("\n".join(lines), max(top, 1))
+
+
+class Program:
+    def __init__(self, text, top):
+        self.text, self.top = text, top
+        rows = text.splitlines()
+        self.fetches = sum(row.startswith("vfetch") for row in rows)
+        self.alu = sum(not row.startswith(("exec", "alloc", "serialize", "vfetch")) for row in rows)

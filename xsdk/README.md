@@ -198,7 +198,30 @@ export) for each point drawn. No decoder here does that. `tests/memexport` asked
   cross groups, elements were lost without an error; with 2 every word was right. Xenia writes them all, so only the console shows it.
 - **Flush before the CPU reads:** at the fence the last words may still be in the GPU's cache. The flush of a resolve works;
   `EVENT_WRITE_SHD` with `CACHE_FLUSH_TS` hangs the GPU.
-- **Not tried:** exports of 16-bit integers, which their packed samples use.
+- **Exports of 16-bit integers** are right too (`tests/h264gpu`, below).
+
+**H.264's residual** (`gpu/`, `tests/h264gpu`): the first stage of a decoder that leaves the samples to the GPU. `h264_records.h`
+is what the processor hands on for a picture and `h264_lists.h` turns it into the shaders' lists; `h264_residual.py` has the
+shaders, 12 of them, which scale the levels and do the inverse transforms. `compute.py` compiles them, and is there for
+the stages to come, HEVC's too. The records, lists and residual shaders come from
+https://github.com/GOffrier-DEV/FFmpeg (d53f852), whose author allowed their use here under the LGPL 2.1 or later on
+2026-12-30. The shaders were rewritten for this compiler, with rows of samples where theirs have columns.
+
+The coefficients are random and no stream is decoded. All 8 checks on the devkit gave what the standard's arithmetic does,
+to the bit (`results/2026-12-30-devkit/h264gpu.log`), for 1920x1088 with every kind of transform and with scaling lists:
+
+| A frame with | GPU | CPU, writing the lists |
+|---|---|---|
+| a tenth of the blocks coded | 0.6 ms | 6.8 ms |
+| half the blocks | 1.9 ms | 8.9 ms |
+| every block, 4x4 | 2.3 ms | 9.4 ms |
+| every block, 8x8 | 3.3 ms | 7.6 ms |
+
+The lists include the intra prediction's and the motion compensation's; they are written on one thread and could be spread over four pieces.
+
+**A barrier costs 6 to 10 us:** 500 small draws took 1.4 ms, and 4.5 ms with a flush after each, whether of 4 KB or
+6 MB. Intra prediction and the loop filter go along the picture's diagonals, 254 steps at 1080p, with a barrier or two
+a step, so that waiting alone would be 2 to 5 ms a frame. The filter's own work isn't in that.
 
 **Motion compensation** (`tests/mcgpu`): H.264's luma prediction for a whole 1080p frame, all 16 quarter-pel positions, in
 64 vertex shaders of this branch's own. Each point drawn is a 4x4 block. The vectors are random and the reference is made

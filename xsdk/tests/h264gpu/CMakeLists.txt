@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.25)
+project(h264gpu C)
+add_executable(h264gpu main.c)
+set_target_properties(h264gpu PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_compile_options(h264gpu PRIVATE -O2 -Wall -fno-strict-aliasing -fno-tree-vectorize -fno-tree-slp-vectorize)
+xsdk_add_xex(h264gpu TITLE_ID 0x48344750 NAME "H.264 on the GPU")
