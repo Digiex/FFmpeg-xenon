@@ -157,10 +157,11 @@ class Literals:
 class Shader:
     REGISTERS = 64
     # Fetches from one address within so many dwords go together: a full fetch reads them all, at most the 8 of a prefetch,
-    # and mini fetches take their parts. 1: every fetch by itself, as mini fetches bring wrong data on the console so far
-    # (tests/gpucost), though not in Xenia.
-    TOGETHER = 1
-    BLOCK = 6       # instructions of an exec
+    # and mini fetches take their parts. 1: every fetch by itself. A miss costs the same 24 ns either way (tests/gpucost).
+    TOGETHER = 8
+    # Instructions of an exec, and fetches. The console forgets a full fetch's address after four fetches of a block:
+    # a fifth, a mini one, brings something else. Xenia doesn't show it.
+    BLOCK, FETCHES = 6, 4
 
     def __init__(self):
         self.index = Value(Node("index", ())).x
@@ -251,7 +252,7 @@ class Shader:
                 place[id(node)] = 0
 
         def put(text, kind, reads):
-            if state["kind"] != kind or state["count"] == self.BLOCK:
+            if state["kind"] != kind or state["count"] == (self.FETCHES if kind == "fetch" else self.BLOCK):
                 lines.append("exec")
                 state.update(kind=kind, count=0)
             if fetched & reads:
@@ -316,7 +317,7 @@ class Shader:
                 group = [left[0]]
                 for n in same[1:]:
                     offsets = [(m.more["offset"], m.more["offset"] + words(m)) for m in group + [n]]
-                    if max(o[1] for o in offsets) - min(o[0] for o in offsets) <= self.TOGETHER and len(group) < self.BLOCK:
+                    if max(o[1] for o in offsets) - min(o[0] for o in offsets) <= self.TOGETHER and len(group) < self.FETCHES:
                         group.append(n)
                 left = [n for n in left if n not in group]
                 groups.append(sorted(group, key=lambda n: n.more["offset"]))
@@ -324,7 +325,7 @@ class Shader:
 
         def emit_fetches(group):
             """A full fetch and the mini fetches with it, in one block, as they share an address."""
-            if state["kind"] == "fetch" and state["count"] + len(group) > self.BLOCK:
+            if state["kind"] == "fetch" and state["count"] + len(group) > self.FETCHES:
                 state["kind"] = None
             first = group[0].more["offset"]
             count = max(n.more["offset"] + words(n) for n in group) - first

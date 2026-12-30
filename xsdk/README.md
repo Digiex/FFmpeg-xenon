@@ -282,9 +282,9 @@ above is over 40 pictures, so the two aren't quite the same work.
 | A fetch from anywhere in 1 MB | 24 ns, though the vertex's next fetch takes the following dword of the same 32 bytes |
 | A draw of 16 points | 0.2 us, 1.9 with a flush after it; 1.5 and 9.8 with 512 instructions |
 
-So memory's reads decide, by their number and not their size. The shaders here take each dword with a fetch of its own. Fetching up to eight
-at once (`TOGETHER` in `compute.py`: a full fetch and mini fetches after it) costs a quarter or less, but the data came out wrong on the console,
-while Xenia has it right.
+So memory's reads decide, by their number and not their size. `compute.py` fetches dwords from one address together, up to four with a full fetch
+and mini fetches after it: a miss then costs 25 ns for the four and not 96. **The console forgets the address after four fetches of
+a block:** a fifth, a mini one, brings something else (`gpucost-encodings.log`). Xenia has it right.
 
 **Following the edges that are really filtered gains little:** if a macroblock only waits for a neighbour whose shared edge has a strength and a QP
 that filter it, the film still needs 326 passes on average for 374 (counted on the PC, 300 pictures).

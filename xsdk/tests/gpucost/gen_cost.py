@@ -55,7 +55,7 @@ def reads(count, together, spread, layout="8_8_8_8", size=1):
 def words(block=6, together=8, layout="8_8_8_8", backwards=False):
     """Copies eight dwords."""
     s = Shader()
-    s.BLOCK, s.TOGETHER = block, together
+    s.FETCHES, s.TOGETHER = block, together
     at = s.index * 8
     order = range(7, -1, -1) if backwards else range(8)
     v = {n: s.fetch(1, at, layout, 1, n) for n in order}
