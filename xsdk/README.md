@@ -138,7 +138,7 @@ thread too.
 ## Bitstreams and inverse DCTs (2026-12-30)
 
 Four changes to what the decoders' C spent on the integer unit, together 0 to 70% faster on the devkit. All decode as
-before: `tests/ffcheck`'s clips, 16 unusual H.264 and HEVC streams (PCM macroblocks, MBAFF, field pictures, 4:2:2, 4:4:4,
+before in Xenia and on the PC: `tests/ffcheck`'s clips, 16 unusual H.264 and HEVC streams (PCM macroblocks, MBAFF, field pictures, 4:2:2, 4:4:4,
 lossless, small slices) and WMV 8, WMV 9 and VC-1 ones in Xenia against the PC, and `tests/checkasm`.
 
 - **Unaligned integers** (`libavutil/ppc/intreadwrite.h`): one load each. The build's `-mstrict-align` made them four or
@@ -171,6 +171,9 @@ logs in `results/2026-12-30-devkit`):
 | VC-1 | 16.9 | 17.7 | 53.1 | 55.1 | +4% |
 | VP9 | 16.6 | 16.6 | 49.4 | 49.3 | 0 |
 
+- **Whole clips haven't been compared with the PC's on the console:** codecbench only times. Run `tests/ffcheck` there
+  before shipping this.
+- The speeds are for all four changes together; none was measured alone.
 - One run each, so differences of 1 to 2% may be noise. The last column is 6 threads', WMV 8's 1.
 - `tests/idctcheck` passed all 9 checks there. A full DCT took 1418 to 2324 ns in C and 676 to 805 ns in VMX128.
 - `micro.xex`, cycles each: a shift by a register 16, a record form (`andi.`) 14, an unaligned `lwz` 2.4 but **56 where it
@@ -185,21 +188,24 @@ is where most of its lead at 1080p comes from.
 GOffrier-DEV's fork has the CPU read the stream into lists, and vertex shaders do the rest, writing to memory (memory
 export) for each point drawn. Nothing here does that yet. `tests/memexport` asked whether it can, without its code:
 
-- **It works from xsdk.** Hand-assembled shaders wrote every word right on the devkit: 324 million vertices a second writing
+- **Writing works from xsdk.** Hand-assembled shaders wrote every word right on the devkit: 324 million vertices a second writing
   4 elements of 4 bytes each, 5.2 GB/s, so a 1080p frame's 3.1 MB in 0.6 ms. That's the ceiling for writing alone; no
   decoding was timed.
-- **The shader's `alloc` must count the groups of 4 elements a vertex writes in.** With too few, elements are lost without
-  an error. Xenia writes them all, so only the console shows it.
+- **The shader's `alloc` seems to count the groups of 4 elements a vertex writes in.** With 1 for 3 or 5 vectors that
+  cross groups, elements were lost without an error; with 2 every word was right. Xenia writes them all, so only the console shows it.
 - **Flush before the CPU reads:** at the fence the last words may still be in the GPU's cache. The flush of a resolve works;
   `EVENT_WRITE_SHD` with `CACHE_FLUSH_TS` hangs the GPU.
+- **Not tried:** a draw fetching what the one before exported, exports of 16-bit integers, which their packed samples use,
+  and exporting while the interface is drawn.
 
 **What's missing:**
 
 1. **The shader compiler:** xost's assembler writes memory exports, its compiler doesn't. It needs an export and a vertex
-   fetch at a computed index, which their HLSL has in `asm` blocks (about 2,000 lines of HLSL, built in many variants).
+   fetch at a computed index, which their HLSL has in `asm` blocks (about 2,400 statements of HLSL, built in many variants).
 2. **Registers:** xsdk gives vertex shaders 64 of 128; their decoder takes 112 while it runs. Either its shaders fit in 64 or
    xsdk switches the split between passes, which it hasn't tried.
-3. **The driver code:** their 650 lines on Direct3D (H.264 and VC-1) to xsdk's calls, and the lists their CPU side writes.
+3. **The driver code:** their C++ for Direct3D and the lists the CPU side writes, about 2,500 statements for H.264 and
+   1,700 for VC-1, to xsdk's calls.
 4. **Sharing the GPU with the interface:** there's one command stream. The decoder would submit from the thread that draws, a
    part of a frame at a time, and put back what it changed; while it runs, the interface waits.
 5. **Stale samples:** a pass reading what another just wrote can see old data in the texture cache; their comments describe
