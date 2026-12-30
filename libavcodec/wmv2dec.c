@@ -37,6 +37,11 @@
 #include "wmv2.h"
 #include "wmv2data.h"
 #include "wmv2dec.h"
+#if HAVE_VMX128
+#include "libavutil/cpu.h"
+#include "libavutil/ppc/cpu.h"
+#include "ppc/idctdsp_vmx128.h"
+#endif
 
 typedef struct WMV2DecContext {
     MSMP4DecContext ms;
@@ -177,6 +182,10 @@ static av_cold void wmv2_mspel_init(WMV2DecContext *w)
     w->put_mspel_pixels_tab[5] = put_mspel8_mc12_c;
     w->put_mspel_pixels_tab[6] = put_mspel8_mc22_c;
     w->put_mspel_pixels_tab[7] = put_mspel8_mc32_c;
+#if HAVE_VMX128
+    if (PPC_ALTIVEC(av_get_cpu_flags()))
+        ff_wmv2_mspel_init_vmx128(w->put_mspel_pixels_tab);
+#endif
 }
 
 void ff_mspel_motion(MPVContext *const s, uint8_t *dest_y,

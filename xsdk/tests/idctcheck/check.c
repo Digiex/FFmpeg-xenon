@@ -1,6 +1,7 @@
 // The 8x8 inverse DCTs (MPEG-1/2/4 and Motion JPEG's, WMV 8's, Xvid's) on random blocks: the results of those FFmpeg
 // picks for this CPU (VMX128 on the console) must be the C functions', in the whole picture, so a write beside the
 // block fails too. Then the time a call, for a block with 3 coefficients and for a full one.
+// Then WMV 8's motion filters, against a plain version here.
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -13,6 +14,7 @@
 #include "libavcodec/avcodec.h"
 #include "libavcodec/idctdsp.h"
 #include "libavcodec/wmv2dsp.h"
+#include "libavcodec/ppc/idctdsp_vmx128.h"
 
 enum { STRIDE = 32, ROWS = 24, ROUNDS = 40000, TIMED = 20000 };
 
@@ -71,6 +73,54 @@ static void run(const IDCTDSPContext *dsp, int function, uint8_t *dest, int16_t 
 		dsp->idct(coefs);
 }
 
+// WMV 8's motion as wmv2dec.c has it: half pixels by (-1, 9, 9, -1), rows first, the vertical filter over rows
+// already rounded; a quarter in x is the average with the column of whole pixels beside it.
+static int half_pel(const uint8_t *p, int step)
+{
+	const int v = (9 * (p[0] + p[step]) - (p[-step] + p[2 * step]) + 8) >> 4;
+	return v < 0 ? 0 : v > 255 ? 255 : v;
+}
+
+static void motion(uint8_t *dst, const uint8_t *src, int x, int y)
+{
+	uint8_t rows[11 * 8];
+	for (int i = 0; i < 11 * 8; i++)
+		rows[i] = half_pel(src + (i / 8 - 1) * STRIDE + i % 8, 1);
+	for (int i = 0; i < 64; i++) {
+		const uint8_t *const s = src + i / 8 * STRIDE + i % 8, *const whole = s + (x == 3);
+		const int across = y ? half_pel(rows + 8 + i, 8) : rows[8 + i], down = y ? half_pel(whole, STRIDE) : *whole;
+		dst[i / 8 * STRIDE + i % 8] = x == 0 ? down : x == 2 ? across : (across + down + 1) >> 1;
+	}
+}
+
+static bool check_motion(void)
+{
+	void (*tab[8])(uint8_t *, const uint8_t *, ptrdiff_t) = { 0 };
+	static uint8_t source[STRIDE * ROWS] __attribute__((aligned(128)));
+	bool good = true;
+	ff_wmv2_mspel_init_vmx128(tab);
+	for (int m = 1; m < 8; m++) {
+		const int x = m & 3, y = m & 4 ? 2 : 0;
+		int bad = 0;
+		for (int round = 0; round < ROUNDS / 4; round++) {
+			for (int i = 0; i < STRIDE * ROWS; i++)
+				source[i] = round & 1 ? next(256) : 255 * next(2);
+			const uint8_t *const s = source + 4 * STRIDE + 1 + next(20);
+			const int at = 4 * STRIDE + 8 * next(3);
+			memset(out, 0x5A, sizeof(out));
+			motion(out[0] + at, s, x, y);
+			tab[m](out[1] + at, s, STRIDE);
+			bad += memcmp(out[0], out[1], sizeof(out[0])) != 0;
+		}
+		const double begin = now();
+		for (int i = 0; i < TIMED; i++)
+			tab[m](out[1] + 4 * STRIDE + 8, source + 4 * STRIDE + 5, STRIDE);
+		xsdk_log_write("wmv2 motion %d,%d: %.0f ns%s", x, y, (now() - begin) * 1e9 / TIMED, bad ? " FAILED" : "");
+		good &= !bad;
+	}
+	return good;
+}
+
 int main(void)
 {
 	static const struct { const char *name; int algorithm; bool wmv2; } kinds[] = {
@@ -124,6 +174,8 @@ int main(void)
 				xsdk_log_write("FAILED: %d of %d blocks", bad, ROUNDS);
 		}
 	}
+	checks++;
+	failures += !check_motion();
 	xsdk_log_write("idctcheck: %d checks, %d failures", checks, failures);
 	return failures != 0;
 }

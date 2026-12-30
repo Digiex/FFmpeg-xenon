@@ -1,5 +1,5 @@
 /*
- * The VMX128 inverse DCTs
+ * The VMX128 inverse DCTs, and the motion of WMV 8
  *
  * This file is part of FFmpeg.
  *
@@ -21,10 +21,16 @@
 #ifndef AVCODEC_PPC_IDCTDSP_VMX128_H
 #define AVCODEC_PPC_IDCTDSP_VMX128_H
 
+#include <stddef.h>
+#include <stdint.h>
+
 struct IDCTDSPContext;
 
 /* Replace the C functions c has with those of the same results. */
 void ff_idctdsp_init_vmx128(struct IDCTDSPContext *c);
 void ff_wmv2dsp_init_vmx128(struct IDCTDSPContext *c);
+
+/* WMV 8's motion: tab is the decoder's put_mspel_pixels_tab. */
+void ff_wmv2_mspel_init_vmx128(void (*tab[8])(uint8_t *dst, const uint8_t *src, ptrdiff_t stride));
 
 #endif /* AVCODEC_PPC_IDCTDSP_VMX128_H */
