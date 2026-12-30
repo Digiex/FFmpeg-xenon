@@ -265,6 +265,17 @@ clip's name in `list.txt`; `h264gpu-verify.log`), raw macroblocks included. How 
 | the same at 25 Mbit/s | 3 | 21.5 | 35.5 ms | 23.0 ms | 37.1 ms | 58.1 ms |
 | | 5 | 25.4 | 23.3 ms | 22.9 ms | 37.5 ms | 39.4 ms |
 
+Those are from before the shaders fetched several dwords at once ("What a vertex costs", below). With that (`h264gpu-play-together.log`):
+
+| 1080p | FFmpeg's threads | Pictures a second | GPU |
+|---|---|---|---|
+| film, 10 Mbit/s | 4 | 31.7 | 29.0 ms |
+| | 5 | 32.9 | 29.2 ms |
+| the same at 25 Mbit/s | 5 | 28.1 | 32.4 ms |
+
+Of a film's picture prediction now takes 8.4 ms and not 11.4, the filter 13.6. With 96 of 128 registers for vertex shaders the stages take
+0.9 ms less, but changing the share isn't in that.
+
 From 4 threads on the GPU is what limits it. With all five threads busy FFmpeg alone comes to 24 pictures a second, a film's rate with nothing
 to spare. The logs' "idle" counts the runs before it too, when the queue had nothing to do.
 
