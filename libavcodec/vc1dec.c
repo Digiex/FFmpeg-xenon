@@ -581,6 +581,7 @@ static av_cold void vc1_init_static(void)
                                vc1_if_1mv_mbmode_codes[i], 1, 1, 0);
     }
     ff_msmp4_vc1_vlcs_init_once();
+    ff_vc1_init_ac_coeffs();
 }
 
 /**

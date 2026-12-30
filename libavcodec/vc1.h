@@ -474,4 +474,7 @@ static inline void ff_vc1_await_row(const VC1Context *v, int dir, int row)
                                  av_clip(row >> 4, 0, v->s.mb_height - 1));
 }
 
+/* After ff_vc1_ac_coeff_table is set. */
+void ff_vc1_init_ac_coeffs(void);
+
 #endif /* AVCODEC_VC1_H */

@@ -502,6 +502,37 @@ static inline int vc1_coded_block_pred(MPVContext *const s, int n, int diff)
     return pred ^ diff;
 }
 
+/* A coefficient in one word: its value, the zeros before it, whether it is the
+ * block's last, and the bits it takes, its sign's included (0: more than
+ * AC_COEFF_BITS, or an escape). */
+#define AC_COEFF_BITS 10
+#define AC_COEFF(value, run, last, bits)                                      \
+    ((uint32_t)(value) << 16 | (run) << 8 | (last) << 7 | (bits))
+
+static uint32_t ac_coeffs[8][1 << AC_COEFF_BITS];
+
+av_cold void ff_vc1_init_ac_coeffs(void)
+{
+    for (int set = 0; set < 8; set++) {
+        for (int code = 0; code < 1 << AC_COEFF_BITS; code++) {
+            const VLCElem *const table = ff_vc1_ac_coeff_table[set];
+            const VLCElem e      = table[code >> (AC_COEFF_BITS - AC_VLC_BITS)];
+            const int bits  = e.len;
+
+            /* bits < 0: a longer code */
+            if (bits > 0 && bits < AC_COEFF_BITS && e.sym >= 0 &&
+                e.sym != ff_vc1_ac_sizes[set] - 1) {
+                const int sign  = code >> (AC_COEFF_BITS - 1 - bits) & 1;
+                const int level = vc1_index_decode_table[set][e.sym][1];
+
+                ac_coeffs[set][code] =
+                    AC_COEFF(sign ? -level : level, vc1_index_decode_table[set][e.sym][0],
+                             e.sym >= vc1_last_decode_table[set], bits + 1);
+            }
+        }
+    }
+}
+
 /**
  * Decode one AC coefficient
  * @param v The VC1 context
@@ -511,8 +542,7 @@ static inline int vc1_coded_block_pred(MPVContext *const s, int n, int diff)
  * @param codingset set of VLC to decode data
  * @see 8.1.3.4
  */
-static int vc1_decode_ac_coeff(VC1Context *v, int *last, int *skip,
-                                int *value, int codingset)
+static av_noinline int vc1_decode_ac_coeff_any(VC1Context *v, int codingset, uint32_t *coeff)
 {
     GetBitContext *const gb = &v->gb;
     int index, run, level, lst, sign;
@@ -564,9 +594,29 @@ static int vc1_decode_ac_coeff(VC1Context *v, int *last, int *skip,
         }
     }
 
-    *last  = lst;
-    *skip  = run;
-    *value = (level ^ -sign) + sign;
+    *coeff = AC_COEFF(sign ? -level : level, run, !!lst, 0);
+    return 0;
+}
+
+/* Inline, so that the coefficient stays in registers: through pointers, each of
+ * last, skip and value was loaded right after its store. */
+static av_always_inline int vc1_decode_ac_coeff(VC1Context *v, int *last, int *skip,
+                                                int *value, int codingset)
+{
+    GetBitContext *const gb = &v->gb;
+    uint32_t coeff = ac_coeffs[codingset][show_bits(gb, AC_COEFF_BITS)];
+
+    if (coeff) {
+        skip_bits(gb, coeff & 0x7F);
+        *last = (coeff >> 7 & 1) | (get_bits_left(gb) < -1);
+    } else {
+        const int ret = vc1_decode_ac_coeff_any(v, codingset, &coeff);
+        if (ret < 0)
+            return ret;
+        *last = coeff >> 7 & 1;
+    }
+    *skip  = coeff >> 8 & 0xFF;
+    *value = (int32_t)coeff >> 16;
 
     return 0;
 }
