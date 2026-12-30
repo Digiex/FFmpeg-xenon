@@ -22,6 +22,11 @@
 #include "idctdsp.h"
 #include "mathops.h"
 #include "wmv2dsp.h"
+#if HAVE_VMX128
+#include "libavutil/cpu.h"
+#include "libavutil/ppc/cpu.h"
+#include "ppc/idctdsp_vmx128.h"
+#endif
 
 #define W0 2048
 #define W1 2841 /* 2048*sqrt (2)*cos (1*pi/16) */
@@ -148,6 +153,9 @@ av_cold void ff_wmv2dsp_init(IDCTDSPContext *c)
 
 #if ARCH_MIPS
     ff_wmv2dsp_init_mips(c);
+#elif HAVE_VMX128
+    if (PPC_ALTIVEC(av_get_cpu_flags()))
+        ff_wmv2dsp_init_vmx128(c);
 #endif
     ff_init_scantable_permutation(c->idct_permutation,
                                   c->perm_type);

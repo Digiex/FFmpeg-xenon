@@ -43,6 +43,8 @@
 #include "libavcodec/avcodec.h"
 #include "libavcodec/idctdsp.h"
 
+#include "idctdsp_vmx128.h"
+
 /* VMX128 (Xenon) lacks the integer vector multiplies this code uses. */
 #if HAVE_ALTIVEC && !HAVE_VMX128
 
@@ -270,5 +272,8 @@ av_cold void ff_idctdsp_init_ppc(IDCTDSPContext *c, AVCodecContext *avctx,
             c->perm_type = FF_IDCT_PERM_TRANSPOSE;
         }
     }
+#elif HAVE_VMX128
+    if (PPC_ALTIVEC(av_get_cpu_flags()) && !high_bit_depth)
+        ff_idctdsp_init_vmx128(c);
 #endif /* HAVE_ALTIVEC && !HAVE_VMX128 */
 }
