@@ -91,7 +91,7 @@ that uses them out of the build, so FFmpeg's C code runs there instead:
 
 | Library | AltiVec that stays | AltiVec kept out (C instead) |
 |---|---|---|
-| libavcodec | H.264 IDCTs (4x4, 8x8, DC) and luma loop filter; hpeldsp (MPEG-1/2/4 half-pel MC, with VMX128 versions of those AltiVec leaves to C); blockdsp; videodsp; VP8 full-pel copy; VC-1 ("VC-1" below); MPEG audio (MP2/MP3) and Vorbis DSP | H.264 chroma MC, qpel (luma MC) and weighted prediction; the HEVC 4x4 IDCT; the MPEG IDCT; MPEG-4 GMC; H.263 dequantisation; the VP3/Theora IDCT; me_cmp (an encoder's) |
+| libavcodec | H.264 IDCTs (4x4, 8x8, DC) and luma loop filter; hpeldsp (MPEG-1/2/4 half-pel MC, with VMX128 versions of those AltiVec leaves to C); blockdsp; videodsp; VP8 full-pel copy; VC-1 ("VC-1" below); MPEG audio (MP2/MP3) and Vorbis DSP | H.264 chroma MC, qpel (luma MC) and weighted prediction; the HEVC 4x4 IDCT; the MPEG IDCT (VMX128 instead: "Bitstreams and inverse DCTs" below); MPEG-4 GMC; H.263 dequantisation; the VP3/Theora IDCT; me_cmp (an encoder's) |
 | libavutil | float_dsp (AAC, AC-3, Opus, Vorbis) | |
 | libswscale | float writers, yuv2yuv | the horizontal scaler, `yuv2planeX`, the packed RGB writers, UYVY to RGB32 |
 
@@ -134,6 +134,32 @@ for the PC with both forced on decoded them: the same frames with 1, 2, 3, 6 and
 thread; on the console they are slow ("Every decoder on the devkit" below). What a damaged
 frame decodes to isn't repeatable: the cut-off last frame of a file came out differently from run to run, on one
 thread too.
+
+## Bitstreams and inverse DCTs (2026-12-30, not timed on the console)
+
+Four changes to what the decoders' C spent on the integer unit. **None has been timed on the console yet.** All decode as
+before: `tests/ffcheck`'s clips, 16 unusual H.264 and HEVC streams (PCM macroblocks, MBAFF, field pictures, 4:2:2, 4:4:4,
+lossless, small slices) and WMV 8, WMV 9 and VC-1 ones in Xenia against the PC, and `tests/checkasm`.
+
+- **Unaligned integers** (`libavutil/ppc/intreadwrite.h`): one load each. The build's `-mstrict-align` made them four or
+  eight byte loads with shifts and ors, once for nearly every code read from a stream, in every codec.
+- **CABAC** (`cabac.h`, `cabac_functions.h`, `CABAC_WINDOW`), for H.264 and HEVC: the stream in a 64-bit window, one table
+  entry a bin, and no shift by a register but for an LPS. HEVC's residual decoding reads its bins inline from a local
+  context, as H.264's does: before, each bin's range and offset were stored and loaded right back.
+  `tests/cabaccheck/build.sh` runs it beside FFmpeg's on the PC, and `HOST_CFLAGS=-DCABAC_WINDOW=1 tests/build_host.sh`
+  builds the PC's decoders with it.
+- **Inverse DCTs** (`ppc/idctdsp_vmx128.c`): those of MPEG-1, 2 and 4, Motion JPEG and WMV 7 and 8, and Xvid's, to the
+  bit. VMX128 multiplies only floats, which hold the sums of products exactly once each weight is split in two. WMV 8's
+  quarter-pel motion (`ppc/wmv2_mspel_vmx128.c`) comes with them. `tests/idctcheck` compares both with C and times them.
+- **VC-1's coefficients** (`vc1_block.c`): the run, the value with its sign, and whether it's the last from one table
+  entry for codes of up to 9 bits.
+
+To time them: `tests/idctcheck`, `micro.xex` (`tests/hevcbench`: shifts, record forms, unaligned loads), and
+`tests/codecbench` with the same clips over these libraries and over those of `ceb0e1e9c8`.
+
+The first two and the last follow ideas of [GOffrier-DEV's FFmpeg for the Xbox 360](https://github.com/GOffrier-DEV/FFmpeg);
+the code is this branch's own, since theirs is GPL. Theirs also decodes H.264, and VC-1 above 720p, on the graphics chip, which
+is where most of its lead at 1080p comes from.
 
 ## The checks
 

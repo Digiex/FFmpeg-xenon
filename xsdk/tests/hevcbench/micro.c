@@ -9,7 +9,7 @@
 enum { ITERATIONS = 20 * 1000 * 1000 };
 
 static int16_t halfwords[64] __attribute__((aligned(128))) = { 1, 2, 3, 4, 5, 6, 7, 8 };
-static uint8_t bytes[64] __attribute__((aligned(128))) = { 1, 2, 3, 4, 5, 6, 7, 8 };
+static uint8_t bytes[256] __attribute__((aligned(128))) = { 1, 2, 3, 4, 5, 6, 7, 8 };
 
 #define LOOP(name, body, ...)                                                                                       \
 	static double name(void)                                                                                       \
@@ -47,6 +47,27 @@ LOOP(lbz_use, "lbz %[a],0(%[by])\nadd %[b],%[b],%[a]\nlbz %[c],1(%[by])\nadd %[d
 	"lbz %[e],2(%[by])\nadd %[f],%[f],%[e]\nlbz %[g],3(%[by])\nadd %[h],%[h],%[g]\n")
 LOOP(extsb_independent, "extsb %[a],%[a]\nextsb %[b],%[b]\nextsb %[c],%[c]\nextsb %[d],%[d]\n"
 	"extsb %[e],%[e]\nextsb %[f],%[f]\nextsb %[g],%[g]\nextsb %[h],%[h]\n")
+// What the bitstream readers use.
+LOOP(slw_independent, "slw %[a],%[a],%[k]\nslw %[b],%[b],%[k]\nslw %[c],%[c],%[k]\nslw %[d],%[d],%[k]\n"
+	"slw %[e],%[e],%[k]\nslw %[f],%[f],%[k]\nslw %[g],%[g],%[k]\nslw %[h],%[h],%[k]\n")
+LOOP(slwi_independent, "slwi %[a],%[a],3\nslwi %[b],%[b],3\nslwi %[c],%[c],3\nslwi %[d],%[d],3\n"
+	"slwi %[e],%[e],3\nslwi %[f],%[f],3\nslwi %[g],%[g],3\nslwi %[h],%[h],3\n")
+LOOP(sld_independent, "sld %[a],%[a],%[k]\nsld %[b],%[b],%[k]\nsld %[c],%[c],%[k]\nsld %[d],%[d],%[k]\n"
+	"sld %[e],%[e],%[k]\nsld %[f],%[f],%[k]\nsld %[g],%[g],%[k]\nsld %[h],%[h],%[k]\n")
+LOOP(srawi_independent, "srawi %[a],%[a],1\nsrawi %[b],%[b],1\nsrawi %[c],%[c],1\nsrawi %[d],%[d],1\n"
+	"srawi %[e],%[e],1\nsrawi %[f],%[f],1\nsrawi %[g],%[g],1\nsrawi %[h],%[h],1\n")
+LOOP(andi_record, "andi. %[a],%[a],255\nandi. %[b],%[b],255\nandi. %[c],%[c],255\nandi. %[d],%[d],255\n"
+	"andi. %[e],%[e],255\nandi. %[f],%[f],255\nandi. %[g],%[g],255\nandi. %[h],%[h],255\n")
+LOOP(rlwinm_independent, "clrlwi %[a],%[a],24\nclrlwi %[b],%[b],24\nclrlwi %[c],%[c],24\nclrlwi %[d],%[d],24\n"
+	"clrlwi %[e],%[e],24\nclrlwi %[f],%[f],24\nclrlwi %[g],%[g],24\nclrlwi %[h],%[h],24\n")
+LOOP(lwz_aligned, "lwz %[a],0(%[by])\nlwz %[b],4(%[by])\nlwz %[c],8(%[by])\nlwz %[d],12(%[by])\n"
+	"lwz %[e],16(%[by])\nlwz %[f],20(%[by])\nlwz %[g],24(%[by])\nlwz %[h],28(%[by])\n")
+LOOP(lwz_unaligned, "lwz %[a],1(%[by])\nlwz %[b],5(%[by])\nlwz %[c],9(%[by])\nlwz %[d],13(%[by])\n"
+	"lwz %[e],17(%[by])\nlwz %[f],21(%[by])\nlwz %[g],25(%[by])\nlwz %[h],1(%[by])\n")
+LOOP(lwz_across_32, "lwz %[a],30(%[by])\nlwz %[b],30(%[by])\nlwz %[c],30(%[by])\nlwz %[d],30(%[by])\n"
+	"lwz %[e],30(%[by])\nlwz %[f],30(%[by])\nlwz %[g],30(%[by])\nlwz %[h],30(%[by])\n")
+LOOP(lwz_across_128, "lwz %[a],126(%[by])\nlwz %[b],126(%[by])\nlwz %[c],126(%[by])\nlwz %[d],126(%[by])\n"
+	"lwz %[e],126(%[by])\nlwz %[f],126(%[by])\nlwz %[g],126(%[by])\nlwz %[h],126(%[by])\n")
 LOOP(vaddshs_vmx, "vaddshs 0,0,1\nvaddshs 2,2,1\nvaddshs 3,3,1\nvaddshs 4,4,1\n"
 	"vaddshs 5,5,1\nvaddshs 6,6,1\nvaddshs 7,7,1\nvaddshs 8,8,1\n")
 LOOP(vslh_vmx, "vslh 0,0,1\nvslh 2,2,1\nvslh 3,3,1\nvslh 4,4,1\nvslh 5,5,1\nvslh 6,6,1\nvslh 7,7,1\nvslh 8,8,1\n")
@@ -67,6 +88,16 @@ void micro_run(void)
 		{ "lhz, independent", lhz_independent },
 		{ "lha, independent", lha_independent },
 		{ "extsb, independent", extsb_independent },
+		{ "slw by a register", slw_independent },
+		{ "slwi", slwi_independent },
+		{ "sld by a register", sld_independent },
+		{ "srawi", srawi_independent },
+		{ "andi. (sets CR0)", andi_record },
+		{ "clrlwi", rlwinm_independent },
+		{ "lwz, aligned", lwz_aligned },
+		{ "lwz, unaligned", lwz_unaligned },
+		{ "lwz, across 32 bytes", lwz_across_32 },
+		{ "lwz, across a cache line", lwz_across_128 },
 		{ "vaddshs (VMX), independent", vaddshs_vmx },
 		{ "vslh (VMX), independent", vslh_vmx },
 	};
