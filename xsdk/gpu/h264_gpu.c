@@ -1,5 +1,7 @@
 #include "h264_gpu.h"
 
+#include <stdlib.h>
+
 #include <xsdk/gpu.h>
 #include <xsdk/kernel.h>
 
@@ -10,6 +12,7 @@ enum {
 	PM4_EVENT_WRITE = 0x46,
 	CACHE_FLUSH = 6,
 	WAIT_UNTIL = 0x05C8,
+	SQ_GPR_MANAGEMENT = 0x0D00,
 	COHER_SIZE_HOST = 0x0A2F,
 	COHER_BASE_HOST = 0x0A30,
 	COHER_STATUS_HOST = 0x0A31,
@@ -23,6 +26,7 @@ enum {
 	SWAP_WORDS = 2,
 	ELEMENTS = 96,                // a macroblock
 	PARAMETERS = 24,
+	XSDK_VERTEX_REGISTERS = 64,
 	MOST_POINTS = 65532,          // a draw has 16 bits for them; a multiple of four
 	// Constants, as h264_common.py has them.
 	OUT = 0,
@@ -30,6 +34,8 @@ enum {
 	ROWS = 2,
 	PLANES = 6,
 };
+
+int h264_gpu_vertex_registers = 64;
 
 static uint32_t address_of(const volatile void *memory)
 {
@@ -53,6 +59,26 @@ static void flush(const volatile void *memory, uint32_t bytes)
 	for (unsigned i = 0; i < sizeof(words) / 4; i++)
 		packets[i] = words[i];
 	xsdk_gpu_invalidate(address, bytes);
+}
+
+// How the GPU's 128 registers a shader unit's lane are shared: vertex shaders' in bits 12 to 19, pixel shaders' in 4 to 11. xsdk
+// gives each 64, and then a shader with more than 32 runs half as fast. Written once it changes nothing on the devkit
+// (tests/gpucost), so it is changed a register at a time, as xsdk's set-up does, which took 0.7 ms more a film's picture. What else
+// draws needs xsdk's own share back.
+static void share_registers(int from, int to)
+{
+	for (int i = from; i != to;) {
+		i += to > from ? 1 : -1;
+		const uint32_t split = i << 12 | (128 - i) << 4;
+		volatile uint32_t *const packets = xsdk_gpu_reserve(13);
+		packets[0] = WAIT_UNTIL;
+		packets[1] = WAIT_3D_IDLE_CLEAN;
+		packets[2] = 7 << 16 | 1 << 15 | SQ_GPR_MANAGEMENT;
+		for (int k = 0; k < 8; k++)
+			packets[3 + k] = split | 1;
+		packets[11] = SQ_GPR_MANAGEMENT;
+		packets[12] = split;
+	}
 }
 
 static void set_out(const volatile void *memory, uint32_t format, uint32_t elements)
@@ -195,6 +221,11 @@ void h264_gpu_close(H264Gpu *g)
 	for (int i = 0; i < JX_PICTURES; i++)
 		if (g->frames[i])
 			xsdk_gpu_free(g->frames[i]);
+	for (int i = 0; g->loaded && i < SH_COUNT; i++)
+		if (g->loaded[i])
+			xsdk_shader_free(&g->shaders[i]);
+	if (g->pixel.microcode)
+		xsdk_shader_free(&g->pixel);
 	free(g->shaders);
 	free(g->loaded);
 	free(g->order);
@@ -434,6 +465,9 @@ bool h264_gpu_draw(H264Gpu *g, H264Work *work, const H264Records *records, int s
 	xsdk_gpu_invalidate(address_of(g->work->scale), JX_SCALE_FLOATS * 4);
 	xsdk_gpu_invalidate(address_of(g->work->diagonals), g->count * 4);
 	xsdk_gpu_set_target(1280, 720);
+	const int registers = h264_gpu_vertex_registers;
+	if (registers != XSDK_VERTEX_REGISTERS)
+		share_registers(XSDK_VERTEX_REGISTERS, registers);
 	xsdk_gpu_set_vertex_constants(SIZE, size, 1);
 	xsdk_gpu_set_vertex_constants(SH_LITERALS, sh_literals[0], SH_LITERAL_COUNT);
 	TIME();
@@ -459,6 +493,8 @@ bool h264_gpu_draw(H264Gpu *g, H264Work *work, const H264Records *records, int s
 	if (stages & H264_GPU_PLACE)
 		good = draw_place(g) && good;
 	TIME();
+	if (registers != XSDK_VERTEX_REGISTERS)
+		share_registers(registers, XSDK_VERTEX_REGISTERS);
 #undef TIME
 	return good;
 }

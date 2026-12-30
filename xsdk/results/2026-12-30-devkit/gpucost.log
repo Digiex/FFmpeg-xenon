@@ -1,0 +1,47 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzcost\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+ns a vertex, by the vertex shaders' registers of 128 (w: written once, s: stepped)
+| shader | ALU | fetches | registers | 64w | 112w | 64w | 112s | 64s | 32s | sum |
+| alu 16, 4 registers | 41 | 0 | 8 | 3.13 | 3.13 | 3.12 | 3.14 | 3.14 | 3.13 | 00000000 |
+| alu 128, 4 registers | 153 | 0 | 8 | 7.34 | 7.34 | 7.31 | 6.88 | 7.34 | 7.27 | b59ad08b |
+| alu 512, 4 registers | 537 | 0 | 8 | 23.42 | 23.42 | 23.42 | 22.91 | 23.42 | 23.43 | 00000000 |
+| alu 128, 16 registers | 177 | 0 | 21 | 8.29 | 8.30 | 8.30 | 8.31 | 8.30 | 16.71 | 426c8596 |
+| alu 512, 16 registers | 561 | 0 | 31 | 24.59 | 24.59 | 24.59 | 24.46 | 24.59 | 48.85 | a50ce428 |
+| alu 512, 28 registers | 586 | 0 | 43 | 50.94 | 50.94 | 50.94 | 25.65 | 50.94 | 0.00 | b0178e4e |
+| alu 512, 44 registers | 615 | 0 | 30 | 26.87 | 26.87 | 26.87 | 26.20 | 26.87 | 53.37 | 3dbd8c2c |
+| alu 512, 56 registers | 642 | 0 | 26 | 28.00 | 28.00 | 28.00 | 27.85 | 28.00 | 55.63 | 590eafac |
+| alu 16, 2 exports | 60 | 0 | 10 | 6.24 | 6.23 | 6.24 | 6.25 | 6.23 | 6.22 | 00000000 |
+| alu 16, 4 exports | 98 | 0 | 10 | 13.24 | 13.24 | 13.24 | 13.20 | 13.24 | 13.24 | 00000000 |
+| alu 16, 8 exports | 174 | 0 | 10 | 28.68 | 28.68 | 28.53 | 28.45 | 28.68 | 28.68 | 00000000 |
+| 8 words, near, alone | 26 | 8 | 8 | 8.82 | 8.83 | 8.81 | 8.83 | 8.83 | 8.85 | 2519bba2 |
+| 8 words, near, together | 26 | 8 | 8 | 6.46 | 6.46 | 6.43 | 6.47 | 6.44 | 6.48 | 9c08c11a |
+| 32 words, near, alone | 53 | 32 | 16 | 33.15 | 33.10 | 33.16 | 33.09 | 33.10 | 33.09 | e0d4c9fd |
+| 32 words, near, together | 53 | 32 | 24 | 14.65 | 14.61 | 14.64 | 15.96 | 14.59 | 19.59 | 113e1c5d |
+| 64 words, near, alone | 89 | 64 | 28 | 65.34 | 65.41 | 65.40 | 65.47 | 65.41 | 67.99 | d7c51dc9 |
+| 64 words, near, together | 89 | 64 | 44 | 34.04 | 34.06 | 34.04 | 28.37 | 34.08 | 0.00 | 5dbc1a11 |
+| 8 words, far, alone | 31 | 8 | 8 | 191.16 | 191.60 | 191.43 | 191.14 | 191.20 | 191.34 | 899fff10 |
+| 8 words, far, together | 31 | 8 | 8 | 50.76 | 50.83 | 51.36 | 51.28 | 50.93 | 51.34 | f07bc75c |
+| 32 words, far, alone | 73 | 32 | 16 | 764.60 | 764.58 | 764.31 | 764.03 | 764.38 | 764.51 | f6abfa93 |
+| 32 words, far, together | 73 | 32 | 24 | 197.89 | 197.87 | 197.78 | 197.72 | 198.03 | 197.66 | 86c3ffb0 |
+| 64 words, far, alone | 129 | 64 | 28 | 1527.19 | 1527.00 | 1527.04 | 1525.99 | 1526.98 | 1526.32 | a2aa9245 |
+| 64 words, far, together | 129 | 64 | 44 | 393.68 | 394.04 | 393.73 | 394.05 | 394.22 | 0.00 | 6677e20b |
+| 8 of 4 words, far, alone | 49 | 8 | 9 | 193.24 | 193.48 | 193.48 | 192.98 | 193.35 | 193.56 | 26db644a |
+| 8 of 4 words, far, together | 49 | 8 | 9 | 100.03 | 99.45 | 99.93 | 99.56 | 99.85 | 99.78 | 26db644a |
+FAIL: 8 words, near, together
+FAIL: 32 words, near, together
+FAIL: 64 words, near, together
+FAIL: 8 words, far, together
+FAIL: 32 words, far, together
+FAIL: 64 words, far, together
+PASS: 8 of 4 words, far, together
+| 256 draws of 16 points, alu 16, 4 registers | together 0.17 us a draw | a flush after each 1.87 us |
+| 256 draws of 16 points, alu 512, 4 registers | together 1.50 us a draw | a flush after each 9.82 us |
+| 256 draws of 64 points, alu 16, 4 registers | together 0.20 us a draw | a flush after each 2.11 us |
+| 256 draws of 64 points, alu 512, 4 registers | together 1.50 us a draw | a flush after each 10.06 us |
+| 64 draws of 256 points, alu 16, 4 registers | together 0.81 us a draw | a flush after each 2.69 us |
+| 64 draws of 256 points, alu 512, 4 registers | together 6.02 us a draw | a flush after each 10.64 us |
+| 16 draws of 1024 points, alu 16, 4 registers | together 3.25 us a draw | a flush after each 5.02 us |
+| 16 draws of 1024 points, alu 512, 4 registers | together 24.07 us a draw | a flush after each 28.75 us |
+gpucost: 6 failures
+exit: status 1

@@ -57,6 +57,9 @@ typedef struct {
 	bool *loaded;
 } H264Gpu;
 
+// For tests: vertex shaders' share of 128 registers while a picture is made; xsdk's own is 64.
+extern int h264_gpu_vertex_registers;
+
 bool h264_gpu_open(H264Gpu *gpu, int width, int height);
 void h264_gpu_close(H264Gpu *gpu);
 // The frame's memory, or NULL.

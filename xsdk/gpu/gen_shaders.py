@@ -22,6 +22,32 @@ from compute import Literals  # noqa: E402
 LITERALS = 128  # their first constant register
 
 
+class Assembler(textasm.TextAssembler):
+    """xsdk's, whose mini fetches have a destination alone, while the hardware reads their format and offset too."""
+    # What a mini fetch keeps of the full one's first dword and third, and what is cleared in the first.
+    KEEP, KEEP_STRIDE, CLEAR, PREFETCH = 0, False, 0, None
+
+    def _slot_vfetch(self, word, rest, lineno, is_pred, pred_cond):
+        if word != "vfetch_mini":
+            super()._slot_vfetch(word, rest, lineno, is_pred, pred_cond)
+            fetch = self._current_block(lineno)[-1]
+            a, b, c = fetch.triple
+            if self.PREFETCH is not None:
+                a = a & ~(7 << 27) | self.PREFETCH << 27
+                fetch.triple = a, b, c
+            self.full = a, c
+            return
+        to, attributes = rest.split(",", 1)
+        super()._slot_vfetch("vfetch_full", f"{to}, r0.x, vf95,{attributes}", lineno, is_pred, pred_cond)
+        fetch = self._current_block(lineno)[-1]
+        a, b, c = fetch.triple
+        a = (a & 0x000FF01F | self.full[0] & self.KEEP) & ~self.CLEAR
+        fetch.triple = a, b | 1 << 30, c & ~0xFF | (self.full[1] & 0xFF if self.KEEP_STRIDE else 0)
+
+
+textasm.TextAssembler = Assembler
+
+
 def assemble(item):
     name, text, top = item
     return ce.build_container("vertex", textasm.assemble_text(text, "vertex"), constants=[],

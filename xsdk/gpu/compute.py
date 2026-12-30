@@ -156,6 +156,11 @@ class Literals:
 
 class Shader:
     REGISTERS = 64
+    # Fetches from one address within so many dwords go together: a full fetch reads them all, at most the 8 of a prefetch,
+    # and mini fetches take their parts. 1: every fetch by itself, as mini fetches bring wrong data on the console so far
+    # (tests/gpucost), though not in Xenia.
+    TOGETHER = 1
+    BLOCK = 6       # instructions of an exec
 
     def __init__(self):
         self.index = Value(Node("index", ())).x
@@ -246,7 +251,7 @@ class Shader:
                 place[id(node)] = 0
 
         def put(text, kind, reads):
-            if state["kind"] != kind or state["count"] == (4 if kind == "fetch" else 6):
+            if state["kind"] != kind or state["count"] == self.BLOCK:
                 lines.append("exec")
                 state.update(kind=kind, count=0)
             if fetched & reads:
@@ -297,6 +302,54 @@ class Shader:
             top = max(top, free[0])
             return free.pop(0)
 
+        def words(node):
+            return sum(int(n) for n in node.more["layout"].split("_") if n.isdigit()) // 32
+
+        def groups_of(nodes):
+            """Fetches by what one prefetch reaches."""
+            left, groups = list(nodes), []
+            while left:
+                def address(n):
+                    v = n.sources[0]
+                    return n.more["stream"], n.more["stride"], id(v.node), v.swizzle[0], v.negate
+                same = [n for n in left if address(n) == address(left[0])]
+                group = [left[0]]
+                for n in same[1:]:
+                    offsets = [(m.more["offset"], m.more["offset"] + words(m)) for m in group + [n]]
+                    if max(o[1] for o in offsets) - min(o[0] for o in offsets) <= self.TOGETHER and len(group) < self.BLOCK:
+                        group.append(n)
+                left = [n for n in left if n not in group]
+                groups.append(sorted(group, key=lambda n: n.more["offset"]))
+            return groups
+
+        def emit_fetches(group):
+            """A full fetch and the mini fetches with it, in one block, as they share an address."""
+            if state["kind"] == "fetch" and state["count"] + len(group) > self.BLOCK:
+                state["kind"] = None
+            first = group[0].more["offset"]
+            count = max(n.more["offset"] + words(n) for n in group) - first
+            reads = set()
+            index = source(group[0].sources[0], {0}, reads, one=True)
+            if group[0].sources[0].node.name in ("literal", "constant") or group[0].sources[0].negate:
+                raise ValueError("a fetch's index has to be a register")
+            for i, node in enumerate(group):
+                more = node.more
+                release(node, held)
+                register = place[id(node)] = take()
+                mask = "".join(LANES[k] if k in demand[id(node)] else "_" for k in range(4))
+                attributes = f"DataFormat=FMT_{more['layout']}, Stride={more['stride']}, Offset={more['offset']}"
+                if not more["layout"].endswith("FLOAT"):
+                    attributes += ", NumFormat=integer"
+                if more["signed"]:
+                    attributes += ", Signed=true"
+                if i:
+                    put(f"vfetch_mini r{register}.{mask}, {attributes}", "fetch", set())
+                else:
+                    if count > 1 and len(group) > 1:
+                        attributes += f", PrefetchCount={count}"
+                    put(f"vfetch_full r{register}.{mask}, {index}, vf{more['stream']}, {attributes}", "fetch", reads)
+                fetched.add(register)
+
         def emit(node):
             lanes = demand[id(node)]
             mask = "".join(LANES[k] if k in lanes else "_" for k in range(4))
@@ -312,21 +365,6 @@ class Shader:
                     put(f"max eM{i}, {text}, {text}", "alu", reads)
                 state["kind"] = None
                 release(node)
-                return
-            if node.name == "fetch":
-                more = node.more
-                if node.sources[0].node.name in ("literal", "constant") or node.sources[0].negate:
-                    raise ValueError("a fetch's index has to be a register")
-                index = source(node.sources[0], {0}, reads, one=True)
-                release(node, held)
-                register = place[id(node)] = take()
-                attributes = f"DataFormat=FMT_{more['layout']}, Stride={more['stride']}, Offset={more['offset']}"
-                if not more["layout"].endswith("FLOAT"):
-                    attributes += ", NumFormat=integer"
-                if more["signed"]:
-                    attributes += ", Signed=true"
-                put(f"vfetch_full r{register}.{mask}, {index}, vf{more['stream']}, {attributes}", "fetch", reads)
-                fetched.add(register)
                 return
             if node.name == "dots":
                 register = place[id(node)] = take()
@@ -378,11 +416,15 @@ class Shader:
                 return all(id(v.node) in done for v in n.sources)
             if waiting[0].name == "fetch":
                 # The other fetches that can go with it, up to a block's.
-                batch = [n for n in waiting if n.name == "fetch" and ready(n)][:4]
+                batch = []
+                for group in groups_of([n for n in waiting if n.name == "fetch" and ready(n)]):
+                    if not batch or len(batch) + len(group) <= 4:
+                        emit_fetches(group)
+                        batch += group
             else:
                 batch = waiting[:1]
+                emit(batch[0])
             for node in batch:
-                emit(node)
                 waiting.remove(node)
                 done.add(id(node))
         last = max(i for i, line in enumerate(lines) if line == "exec")

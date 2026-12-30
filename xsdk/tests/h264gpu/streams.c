@@ -405,6 +405,13 @@ bool streams(void)
 	}
 	while (fgets(line, sizeof(line), list)) {
 		int limit = 1000;
+		MM_QUERY_STATISTICS_RESULT memory = { .size = sizeof(memory) };
+		if (NT_SUCCESS(MmQueryStatistics(&memory)))
+			xsdk_log_write("free: %u KB", (unsigned)memory.title.available_pages * 4);
+		if (sscanf(line, "registers %d", &h264_gpu_vertex_registers) == 1) {
+			xsdk_log_write("vertex shaders' registers: %d", h264_gpu_vertex_registers);
+			continue;
+		}
 		if (!strncmp(line, "spoil", 5)) {
 			spoil = true;
 			continue;

@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.25)
+project(gpucost C)
+add_executable(gpucost main.c "${GENERATED}/cost_shaders.h")
+set_target_properties(gpucost PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_compile_options(gpucost PRIVATE -O2 -Wall -mstrict-align)
+target_include_directories(gpucost PRIVATE "${GENERATED}")
+xsdk_add_xex(gpucost TITLE_ID 0x47505543 NAME "GPU cost")

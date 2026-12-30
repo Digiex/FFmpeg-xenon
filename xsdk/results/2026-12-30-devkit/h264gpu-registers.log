@@ -1,0 +1,38 @@
+vertex shaders' registers: 64
+PASS: film.mkv from its own: 40 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.72, prediction 11.38, intra 1.56, strengths 2.03, filter 13.99, output 2.48 | lists 17.48 ms, 1289 draws, 42 levels, 7149 macroblocks filtered |
+PASS: i4.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.91, strengths 0.08, filter 1.37, output 0.13 | lists 0.62 ms, 452 draws, 105 levels, 396 macroblocks filtered |
+PASS: parts.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| parts.mp4 | GPU ms: residual 0.02, prediction 4.58, intra 0.32, strengths 0.11, filter 1.17, output 0.13 | lists 0.79 ms, 290 draws, 11 levels, 227 macroblocks filtered |
+vertex shaders' registers: 112
+PASS: film.mkv from its own: 40 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.71, prediction 12.63, intra 1.56, strengths 2.03, filter 14.02, output 2.48 | lists 17.44 ms, 1289 draws, 42 levels, 7149 macroblocks filtered |
+PASS: i4.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.96, strengths 0.08, filter 1.38, output 0.13 | lists 0.62 ms, 452 draws, 105 levels, 396 macroblocks filtered |
+PASS: parts.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| parts.mp4 | GPU ms: residual 0.02, prediction 5.55, intra 0.33, strengths 0.14, filter 1.18, output 0.13 | lists 0.79 ms, 290 draws, 11 levels, 227 macroblocks filtered |
+vertex shaders' registers: -112
+PASS: film.mkv from its own: 40 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 1.37, prediction 11.90, intra 1.53, strengths 1.71, filter 14.00, output 2.48 | lists 17.41 ms, 1289 draws, 42 levels, 7149 macroblocks filtered |
+PASS: i4.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.31, prediction 0.00, intra 2.89, strengths 0.06, filter 1.38, output 0.13 | lists 0.61 ms, 452 draws, 105 levels, 396 macroblocks filtered |
+PASS: parts.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| parts.mp4 | GPU ms: residual 4.99, prediction 2.12, intra 0.34, strengths 0.09, filter 1.18, output 0.13 | lists 0.80 ms, 290 draws, 11 levels, 227 macroblocks filtered |
+vertex shaders' registers: 96
+PASS: film.mkv from its own: 40 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.71, prediction 12.83, intra 1.56, strengths 2.03, filter 14.02, output 2.48 | lists 17.44 ms, 1289 draws, 42 levels, 7149 macroblocks filtered |
+PASS: i4.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.99, strengths 0.08, filter 1.38, output 0.13 | lists 0.62 ms, 452 draws, 105 levels, 396 macroblocks filtered |
+PASS: parts.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| parts.mp4 | GPU ms: residual 0.02, prediction 6.05, intra 0.34, strengths 0.16, filter 1.18, output 0.13 | lists 0.82 ms, 290 draws, 11 levels, 227 macroblocks filtered |
+vertex shaders' registers: 120
+PASS: film.mkv from its own: 40 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.71, prediction 12.94, intra 1.56, strengths 2.03, filter 14.02, output 2.48 | lists 17.41 ms, 1289 draws, 42 levels, 7149 macroblocks filtered |
+PASS: i4.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.08, prediction 0.00, intra 3.00, strengths 0.08, filter 1.38, output 0.13 | lists 0.63 ms, 452 draws, 105 levels, 396 macroblocks filtered |
+PASS: parts.mp4 from its own: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| parts.mp4 | GPU ms: residual 0.02, prediction 6.32, intra 0.34, strengths 0.17, filter 1.18, output 0.13 | lists 0.84 ms, 290 draws, 11 levels, 227 macroblocks filtered |
+vertex shaders' registers: 112
+PASS: film.mkv, 4 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 4 threads | 29.8 pictures a second, 33.59 ms each | the bitstream alone 19.87 ms | lists 24.58, commands 1.43, the GPU 32.23, the queue's thread idle 78.83 ms | FFmpeg's own decoding 51.28 ms |
