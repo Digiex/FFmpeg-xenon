@@ -398,8 +398,9 @@ bool streams(void)
 	}
 	(void)fclose(list);
 	(void)unseen(luma_seen[0], JX_LUMA_KEYS, "luma shaders of 8x8 blocks");
-	for (int what = 0; what < 5; what += 2)
-		(void)unseen(luma_seen[1] + 64 * what, 64, "luma shaders of 4x4 blocks, of a kind");
+	(void)unseen(luma_seen[1], 64, "luma shaders of 4x4 blocks, plain");
+	(void)unseen(luma_seen[1] + 64 * 2, 64, "luma shaders of 4x4 blocks, with weights or a residual");
+	(void)unseen(luma_seen[1] + 64 * 4, 64, "luma shaders of 4x4 blocks, averaged");
 	(void)unseen(chroma_seen[0], JX_CHROMA_KEYS, "chroma shaders of 8x8 blocks");
 	xsdk_log_write("  chroma of 4x4 blocks: %d %d %d", chroma_seen[1][0], chroma_seen[1][8], chroma_seen[1][16]);
 	(void)unseen(residual_seen[0], JX_RESIDUAL_KINDS, "kinds of residual");

@@ -259,7 +259,12 @@ each with a barrier.
   recorder refuses the first four. Slices with different picture parameters in one picture, and gaps in frame numbers, aren't handled.
 - **Raw (PCM) macroblocks** have only run in Xenia, right in all 6 pictures: the `pcm` clip of the devkit's run turned out to have
   none, and `make_clips.sh` has made another since.
-- **Never run by a clip:** weighted averages of two pictures for blocks below 8x8, and six luma shaders for 8x8 blocks.
+- **Not every shader has run.** In the clips' run on the devkit, of the luma shaders for blocks of 8x8 6 of 320 never did; for blocks
+  below that, 27 of the 64 with weights or a residual and all 64 that average two pictures: x264 writes no such blocks in B pictures.
+- **Vectors far outside the picture** are limited to what its borders cover. `far_vectors.c` checks on the PC that the same
+  samples are read, 52.8 million cases; no clip goes that far.
+- **Build `h264_gpu.c` with `-mstrict-align`.** The lists lie in uncached memory, where GCC's joined stores stopped the console with
+  an alignment fault. Xenia runs them.
 
 **Motion compensation** (`tests/mcgpu`): H.264's luma prediction for a whole 1080p frame, all 16 quarter-pel positions, in
 64 vertex shaders of this branch's own. Each point drawn is a 4x4 block. The vectors are random and the reference is made
