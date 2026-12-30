@@ -24,12 +24,26 @@ typedef struct {
 } Oracle;
 
 static H264Gpu gpu;
+static H264Records records;
+static H264Work work;
 static Oracle oracles[KINDS];
 static bool opened, stopped;
 static int pictures_done, pictures_wrong[KINDS], shown, luma_seen[2][JX_LUMA_KEYS], chroma_seen[2][JX_CHROMA_KEYS], residual_seen[2][JX_RESIDUAL_KINDS],
 	level_seen[6], picture_limit;
 static bool spoil, chain;  // chain: predicted from the graphics chip's own pictures, not FFmpeg's
 static double filtered_total, stage_ms[H264_GPU_CLOCKS], prepare_ms, draws_total, levels_total;
+
+static bool open_gpu(int width, int height)
+{
+	return h264_gpu_open(&gpu, width, height) && h264_gpu_open_records(&gpu, &records) && h264_gpu_open_work(&gpu, &work);
+}
+
+static void close_gpu(void)
+{
+	h264_gpu_close_work(&work);
+	h264_gpu_close_records(&records);
+	h264_gpu_close(&gpu);
+}
 
 static uint32_t picture_bytes(void)
 {
@@ -92,7 +106,7 @@ static bool upload(int number, const uint8_t *picture)
 static void show(const char *what, int plane, int x, int y, int got, int wanted)
 {
 	const int size = plane ? 8 : 16, at = y / size * gpu.width + x / size;
-	const H264Mb *const m = &gpu.mbs[at];
+	const H264Mb *const m = &records.mbs[at];
 	xsdk_log_write("  picture %d %s plane %d (%d, %d): %d, wanted %d; macroblock %d (%d, %d) kind %d flags %d modes %d qp %d coded %04X %02X"
 		" refs %d %d mv %d,%d %d,%d slice %d", pictures_done, what, plane, x, y, got, wanted, at, at % gpu.width, at / gpu.width, m->kind,
 		m->flags, m->modes, m->qp, m->coded, m->coded_c, m->u.ref[0][0], m->u.ref[1][0], m->mv[0][0][0], m->mv[0][0][1], m->mv[1][0][0],
@@ -166,12 +180,12 @@ static int compare_frame(volatile const uint32_t *frame, const uint8_t *wanted)
 
 static bool finish(int stages)
 {
-	return h264_gpu_draw(&gpu, stages) && NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), 600000));
+	return h264_gpu_draw(&gpu, &work, &records, stages) && NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), 600000));
 }
 
 static void count_kinds(void)
 {
-	const JxLists *const l = &gpu.lists;
+	const JxLists *const l = &work.lists;
 	for (int g = 0; g < JX_GROUPS; g++) {
 		for (int i = 0; i < l->luma_draw_count[g]; i++)
 			luma_seen[g / 2][l->luma_draws[g][i].key]++;
@@ -179,7 +193,7 @@ static void count_kinds(void)
 			chroma_seen[g / 2][l->chroma_draws[g][i].key]++;
 	}
 	for (int k = 0; k < JX_RESIDUAL_KINDS; k++)
-		residual_seen[gpu.head.scaling][k] += l->residual_count[k];
+		residual_seen[records.head.scaling][k] += l->residual_count[k];
 	for (int i = 0; i < l->levels; i++)
 		for (int k = 0; k < 6; k++)
 			level_seen[k] += k < 4 ? l->level[i].luma[k][1] : l->level[i].chroma[k - 4][1];
@@ -190,8 +204,12 @@ static int begin(void *opaque, int width, int height, H264RecorderPicture *p)
 	(void)opaque;
 	if (width != gpu.width || height != gpu.height)
 		return AVERROR_PATCHWELCOME;
-	*p = (H264RecorderPicture){ .head = &gpu.head, .slices = gpu.slices, .mbs = gpu.mbs, .cells = gpu.cells, .fines = gpu.fines,
-		.cell_limit = gpu.cell_limit };
+	p->head = &records.head;
+	p->slices = records.slices;
+	p->mbs = records.mbs;
+	p->cells = records.cells;
+	p->fines = records.fines;
+	p->cell_limit = gpu.cell_limit;
 	return 0;
 }
 
@@ -202,9 +220,9 @@ static void end(void *opaque, int number, int poc, const AVFrame *frame, const H
 	if (stopped)
 		return;
 	const double start = now_ms();
-	const int error = p->error ? p->error : h264_gpu_prepare(&gpu);
+	const int error = p->error ? p->error : h264_gpu_prepare(&gpu, &work, &records);
 	prepare_ms += now_ms() - start;
-	if (error || number != gpu.head.target || oracles[PLAIN].poc[number] != poc || oracles[FILTERED].poc[number] != poc) {
+	if (error || number != records.head.target || oracles[PLAIN].poc[number] != poc || oracles[FILTERED].poc[number] != poc) {
 		xsdk_log_write("  picture %d: error %d, number %d, order %d against %d and %d", pictures_done, error, number, poc,
 			oracles[PLAIN].poc[number], oracles[FILTERED].poc[number]);
 		stopped = true;
@@ -213,14 +231,14 @@ static void end(void *opaque, int number, int poc, const AVFrame *frame, const H
 	count_kinds();
 	for (int kind = chain ? FILTERED : PLAIN; kind < KINDS; kind++) {
 		bool good = true;
-		for (int i = 0; !chain && i < gpu.lists.references; i++) {
-			const int from = gpu.lists.pictures[i];
+		for (int i = 0; !chain && i < work.lists.references; i++) {
+			const int from = work.lists.pictures[i];
 			good = good && from < SLOTS && upload(from, oracles[kind].pictures[from]);
 		}
 		if (spoil) {
 			// One level more in the first cell and one QP less: the comparisons have to see it.
-			((volatile uint32_t *)gpu.cells)[0] += 1 << 24;
-			gpu.lists.filter[5] -= 1;
+			((volatile uint32_t *)records.cells)[0] += 1 << 24;
+			work.lists.filter[5] -= 1;
 		}
 		if (!good || !finish(kind ? H264_GPU_ALL : H264_GPU_RESIDUAL | H264_GPU_PREDICT)) {
 			xsdk_log_write("  picture %d: the GPU or a reference failed", pictures_done);
@@ -229,15 +247,15 @@ static void end(void *opaque, int number, int poc, const AVFrame *frame, const H
 		}
 		const int wrong = kind ? compare_frame(gpu.frames[number], oracles[kind].pictures[number]) : compare_blocks(oracles[kind].pictures[number]);
 		if (wrong && shown++ < SHOWN * 4)
-			xsdk_log_write("  picture %d, slice type %d, %s: %d %s wrong", pictures_done, gpu.slices[0].type, kind ? "finished" : "unfiltered",
+			xsdk_log_write("  picture %d, slice type %d, %s: %d %s wrong", pictures_done, records.slices[0].type, kind ? "finished" : "unfiltered",
 				wrong, kind ? "rows" : "macroblocks");
 		pictures_wrong[kind] += wrong != 0;
 	}
 	for (int i = 0; i + 1 < H264_GPU_CLOCKS; i++)
-		stage_ms[i] += clock_ms(&gpu, i, i + 1);
-	draws_total += gpu.draws;
-	filtered_total += gpu.filtered;
-	levels_total += gpu.lists.levels;
+		stage_ms[i] += clock_ms(&work, i, i + 1);
+	draws_total += work.draws;
+	filtered_total += work.filtered;
+	levels_total += work.lists.levels;
 	pictures_done++;
 }
 
@@ -255,7 +273,7 @@ static AVCodecContext *decoder(const AVCodecParameters *from, H264Recorder *reco
 static void clip(const char *name, int limit)
 {
 	static char path[256], text[260];
-	H264Recorder keeps[KINDS], records = { H264_RECORDER_MAGIC, 0, begin, end, NULL };
+	H264Recorder keeps[KINDS], recorder = { .magic = H264_RECORDER_MAGIC, .begin = begin, .end = end };
 	AVFormatContext *format = NULL;
 	AVCodecContext *c[3] = { NULL };
 	AVPacket *const packet = av_packet_alloc();
@@ -272,11 +290,11 @@ static void clip(const char *name, int limit)
 		&& (stream = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0)) >= 0;
 	if (good) {
 		const AVCodecParameters *const p = format->streams[stream]->codecpar;
-		good = opened = h264_gpu_open(&gpu, (p->width + 15) / 16, (p->height + 15) / 16);
+		good = opened = open_gpu((p->width + 15) / 16, (p->height + 15) / 16);
 		for (int k = 0; k < KINDS; k++)
-			keeps[k] = (H264Recorder){ H264_RECORDER_MAGIC, 1, NULL, keep, &oracles[k] };
+			keeps[k] = (H264Recorder){ .magic = H264_RECORDER_MAGIC, .samples = 1, .end = keep, .opaque = &oracles[k] };
 		good = good && (c[0] = decoder(p, &keeps[PLAIN], AVDISCARD_ALL)) && (c[1] = decoder(p, &keeps[FILTERED], AVDISCARD_DEFAULT))
-			&& (c[2] = decoder(p, &records, AVDISCARD_DEFAULT));
+			&& (c[2] = decoder(p, &recorder, AVDISCARD_DEFAULT));
 	}
 	while (good && !stopped && pictures_done < limit && av_read_frame(format, packet) >= 0) {
 		for (int k = 0; k < 3 && packet->stream_index == stream; k++) {
@@ -302,7 +320,7 @@ static void clip(const char *name, int limit)
 		for (int i = 0; i < SLOTS; i++)
 			free(oracles[k].pictures[i]);
 	if (opened)
-		h264_gpu_close(&gpu);
+		close_gpu();
 }
 
 static double inside_ms, lists_ms;
@@ -314,7 +332,7 @@ static void end_timed(void *opaque, int number, int poc, const AVFrame *frame, c
 	(void)number;
 	(void)poc;
 	(void)frame;
-	if (p->error || h264_gpu_prepare(&gpu))
+	if (p->error || h264_gpu_prepare(&gpu, &work, &records))
 		stopped = true;
 	pictures_done++;
 	lists_ms += now_ms() - start;
@@ -325,7 +343,7 @@ static void end_timed(void *opaque, int number, int poc, const AVFrame *frame, c
 static void time_clip(const char *name, int limit)
 {
 	static char path[256];
-	H264Recorder records = { H264_RECORDER_MAGIC, 0, begin, end_timed, NULL };
+	H264Recorder recorder = { .magic = H264_RECORDER_MAGIC, .begin = begin, .end = end_timed };
 	AVFormatContext *format = NULL;
 	AVCodecContext *c = NULL;
 	AVPacket *packet = av_packet_alloc();
@@ -339,8 +357,8 @@ static void time_clip(const char *name, int limit)
 		&& (stream = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0)) >= 0;
 	if (good) {
 		const AVCodecParameters *const p = format->streams[stream]->codecpar;
-		good = opened = h264_gpu_open(&gpu, (p->width + 15) / 16, (p->height + 15) / 16);
-		good = good && (c = decoder(p, &records, AVDISCARD_DEFAULT));
+		good = opened = open_gpu((p->width + 15) / 16, (p->height + 15) / 16);
+		good = good && (c = decoder(p, &recorder, AVDISCARD_DEFAULT));
 	}
 	while (good && !stopped && pictures_done < limit && av_read_frame(format, packet) >= 0) {
 		if (packet->stream_index == stream) {
@@ -363,7 +381,7 @@ static void time_clip(const char *name, int limit)
 	av_packet_free(&packet);
 	av_frame_free(&frame);
 	if (opened)
-		h264_gpu_close(&gpu);
+		close_gpu();
 }
 
 static int unseen(const int *seen, int count, const char *what)
@@ -395,7 +413,12 @@ bool streams(void)
 		chain = !strncmp(line, "chain ", 6);
 		if (chain)
 			memmove(line, line + 6, strlen(line + 6) + 1);
-		if (sscanf(line, "time %159s %d", name, &limit) >= 1)
+		int threads = 4;
+		if (sscanf(line, "play %159s %d %d", name, &limit, &threads) >= 1)
+			play(name, limit, threads, false);
+		else if (sscanf(line, "verify %159s %d %d", name, &limit, &threads) >= 1)
+			play(name, limit, threads, true);
+		else if (sscanf(line, "time %159s %d", name, &limit) >= 1)
 			time_clip(name, limit);
 		else if (sscanf(line, "%159s %d", name, &limit) >= 1)
 			clip(name, limit);

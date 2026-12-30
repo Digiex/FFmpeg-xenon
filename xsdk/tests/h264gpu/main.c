@@ -34,11 +34,25 @@ typedef struct {
 } Mix;
 
 static H264Gpu gpu;
+static H264Records records;
+static H264Work work;
 static H264Cell *cells;
 static H264Mb *mbs;
 static int16_t *expected;
 static uint32_t state = 0x2545F491;
 int checks, failures;
+
+static bool open_gpu(int width, int height)
+{
+	return h264_gpu_open(&gpu, width, height) && h264_gpu_open_records(&gpu, &records) && h264_gpu_open_work(&gpu, &work);
+}
+
+static void close_gpu(void)
+{
+	h264_gpu_close_work(&work);
+	h264_gpu_close_records(&records);
+	h264_gpu_close(&gpu);
+}
 
 static uint32_t next_random(void)
 {
@@ -129,7 +143,7 @@ static void expect4(int16_t *to, const H264Cell *cell, const int16_t *dc, int li
 	int d[4][4] = { 0 };
 	for (int r = 0; r < 4 && cell; r++)
 		for (int c = 0; c < 4; c++)
-			d[r][c] = shifted(cell->v[4 * c + r] * gpu.head.scale4[list][4 * r + c] * norm4(qp, r, c), qp, 4);
+			d[r][c] = shifted(cell->v[4 * c + r] * records.head.scale4[list][4 * r + c] * norm4(qp, r, c), qp, 4);
 	if (dc)
 		d[0][0] = *dc;
 	transform4(d);
@@ -152,7 +166,7 @@ static void expect_macroblock(int at)
 			int d[8][8];
 			for (int r = 0; r < 8; r++)
 				for (int c = 0; c < 8; c++)
-					d[r][c] = shifted(cell[c / 2].v[c % 2 * 8 + r] * gpu.head.scale8[!intra][8 * r + c] * norm8(m->qp, r, c), m->qp, 6);
+					d[r][c] = shifted(cell[c / 2].v[c % 2 * 8 + r] * records.head.scale8[!intra][8 * r + c] * norm8(m->qp, r, c), m->qp, 6);
 			transform8(d);
 			for (int r = 0; r < 8; r++)
 				for (int c = 0; c < 8; c++)
@@ -167,7 +181,7 @@ static void expect_macroblock(int at)
 	}
 	const int16_t *const chroma_dcs = m->flags & JX_CHROMA_DC ? (cell++)->v : NULL;
 	for (int plane = 0; plane < 2; plane++) {
-		const int qp = jx_chroma_qp(m->qp + gpu.slices[0].chroma_qp_offset[plane]);
+		const int qp = jx_chroma_qp(m->qp + records.slices[0].chroma_qp_offset[plane]);
 		for (int q = 0; q < 4; q++) {
 			const H264Cell *const own = m->coded_c >> (4 * plane + q) & 1 ? cell++ : NULL;
 			if (chroma_dcs || m->coded_c & 0x11 << q)
@@ -190,7 +204,7 @@ static void random_cell(H264Cell *cell, int size, int qp, int list, bool lone, b
 	memset(cell, 0, size == 8 ? 128 : 32);
 	for (int i = 0; i < wanted; i++) {
 		const int at = lone ? 0 : next_random() % (size * size), r = at % size, c = at / size;
-		const int by = size == 8 ? gpu.head.scale8[list][8 * r + c] * norm8(qp, r, c) : gpu.head.scale4[list][4 * r + c] * norm4(qp, r, c);
+		const int by = size == 8 ? records.head.scale8[list][8 * r + c] * norm8(qp, r, c) : records.head.scale4[list][4 * r + c] * norm4(qp, r, c);
 		if (at || !no_dc)
 			cell[at / 16].v[at % 16] = random_level(by, qp, size == 8 ? 6 : 4) / (lone ? 1 : 4);
 	}
@@ -248,7 +262,7 @@ static int random_macroblock(int at, int cell, const Mix *mix)
 	for (int b = 0; b < 8; b++) {
 		if (!chance(mix->coded / 2))
 			continue;
-		random_cell(&cells[cell++], 4, jx_chroma_qp(m->qp + gpu.slices[0].chroma_qp_offset[b / 4]), (intra ? 1 : 4) + b / 4, false, true);
+		random_cell(&cells[cell++], 4, jx_chroma_qp(m->qp + records.slices[0].chroma_qp_offset[b / 4]), (intra ? 1 : 4) + b / 4, false, true);
 		m->coded_c |= 1 << b;
 	}
 	return cell;
@@ -281,14 +295,14 @@ static bool compare(const char *what)
 
 static void run(const Mix *mix)
 {
-	memset(&gpu.head, 0, sizeof(gpu.head));
-	gpu.head.structure = 3;
-	gpu.head.slices = 1;
-	gpu.head.scaling = mix->weighted;
+	memset(&records.head, 0, sizeof(records.head));
+	records.head.structure = 3;
+	records.head.slices = 1;
+	records.head.scaling = mix->weighted;
 	for (int i = 0; i < 6 * 16; i++)
-		gpu.head.scale4[i / 16][i % 16] = mix->weighted ? 4 + next_random() % 60 : 16;
+		records.head.scale4[i / 16][i % 16] = mix->weighted ? 4 + next_random() % 60 : 16;
 	for (int i = 0; i < 2 * 64; i++)
-		gpu.head.scale8[i / 64][i % 64] = mix->weighted ? 4 + next_random() % 60 : 16;
+		records.head.scale8[i / 64][i % 64] = mix->weighted ? 4 + next_random() % 60 : 16;
 	int cell = 0;
 	for (int at = 0; at < MACROBLOCKS; at++)
 		cell = random_macroblock(at, cell, mix);
@@ -299,22 +313,22 @@ static void run(const Mix *mix)
 	for (int at = 0; at < MACROBLOCKS; at++)
 		expect_macroblock(at);
 	for (int i = 0; i < cell * 8; i++)
-		((volatile uint32_t *)gpu.cells)[i] = ((const uint32_t *)cells)[i];
+		((volatile uint32_t *)records.cells)[i] = ((const uint32_t *)cells)[i];
 	const double start = now_ms();
-	const int error = h264_gpu_prepare(&gpu);
+	const int error = h264_gpu_prepare(&gpu, &work, &records);
 	const double lists_ms = now_ms() - start;
 	if (error) {
 		xsdk_log_write("  the lists: error %d", error);
 		check(false, mix->name);
 		return;
 	}
-	check(h264_gpu_draw(&gpu, H264_GPU_RESIDUAL) && NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), 40000)), "the GPU finishes");
+	check(h264_gpu_draw(&gpu, &work, &records, H264_GPU_RESIDUAL) && NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), 40000)), "the GPU finishes");
 	compare(mix->name);
-	xsdk_log_write("| %s | %d cells | GPU %.2f ms, %d draws | CPU: lists %.2f ms |", mix->name, cell, clock_ms(&gpu, 0, 1),
-		gpu.draws, lists_ms);
+	xsdk_log_write("| %s | %d cells | GPU %.2f ms, %d draws | CPU: lists %.2f ms |", mix->name, cell, clock_ms(&work, 0, 1),
+		work.draws, lists_ms);
 }
 
-double clock_ms(const H264Gpu *g, int from, int to)
+double clock_ms(const H264Work *g, int from, int to)
 {
 	return (xsdk_gpu_clock_value(g->clocks + 4 * to) - xsdk_gpu_clock_value(g->clocks + 4 * from)) / 498750.0;
 }
@@ -331,21 +345,21 @@ static void residual_alone(void)
 		{ "half the blocks, scaling lists", 128, 60, 128, 40, 128, true },
 		{ "every block, 8x8, once more", 256, 0, 256, 0, 256, false },
 	};
-	if (!h264_gpu_open(&gpu, WIDTH, HEIGHT)) {
+	if (!open_gpu(WIDTH, HEIGHT)) {
 		check(false, "memory for the residual");
 		return;
 	}
-	mbs = gpu.mbs;
+	mbs = records.mbs;
 	cells = malloc(gpu.cell_limit * sizeof(H264Cell));
 	expected = memalign(128, RESIDUAL_BYTES);
-	gpu.slices[0].refs[0] = 1;
-	gpu.slices[0].chroma_qp_offset[0] = -2;
-	gpu.slices[0].chroma_qp_offset[1] = 3;
+	records.slices[0].refs[0] = 1;
+	records.slices[0].chroma_qp_offset[0] = -2;
+	records.slices[0].chroma_qp_offset[1] = 3;
 	for (unsigned i = 0; cells && expected && i < sizeof(mixes) / sizeof(mixes[0]); i++)
 		run(&mixes[i]);
 	free(cells);
 	free(expected);
-	h264_gpu_close(&gpu);
+	close_gpu();
 }
 
 int main(void)

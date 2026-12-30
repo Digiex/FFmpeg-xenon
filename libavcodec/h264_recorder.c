@@ -57,6 +57,11 @@ static int dc_factor(const PPS *pps, int list, int qp)
     return (ff_h264_dequant4_coeff_init[qp % 6][0] * pps->scaling_matrix4[list][0]) << (qp / 6 + 2);
 }
 
+static int number_of(const H264Context *h, const H264Recorder *r, const H264Picture *picture)
+{
+    return r->number ? r->number(r->opaque, picture->f) : picture - h->DPB;
+}
+
 void ff_h264_recorder_begin(H264Context *h)
 {
     H264Recorder *const r = ff_h264_recorder(h->avctx);
@@ -66,22 +71,24 @@ void ff_h264_recorder_begin(H264Context *h)
     H264Head *head;
     int flat = 1;
 
-    h->recording = 0;
+    ff_h264_recorder_abandon(h);
     if (!r || r->samples)
         return;
     memset(p, 0, sizeof(*p));
+    h->record_open = 1;
     if (h->picture_structure != PICT_FRAME || FRAME_MBAFF(h) || sps->bit_depth_luma != 8 || sps->bit_depth_chroma != 8 ||
         sps->chroma_format_idc != 1 || sps->transform_bypass) {
         p->error = AVERROR_PATCHWELCOME;
         return;
     }
-    p->error = r->begin(r->opaque, h->mb_width, h->mb_height, p);
+    p->number = number_of(h, r, h->cur_pic_ptr);
+    p->error = p->number < 0 ? AVERROR_EXTERNAL : r->begin(r->opaque, h->mb_width, h->mb_height, p);
     if (p->error < 0)
         return;
     h->recording = 1;
     head = p->head;
     memset(head, 0, sizeof(*head));
-    head->target            = h->cur_pic_ptr - h->DPB;
+    head->target            = p->number;
     head->structure         = 3;
     head->constrained_intra = pps->constrained_intra_pred;
     for (int i = 0; i < 6; i++)
@@ -98,6 +105,7 @@ void ff_h264_recorder_begin(H264Context *h)
 void ff_h264_recorder_slice(const H264Context *h, const H264SliceContext *sl)
 {
     H264RecorderPicture *const p = &((H264Context *)h)->recorded;
+    const H264Recorder *const r = ff_h264_recorder(h->avctx);
     const int number = sl->slice_num - 1;
     H264Slice *s;
 
@@ -125,11 +133,17 @@ void ff_h264_recorder_slice(const H264Context *h, const H264SliceContext *sl)
     for (int l = 0; l < sl->list_count; l++) {
         s->refs[l] = sl->ref_count[l];
         for (int i = 0; i < sl->ref_count[l] && i < JX_MAX_REFS; i++) {
+            int ref;
             if (!sl->ref_list[l][i].parent) {
                 p->error = AVERROR_INVALIDDATA;
                 return;
             }
-            s->ref[l][i] = sl->ref_list[l][i].parent - h->DPB;
+            ref = number_of(h, r, sl->ref_list[l][i].parent);
+            if (ref < 0) {
+                p->error = AVERROR_EXTERNAL;
+                return;
+            }
+            s->ref[l][i] = ref;
             if (s->weights != 1)
                 continue;
             for (int k = 0; k < 2; k++) {
@@ -317,8 +331,26 @@ void ff_h264_recorder_end(H264Context *h)
 
     if (!r || !h->cur_pic_ptr)
         return;
-    if (!r->samples && !p->error && p->next != h->mb_width * h->mb_height)
+    if (r->samples) {
+        r->end(r->opaque, number_of(h, r, h->cur_pic_ptr), h->cur_pic_ptr->poc, h->cur_pic_ptr->f, p);
+        return;
+    }
+    if (!h->record_open)
+        return;
+    if (!p->error && p->next != h->mb_width * h->mb_height)
         p->error = AVERROR_INVALIDDATA;
-    r->end(r->opaque, h->cur_pic_ptr - h->DPB, h->cur_pic_ptr->poc, h->cur_pic_ptr->f, p);
-    h->recording = 0;
+    r->end(r->opaque, p->number, h->cur_pic_ptr->poc, h->cur_pic_ptr->f, p);
+    h->record_open = h->recording = 0;
+}
+
+void ff_h264_recorder_abandon(H264Context *h)
+{
+    H264Recorder *const r = ff_h264_recorder(h->avctx);
+
+    if (h->record_open && r) {
+        if (!h->recorded.error)
+            h->recorded.error = AVERROR_INVALIDDATA;
+        r->end(r->opaque, h->recorded.number, 0, NULL, &h->recorded);
+    }
+    h->record_open = h->recording = 0;
 }

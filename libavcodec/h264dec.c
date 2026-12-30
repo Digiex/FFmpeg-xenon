@@ -390,6 +390,7 @@ static av_cold int h264_decode_init(AVCodecContext *avctx)
     ret = h264_init_context(avctx, h);
     if (ret < 0)
         return ret;
+    h->recorder = ff_h264_recorder(avctx);
 
     ret = ff_thread_once(&h264_vlc_init, ff_h264_decode_init_vlc);
     if (ret != 0) {
@@ -1106,8 +1107,8 @@ static int send_next_delayed_frame(H264Context *h, AVFrame *dst_frame,
     return buf_index;
 }
 
-static int h264_decode_frame(AVCodecContext *avctx, AVFrame *pict,
-                             int *got_frame, AVPacket *avpkt)
+static int decode_packet(AVCodecContext *avctx, AVFrame *pict,
+                         int *got_frame, AVPacket *avpkt)
 {
     const uint8_t *buf = avpkt->data;
     int buf_size       = avpkt->size;
@@ -1174,6 +1175,19 @@ static int h264_decode_frame(AVCodecContext *avctx, AVFrame *pict,
     ff_h264_unref_picture(&h->last_pic_for_ec);
 
     return buf_size;
+}
+
+static int h264_decode_frame(AVCodecContext *avctx, AVFrame *pict,
+                             int *got_frame, AVPacket *avpkt)
+{
+    H264Context *const h = avctx->priv_data;
+    int ret;
+
+    if (h->recorder)
+        avctx->hwaccel_context = h->recorder;
+    ret = decode_packet(avctx, pict, got_frame, avpkt);
+    ff_h264_recorder_abandon(h);
+    return ret;
 }
 
 #define OFFSET(x) offsetof(H264Context, x)

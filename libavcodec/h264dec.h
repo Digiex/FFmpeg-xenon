@@ -354,6 +354,8 @@ typedef struct H264Context {
     H264QpelContext h264qpel;
 
     H264RecorderPicture recorded;   ///< the picture whose records are being written
+    H264Recorder *recorder;         ///< hwaccel_context as it was at init: frame threads pass that field around
+    int record_open;                ///< its recorder's end has to be called
     int recording;                  ///< macroblocks go there, and no samples are made
 
     H264Picture DPB[H264_MAX_PICTURE_COUNT];

@@ -20,6 +20,7 @@ card="testsrc2=size=352x288:rate=30"
 clip ip "$zoom" 24 -profile:v baseline -bf 0 -crf 26 -x264-params weightp=0:partitions=none:ref=1
 clip i4 "$zoom" 24 -profile:v high -g 1 -crf 24
 clip bframes "$zoom" 24 -profile:v high -bf 3 -crf 24 -x264-params ref=3:partitions=all:weightb=1:b-pyramid=normal
+clip temporal "$zoom" 24 -profile:v high -bf 3 -crf 24 -x264-params ref=3:partitions=all:direct=temporal
 clip parts "$card" 24 -profile:v high -bf 2 -crf 14 -x264-params ref=4:partitions=all:subme=9:me=umh:no-fast-pskip=1:direct=spatial
 clip slices "$zoom" 24 -profile:v high -bf 2 -crf 22 -x264-params slices=4:constrained-intra=1:deblock=2,2
 clip jvt "$zoom" 24 -profile:v high -bf 2 -crf 20 -x264-params cqm=jvt:chroma-qp-offset=4

@@ -218,7 +218,8 @@ to the bit (`results/2026-12-30-devkit/h264gpu.log`), for 1920x1088 with every k
 | every block, 4x4 | 2.3 ms | 18.1 ms |
 | every block, 8x8 | 3.3 ms | 13.9 ms |
 
-The lists are the whole decoder's, for every stage below; they are written on one thread and could be spread over four pieces.
+The lists are the whole decoder's, for every stage below (before the filter's and the intra stages' were added they took 7 to 9 ms; how
+much of the difference is theirs hasn't been measured); they are written on one thread and could be spread over four pieces.
 
 **A barrier costs 6 to 10 us:** 500 small draws took 1.4 ms, and 4.5 ms with a flush after each, whether of 4 KB or
 6 MB. Intra prediction and the loop filter go along the picture's diagonals, 254 steps at 1080p, with a barrier or two
@@ -251,6 +252,13 @@ the filter and after it, both ways (`results/2026-12-30-devkit/h264gpu-chain.log
 after the other. In parallel the parser alone would still take a whole frame's time on average, so it has to become
 faster or use several threads. The GPU keeps up, but leaves the interface about 8 ms a frame.
 
+**Several pictures at once** (`gpu/h264_queue.c`): FFmpeg's frame threads parse, a thread of the queue's makes the lists and hands them
+to the GPU in decoding order, two pictures ahead at most, and the frames FFmpeg gives back lie in the GPU's memory, whole once
+`h264_queue_wait` has returned. The recorder's records don't depend on the number of threads: `records_check.sh` compares them on the
+PC, one thread against four and six, for every clip and 300 pictures of the film, and under the thread sanitizer, whose only
+finding was FFmpeg's own (`gray`, which every slice sets again). In Xenia every clip's frames are FFmpeg's to the bit that way (`verify` before a
+clip's name in `list.txt`). `play` measures how fast it goes; it hasn't run on the console yet.
+
 **The filter's diagonals** are x + y, 374 passes at 1080p, and it leaves out macroblocks whose edges all have strength 0. Along
 x + 2y, with 508 passes and every macroblock, the film's first 14 pictures took 19.2 ms each (`h264gpu-film.log`); the 14.0 ms
 above is over 40 pictures, so the two aren't quite the same work.
@@ -265,8 +273,10 @@ other. Flushing 4 KB instead of the whole buffer gave wrong pictures, so the ran
   next pass: 11 of 12 intra pictures wrong. More waiting, a second flush or draws in between made no difference.
 - **Not decoded:** fields and MBAFF, more than 8 bits, 4:2:2 and 4:4:4, lossless macroblocks, and damaged streams. The
   recorder refuses the first four. Slices with different picture parameters in one picture, and gaps in frame numbers, aren't handled.
+- **Raw (PCM) macroblocks** have only run in Xenia, right in all 6 pictures: the `pcm` clip of both devkit runs was an old one without
+  any. `records_check.sh` counts a clip's kinds.
 - **Not every shader has run.** In the clips' run on the devkit every luma shader for blocks of 8x8 did; for blocks below that,
-  20 of the 64 with weights or a residual and all 64 that average two pictures didn't: x264 writes no such blocks in B pictures.
+  20 of the 64 plain ones and all 64 that average two pictures didn't: x264 writes no such blocks in B pictures.
 - **Prediction from the GPU's own pictures takes longer** than from copies of FFmpeg's, 12.4 ms for 11.2 in the film and up to 4.8 for 1.5
   in the small clips. Why isn't known yet.
 - **Vectors far outside the picture** are limited to what its borders cover. `far_vectors.c` checks on the PC that the same

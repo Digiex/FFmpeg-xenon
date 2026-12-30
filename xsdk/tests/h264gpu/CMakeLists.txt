@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(h264gpu C)
 set(FFMPEG_XSDK "$ENV{HOME}/build/ffmpeg-xsdk" CACHE PATH "build_ffmpeg.sh's out folder")
-add_executable(h264gpu main.c streams.c ../../gpu/h264_gpu.c)
+add_executable(h264gpu main.c streams.c play.c ../../gpu/h264_gpu.c ../../gpu/h264_queue.c)
 set_target_properties(h264gpu PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
 # -mstrict-align: the lists lie in uncached memory, where the console faults on a doubleword that isn't aligned.
 target_compile_options(h264gpu PRIVATE -O2 -Wall -mstrict-align -fno-strict-aliasing -fno-tree-vectorize -fno-tree-slp-vectorize)

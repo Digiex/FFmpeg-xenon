@@ -35,20 +35,29 @@ typedef struct H264RecorderPicture {
     H264Fine *fines;         ///< one a macroblock
     uint32_t cell_limit;
     uint32_t cell_count;     ///< written
+    int number;              ///< the picture's, set before begin
     int next;                ///< macroblocks written, in order without gaps
     int error;               ///< an AVERROR: the records are not whole or the picture is of a kind they don't take
+    void *user;              ///< for begin to set
 } H264RecorderPicture;
 
 /**
- * Set as the decoder's AVCodecContext.hwaccel_context before avcodec_open2(), with one thread and no hwaccel.
- * Pictures and references are numbered as the decoder's own pictures, below 36.
+ * Set as the decoder's AVCodecContext.hwaccel_context before avcodec_open2(), with no hwaccel and with one thread or
+ * frame threads. It and what it points to have to last as long as the decoder.
+ *
+ * With frame threads begin is called in decoding order, one call at a time; it may wait for memory that an earlier
+ * picture's end frees. end is called once for each picture, from any thread and in any order: with an error and no user
+ * for one that begin refused or never saw.
  */
 typedef struct H264Recorder {
     uint32_t magic;
     int samples;             ///< decode as ever, only call end
     /** A picture starts: gives where to write. A negative return leaves it out. */
     int (*begin)(void *opaque, int mb_width, int mb_height, H264RecorderPicture *picture);
-    /** It ends. frame: with samples set the finished picture. */
+    /** The number, below 255, that the records give a picture or a reference, or a negative one. NULL: that of the
+     *  decoder's own picture, below 36, which a later picture can take while this one is still shown. */
+    int (*number)(void *opaque, const AVFrame *frame);
+    /** It ends. number: as in the records. frame: with samples set the finished picture. */
     void (*end)(void *opaque, int number, int poc, const AVFrame *frame, const H264RecorderPicture *picture);
     void *opaque;
 } H264Recorder;
@@ -62,10 +71,13 @@ struct PPS;
 H264Recorder *ff_h264_recorder(const struct AVCodecContext *avctx);
 /** Leaves the levels as they are in the stream: the graphics chip scales them. */
 void ff_h264_recorder_levels(struct PPS *pps);
+/** After a picture's first slice header, while the next thread still waits. */
 void ff_h264_recorder_begin(struct H264Context *h);
 void ff_h264_recorder_slice(const struct H264Context *h, const struct H264SliceContext *sl);
 /** After a macroblock's parsing. Clears its coefficients. */
 int ff_h264_recorder_mb(const struct H264Context *h, struct H264SliceContext *sl);
 void ff_h264_recorder_end(struct H264Context *h);
+/** After a packet: ends a picture that an error left open. */
+void ff_h264_recorder_abandon(struct H264Context *h);
 
 #endif /* AVCODEC_H264_RECORDER_H */

@@ -21,7 +21,7 @@
 enum {
 	JX_MAX_LEVELS = 1024,
 	JX_WEIGHTS = 4096,
-	JX_PICTURES = 36,       // what a reference may be numbered
+	JX_PICTURES = 64,       // what a reference may be numbered
 	JX_REFERENCES = 32,     // and how many of them one picture may use
 	JX_LUMA_KEYS = 5 << 6,  // what is done with the prediction (JX_PLAIN, ...), fraction (y, x), alignment
 	JX_CHROMA_KEYS = 5 << 2,  // the same, alignment (0 for vectors below 8x8)
@@ -133,7 +133,7 @@ static inline size_t jx_list_bytes(int width, int height)
 	return (size_t)width * height * JX_LIST_WORDS * 4 + JX_WEIGHTS * 48;
 }
 
-static bool jx_attach(JxLists *o, int width, int height, int luma_pitch, int chroma_pitch, uint32_t zero_cell, void *gpu_memory)
+static inline bool jx_attach(JxLists *o, int width, int height, int luma_pitch, int chroma_pitch, uint32_t zero_cell, void *gpu_memory)
 {
 	const int n = width * height;
 	uint32_t *p = gpu_memory;
@@ -169,7 +169,7 @@ static bool jx_attach(JxLists *o, int width, int height, int luma_pitch, int chr
 	return good;
 }
 
-static void jx_detach(JxLists *o)
+static inline void jx_detach(JxLists *o)
 {
 	free(o->intra_items);
 	free(o->codes);
@@ -723,7 +723,7 @@ static inline void jx_filter(JxLists *o, const H264Slice *s, const H264Mb *m, in
 }
 
 // 0, or 2 for too many weights and 3 for records that contradict themselves.
-static int jx_build(JxLists *o, const H264Head *head, const H264Slice *slices, const H264Mb *mbs, const H264Fine *fines)
+static inline int jx_build(JxLists *o, const H264Head *head, const H264Slice *slices, const H264Mb *mbs, const H264Fine *fines)
 {
 	const int n = o->count;
 	JxResidual to = { o->t4a, o->t4a + 32 * n, o->t4b, o->t4b + 48 * n, o->t8, o->t8 + 8 * n, o->c4, o->c4 + 16 * n };
@@ -776,7 +776,7 @@ static int jx_build(JxLists *o, const H264Head *head, const H264Slice *slices, c
 }
 
 // The filter's tables: by index A alpha, then tc0 + 1 for strengths 1 to 3; by index B beta.
-static void jx_filter_tables(float *t)
+static inline void jx_filter_tables(float *t)
 {
 	static const uint8_t alpha[52] = { [16] = 4, 4, 5, 6, 7, 8, 9, 10, 12, 13, 15, 17, 20, 22, 25, 28, 32, 36, 40, 45, 50, 56, 63, 71,
 		80, 90, 101, 113, 127, 144, 162, 182, 203, 226, 255, 255 };
@@ -800,7 +800,7 @@ static void jx_filter_tables(float *t)
 // lists, 8 floats a row, and of any lists, 64.
 enum { JX_SCALE8 = 6 * 52 * 16, JX_SCALE8W = JX_SCALE8 + 104 * 8, JX_SCALE_FLOATS = JX_SCALE8W + 104 * 64 };
 
-static void jx_scale(const H264Head *p, float *t)
+static inline void jx_scale(const H264Head *p, float *t)
 {
 	static const uint8_t v4[6][3] = { { 10, 13, 16 }, { 11, 14, 18 }, { 13, 16, 20 }, { 14, 18, 23 }, { 16, 20, 25 }, { 18, 23, 29 } };
 	static const uint8_t v8[6][6] = { { 20, 18, 32, 19, 25, 24 }, { 22, 19, 35, 21, 28, 26 }, { 26, 23, 42, 24, 33, 31 },

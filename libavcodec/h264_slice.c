@@ -1732,6 +1732,8 @@ static int h264_field_start(H264Context *h, const H264SliceContext *sl,
             return ret;
     }
 
+    ff_h264_recorder_begin(h);
+
     return 0;
 }
 
@@ -2917,8 +2919,6 @@ int ff_h264_execute_decode_slices(H264Context *h)
     int i, j;
 
     h->slice_ctx[0].next_slice_idx = INT_MAX;
-    if (context_count > 0 && h->slice_ctx[0].slice_num == 1)
-        ff_h264_recorder_begin(h);
 
     if (h->avctx->hwaccel || context_count < 1)
         return 0;
