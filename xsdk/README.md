@@ -213,12 +213,12 @@ to the bit (`results/2026-12-30-devkit/h264gpu.log`), for 1920x1088 with every k
 
 | A frame with | GPU | CPU, writing the lists |
 |---|---|---|
-| a tenth of the blocks coded | 0.6 ms | 6.8 ms |
-| half the blocks | 1.9 ms | 8.9 ms |
-| every block, 4x4 | 2.3 ms | 9.4 ms |
-| every block, 8x8 | 3.3 ms | 7.6 ms |
+| a tenth of the blocks coded | 0.6 ms | 15.1 ms |
+| half the blocks | 1.9 ms | 15.5 ms |
+| every block, 4x4 | 2.3 ms | 18.1 ms |
+| every block, 8x8 | 3.3 ms | 13.9 ms |
 
-The lists include the intra prediction's and the motion compensation's; they are written on one thread and could be spread over four pieces.
+The lists are the whole decoder's, for every stage below; they are written on one thread and could be spread over four pieces.
 
 **A barrier costs 6 to 10 us:** 500 small draws took 1.4 ms, and 4.5 ms with a flush after each, whether of 4 KB or
 6 MB. Intra prediction and the loop filter go along the picture's diagonals, 254 steps at 1080p, with a barrier or two
@@ -231,28 +231,32 @@ other programs decode as before. The records, lists and shaders come from GOffri
 
 The test runs three decoders side by side: the parser with the GPU, FFmpeg without the loop filter, and FFmpeg. Each picture
 is predicted from FFmpeg's own references, so an error can't carry over; with `chain` before a clip's name in the test's
-`list.txt`, from the GPU's own. On the devkit every picture matched FFmpeg to the bit, before the filter and after it
-(`results/2026-12-30-devkit/h264gpu-*.log`): 14 of a 1080p film, and 24 of each of `make_clips.sh`'s clips (6 of `pcm`).
+`list.txt`, from the GPU's own. On the devkit every picture matched FFmpeg to the bit, before
+the filter and after it, both ways (`results/2026-12-30-devkit/h264gpu-chain.log`): 40 of a 1080p film, and 24 of each of
+`make_clips.sh`'s clips (6 of `pcm`).
 
-| 1080p film, 10 Mbit/s, a picture's average | Time |
+| 1080p film, 10 Mbit/s, average a picture | Time |
 |---|---|
-| residual | 0.9 ms |
-| prediction | 9.6 ms |
-| intra | 3.0 ms |
+| residual | 0.7 ms |
+| prediction, from its own pictures | 12.4 ms |
+| intra | 1.6 ms |
 | the filter's strengths | 2.0 ms |
-| loop filter | 19.2 ms |
+| loop filter | 14.0 ms |
 | into the frame, and borders | 2.5 ms |
-| **the GPU in all** | **37.2 ms** |
-| the CPU's lists, one thread | 16.3 ms |
+| **the GPU in all** | **33.2 ms** |
+| the CPU: bitstream into records, one thread (300 pictures) | 41.9 ms, 113.4 at most |
+| the CPU: lists, one thread | 17.5 ms |
 
-A film's frame lasts 41.7 ms, so the GPU's part alone would keep up, but leaves the interface little. **The time FFmpeg
-needs to parse the stream and write the records hasn't been measured on the console** (`time` before a clip's name in the
-test's `list.txt` does). The filter was the first thing to make
-faster: it took 508 passes, each with a barrier.
+**This isn't a player yet, and one thread wouldn't do:** a film's frame lasts 41.7 ms, and the CPU's two parts take 59.4 ms one
+after the other. In parallel the parser alone would still take a whole frame's time on average, so it has to become
+faster or use several threads. The GPU keeps up, but leaves the interface about 8 ms a frame.
 
-**The filter since:** its diagonals are x + y instead of x + 2y, 374 passes at 1080p, and it leaves out macroblocks whose edges all
-have strength 0, which was 0 to 78% of them in the clips. In Xenia the clips are right with it to the bit, `i4` in normal runs only,
-`odd`, `move` and `cavlc` in chained ones only, the others in both. It hasn't run on the console yet: the times above are from before.
+**The filter's diagonals** are x + y, 374 passes at 1080p, and it leaves out macroblocks whose edges all have strength 0. Along
+x + 2y, with 508 passes and every macroblock, the film's first 14 pictures took 19.2 ms each (`h264gpu-film.log`); the 14.0 ms
+above is over 40 pictures, so the two aren't quite the same work.
+
+**A cheaper barrier gains little:** six variants on the same pictures (`h264gpu-barriers.log`) were within 0.4 ms a frame of each
+other. Flushing 4 KB instead of the whole buffer gave wrong pictures, so the range matters.
 
 - **An address register has to last until the fetch is done.** A shader that wrote over a fetch's address register before the
   next `serialize` now and then read the wrong element on the console: a few samples a picture, a level or two off. `compute.py` keeps
@@ -261,10 +265,10 @@ have strength 0, which was 0 to 78% of them in the clips. In Xenia the clips are
   next pass: 11 of 12 intra pictures wrong. More waiting, a second flush or draws in between made no difference.
 - **Not decoded:** fields and MBAFF, more than 8 bits, 4:2:2 and 4:4:4, lossless macroblocks, and damaged streams. The
   recorder refuses the first four. Slices with different picture parameters in one picture, and gaps in frame numbers, aren't handled.
-- **Raw (PCM) macroblocks** have only run in Xenia, right in all 6 pictures: the `pcm` clip of the devkit's run turned out to have
-  none, and `make_clips.sh` has made another since.
-- **Not every shader has run.** In the clips' run on the devkit, of the luma shaders for blocks of 8x8 6 of 320 never did; for blocks
-  below that, 27 of the 64 with weights or a residual and all 64 that average two pictures: x264 writes no such blocks in B pictures.
+- **Not every shader has run.** In the clips' run on the devkit every luma shader for blocks of 8x8 did; for blocks below that,
+  20 of the 64 with weights or a residual and all 64 that average two pictures didn't: x264 writes no such blocks in B pictures.
+- **Prediction from the GPU's own pictures takes longer** than from copies of FFmpeg's, 12.4 ms for 11.2 in the film and up to 4.8 for 1.5
+  in the small clips. Why isn't known yet.
 - **Vectors far outside the picture** are limited to what its borders cover. `far_vectors.c` checks on the PC that the same
   samples are read, 52.8 million cases; no clip goes that far.
 - **Build `h264_gpu.c` with `-mstrict-align`.** The lists lie in uncached memory, where GCC's joined stores stopped the console with

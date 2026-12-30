@@ -1,0 +1,58 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+PASS: the processor's part, timed
+| film.mkv | 300 pictures | bitstream into records 41.93 ms, 113.36 at most | lists 17.45 ms |
+PASS: film.mkv: 40 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.72, prediction 11.15, intra 1.56, strengths 2.03, filter 13.99, output 2.48 | lists 17.49 ms, 1289 draws, 42 levels, 7149 macroblocks filtered |
+PASS: film.mkv from its own: 40 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 0.71, prediction 12.39, intra 1.56, strengths 2.03, filter 14.02, output 2.48 | lists 17.48 ms, 1289 draws, 42 levels, 7149 macroblocks filtered |
+PASS: ip.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| ip.mp4 | GPU ms: residual 0.02, prediction 0.21, intra 0.12, strengths 0.08, filter 0.85, output 0.13 | lists 0.60 ms, 154 draws, 3 levels, 87 macroblocks filtered |
+PASS: ip.mp4 from its own: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| ip.mp4 | GPU ms: residual 0.02, prediction 0.33, intra 0.12, strengths 0.08, filter 0.85, output 0.13 | lists 0.60 ms, 154 draws, 3 levels, 87 macroblocks filtered |
+PASS: i4.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.86, strengths 0.08, filter 1.38, output 0.13 | lists 0.57 ms, 449 draws, 102 levels, 396 macroblocks filtered |
+PASS: i4.mp4 from its own: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.88, strengths 0.08, filter 1.38, output 0.13 | lists 0.57 ms, 449 draws, 102 levels, 396 macroblocks filtered |
+PASS: bframes.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| bframes.mp4 | GPU ms: residual 0.02, prediction 0.46, intra 0.12, strengths 0.11, filter 1.15, output 0.13 | lists 0.77 ms, 220 draws, 4 levels, 209 macroblocks filtered |
+PASS: bframes.mp4 from its own: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| bframes.mp4 | GPU ms: residual 0.04, prediction 2.48, intra 0.15, strengths 0.11, filter 1.15, output 0.13 | lists 0.77 ms, 220 draws, 4 levels, 209 macroblocks filtered |
+PASS: parts.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| parts.mp4 | GPU ms: residual 0.02, prediction 0.67, intra 0.20, strengths 0.13, filter 1.15, output 0.13 | lists 0.77 ms, 283 draws, 8 levels, 215 macroblocks filtered |
+PASS: parts.mp4 from its own: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| parts.mp4 | GPU ms: residual 0.02, prediction 4.14, intra 0.22, strengths 0.13, filter 1.15, output 0.13 | lists 0.78 ms, 283 draws, 8 levels, 215 macroblocks filtered |
+PASS: slices.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| slices.mp4 | GPU ms: residual 0.02, prediction 0.44, intra 0.12, strengths 0.11, filter 1.23, output 0.13 | lists 0.74 ms, 222 draws, 2 levels, 250 macroblocks filtered |
+PASS: slices.mp4 from its own: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| slices.mp4 | GPU ms: residual 0.02, prediction 2.11, intra 0.12, strengths 0.11, filter 1.23, output 0.13 | lists 0.74 ms, 222 draws, 2 levels, 250 macroblocks filtered |
+PASS: jvt.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| jvt.mp4 | GPU ms: residual 0.03, prediction 0.57, intra 0.15, strengths 0.11, filter 1.27, output 0.13 | lists 0.75 ms, 246 draws, 5 levels, 281 macroblocks filtered |
+PASS: jvt.mp4 from its own: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| jvt.mp4 | GPU ms: residual 0.03, prediction 2.56, intra 0.18, strengths 0.11, filter 1.27, output 0.13 | lists 0.75 ms, 246 draws, 5 levels, 281 macroblocks filtered |
+PASS: cavlc.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| cavlc.mp4 | GPU ms: residual 0.13, prediction 1.47, intra 1.17, strengths 0.10, filter 1.38, output 0.13 | lists 0.93 ms, 433 draws, 46 levels, 396 macroblocks filtered |
+PASS: cavlc.mp4 from its own: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| cavlc.mp4 | GPU ms: residual 0.12, prediction 4.75, intra 1.17, strengths 0.10, filter 1.38, output 0.13 | lists 0.93 ms, 433 draws, 46 levels, 396 macroblocks filtered |
+PASS: fade.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| fade.mp4 | GPU ms: residual 0.03, prediction 0.42, intra 0.97, strengths 0.10, filter 1.22, output 0.13 | lists 0.72 ms, 274 draws, 39 levels, 276 macroblocks filtered |
+PASS: fade.mp4 from its own: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| fade.mp4 | GPU ms: residual 0.03, prediction 2.12, intra 0.98, strengths 0.10, filter 1.22, output 0.13 | lists 0.72 ms, 274 draws, 39 levels, 276 macroblocks filtered |
+PASS: pcm.mp4: 6 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| pcm.mp4 | GPU ms: residual 0.01, prediction 0.13, intra 0.40, strengths 0.09, filter 0.00, output 0.13 | lists 0.75 ms, 19 draws, 4 levels, 0 macroblocks filtered |
+PASS: pcm.mp4 from its own: 6 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| pcm.mp4 | GPU ms: residual 0.01, prediction 0.13, intra 0.45, strengths 0.09, filter 0.00, output 0.13 | lists 0.75 ms, 19 draws, 4 levels, 0 macroblocks filtered |
+PASS: odd.mp4: 24 pictures of 21x13 macroblocks, wrong without the filter 0, finished 0
+| odd.mp4 | GPU ms: residual 0.02, prediction 0.65, intra 0.13, strengths 0.08, filter 0.85, output 0.11 | lists 0.60 ms, 206 draws, 4 levels, 139 macroblocks filtered |
+PASS: odd.mp4 from its own: 24 pictures of 21x13 macroblocks, wrong without the filter 0, finished 0
+| odd.mp4 | GPU ms: residual 0.02, prediction 3.49, intra 0.13, strengths 0.08, filter 0.85, output 0.10 | lists 0.61 ms, 206 draws, 4 levels, 139 macroblocks filtered |
+PASS: move.mp4: 24 pictures of 11x9 macroblocks, wrong without the filter 0, finished 0
+| move.mp4 | GPU ms: residual 0.02, prediction 0.05, intra 0.89, strengths 0.03, filter 0.59, output 0.04 | lists 0.25 ms, 172 draws, 30 levels, 88 macroblocks filtered |
+PASS: move.mp4 from its own: 24 pictures of 11x9 macroblocks, wrong without the filter 0, finished 0
+| move.mp4 | GPU ms: residual 0.02, prediction 0.19, intra 0.90, strengths 0.03, filter 0.59, output 0.04 | lists 0.26 ms, 172 draws, 30 levels, 88 macroblocks filtered |
+  never run: 20 of 64 luma shaders of 4x4 blocks, plain, 20 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  chroma of 4x4 blocks: 64 74 0
+h264gpu: 25 checks, 0 failures
+exit: status 0

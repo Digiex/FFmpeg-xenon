@@ -1,0 +1,150 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264b\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+barrier 0
+PASS: film.mkv: 6 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 1.30, prediction 8.80, intra 6.28, strengths 1.86, filter 14.81, output 2.48 | lists 18.10 ms, 1404 draws, 163 levels, 7726 macroblocks filtered |
+PASS: i4.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.83, strengths 0.08, filter 1.38, output 0.13 | lists 0.57 ms, 449 draws, 102 levels, 396 macroblocks filtered |
+PASS: bframes.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| bframes.mp4 | GPU ms: residual 0.02, prediction 0.45, intra 0.11, strengths 0.11, filter 1.15, output 0.13 | lists 0.77 ms, 220 draws, 4 levels, 209 macroblocks filtered |
+barrier 1
+PASS: film.mkv: 6 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 1.30, prediction 8.81, intra 6.19, strengths 1.85, filter 14.41, output 2.48 | lists 18.08 ms, 1404 draws, 163 levels, 7726 macroblocks filtered |
+PASS: i4.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.83, strengths 0.08, filter 1.33, output 0.13 | lists 0.57 ms, 449 draws, 102 levels, 396 macroblocks filtered |
+PASS: bframes.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| bframes.mp4 | GPU ms: residual 0.02, prediction 0.45, intra 0.11, strengths 0.11, filter 1.11, output 0.13 | lists 0.78 ms, 220 draws, 4 levels, 209 macroblocks filtered |
+barrier 2
+PASS: film.mkv: 6 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 1.29, prediction 8.81, intra 6.22, strengths 1.86, filter 14.70, output 2.48 | lists 18.04 ms, 1404 draws, 163 levels, 7726 macroblocks filtered |
+PASS: i4.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.83, strengths 0.08, filter 1.35, output 0.13 | lists 0.57 ms, 449 draws, 102 levels, 396 macroblocks filtered |
+PASS: bframes.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| bframes.mp4 | GPU ms: residual 0.02, prediction 0.45, intra 0.11, strengths 0.11, filter 1.12, output 0.13 | lists 0.78 ms, 220 draws, 4 levels, 209 macroblocks filtered |
+barrier 3
+PASS: film.mkv: 6 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 1.29, prediction 8.81, intra 6.18, strengths 1.85, filter 14.46, output 2.48 | lists 18.06 ms, 1404 draws, 163 levels, 7726 macroblocks filtered |
+PASS: i4.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.83, strengths 0.08, filter 1.33, output 0.13 | lists 0.57 ms, 449 draws, 102 levels, 396 macroblocks filtered |
+PASS: bframes.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| bframes.mp4 | GPU ms: residual 0.02, prediction 0.45, intra 0.11, strengths 0.11, filter 1.11, output 0.13 | lists 0.78 ms, 220 draws, 4 levels, 209 macroblocks filtered |
+barrier 4
+  picture 0 unfiltered plane 0 (6, 24): 82, wanted 74; macroblock 120 (0, 1) kind 1 flags 16 modes 0 qp 19 coded BFEF FF refs 34 51 mv 0,0 0,0 slice 0
+  picture 0 unfiltered plane 0 (16, 24): 199, wanted 59; macroblock 121 (1, 1) kind 1 flags 16 modes 0 qp 24 coded 719D FE refs 80 0 mv 0,0 0,0 slice 0
+  picture 0 unfiltered plane 0 (41, 24): 70, wanted 19; macroblock 122 (2, 1) kind 1 flags 16 modes 0 qp 20 coded CED7 F7 refs 37 35 mv 0,0 0,0 slice 0
+  picture 0, slice type 2, unfiltered: 2016 macroblocks wrong
+  picture 0 finished plane 0 (316, 8): 83, wanted 84; macroblock 19 (19, 0) kind 3 flags 24 modes 2 qp 18 coded DFF2 F6 refs 0 0 mv 0,0 0,0 slice 0
+  picture 0, slice type 2, finished: 1615 rows wrong
+  picture 1 unfiltered plane 0 (1068, 152): 83, wanted 91; macroblock 1146 (66, 9) kind 1 flags 16 modes 0 qp 27 coded FAFF 11 refs 69 85 mv 0,0 0,0 slice 0
+  picture 1 unfiltered plane 0 (1072, 145): 63, wanted 66; macroblock 1147 (67, 9) kind 1 flags 16 modes 4 qp 27 coded FF9F B0 refs 101 0 mv 0,0 0,0 slice 0
+  picture 1 unfiltered plane 0 (1088, 145): 57, wanted 55; macroblock 1148 (68, 9) kind 1 flags 16 modes 8 qp 27 coded 9F1F D0 refs 70 68 mv 0,0 0,0 slice 0
+  picture 1, slice type 0, unfiltered: 137 macroblocks wrong
+  picture 1 finished plane 0 (269, 8): 23, wanted 21; macroblock 16 (16, 0) kind 0 flags 16 modes 0 qp 24 coded AF5D B5 refs 0 -1 mv 3,11 0,0 slice 0
+  picture 1, slice type 0, finished: 1301 rows wrong
+  picture 2 unfiltered plane 0 (760, 1080): 43, wanted 42; macroblock 8087 (47, 67) kind 1 flags 16 modes 4 qp 22 coded 1276 37 refs 48 0 mv 0,0 0,0 slice 0
+  picture 2, slice type 1, unfiltered: 1 macroblocks wrong
+  picture 2 finished plane 0 (272, 10): 16, wanted 18; macroblock 17 (17, 0) kind 0 flags 16 modes 0 qp 25 coded 5D00 E7 refs -1 0 mv 0,0 9,13 slice 0
+  picture 2, slice type 1, finished: 1027 rows wrong
+  picture 3 unfiltered plane 0 (1016, 56): 61, wanted 66; macroblock 423 (63, 3) kind 1 flags 16 modes 0 qp 23 coded 79CF 8E refs 50 2 mv 0,0 0,0 slice 0
+  picture 3 unfiltered plane 0 (680, 200): 30, wanted 29; macroblock 1482 (42, 12) kind 1 flags 16 modes 12 qp 22 coded BC7F AA refs 34 34 mv 0,0 0,0 slice 0
+  picture 3 unfiltered plane 0 (672, 208): 38, wanted 36; macroblock 1602 (42, 13) kind 3 flags 24 modes 3 qp 23 coded 80F1 EF refs 0 0 mv 0,0 0,0 slice 0
+  picture 3, slice type 1, unfiltered: 12 macroblocks wrong
+  picture 3 finished plane 0 (51, 14): 19, wanted 20; macroblock 3 (3, 0) kind 0 flags 16 modes 0 qp 23 coded E70A 7F refs -1 0 mv 0,0 2,-1 slice 0
+  picture 3, slice type 1, finished: 1111 rows wrong
+  picture 4 unfiltered plane 0 (1128, 184): 55, wanted 51; macroblock 1390 (70, 11) kind 1 flags 16 modes 8 qp 24 coded FB2D BB refs 52 34 mv 0,0 0,0 slice 0
+  picture 4 unfiltered plane 0 (1132, 192): 59, wanted 57; macroblock 1510 (70, 12) kind 1 flags 16 modes 0 qp 26 coded FFEE F2 refs -120 70 mv 0,0 0,0 slice 0
+  picture 4 unfiltered plane 0 (92, 224): 25, wanted 20; macroblock 1685 (5, 14) kind 1 flags 16 modes 0 qp 23 coded EFA5 B7 refs 66 2 mv 0,0 0,0 slice 0
+  picture 4, slice type 1, unfiltered: 9 macroblocks wrong
+  picture 4 finished plane 0 (59, 13): 18, wanted 19; macroblock 3 (3, 0) kind 0 flags 16 modes 0 qp 24 coded 5C36 A7 refs -1 0 mv 0,0 -1,-1 slice 0
+  picture 4, slice type 1, finished: 1060 rows wrong
+  picture 5 unfiltered plane 0 (32, 44): 76, wanted 131; macroblock 242 (2, 2) kind 1 flags 16 modes 0 qp 20 coded 0040 00 refs 34 35 mv 0,0 0,0 slice 0
+  picture 5 unfiltered plane 0 (48, 40): 49, wanted 132; macroblock 243 (3, 2) kind 3 flags 8 modes 1 qp 20 coded 0000 0D refs 0 0 mv 0,0 0,0 slice 0
+  picture 5 unfiltered plane 0 (24, 48): 34, wanted 131; macroblock 361 (1, 3) kind 3 flags 24 modes 4 qp 19 coded 0914 80 refs 0 0 mv 0,0 0,0 slice 0
+  picture 5, slice type 0, unfiltered: 1403 macroblocks wrong
+  picture 5 finished plane 0 (88, 15): 132, wanted 133; macroblock 5 (5, 0) kind 3 flags 24 modes 2 qp 19 coded 0000 0C refs 0 0 mv 0,0 0,0 slice 0
+  picture 5, slice type 0, finished: 1196 rows wrong
+FAIL: film.mkv: 6 pictures of 120x68 macroblocks, wrong without the filter 6, finished 6
+| film.mkv | GPU ms: residual 1.29, prediction 8.80, intra 6.18, strengths 1.86, filter 14.44, output 2.48 | lists 18.05 ms, 1404 draws, 163 levels, 7726 macroblocks filtered |
+  picture 0 unfiltered plane 0 (288, 8): 54, wanted 55; macroblock 18 (18, 0) kind 2 flags 17 modes 4 qp 17 coded F0FF 40 refs 1 0 mv 0,0 0,0 slice 0
+  picture 0 unfiltered plane 0 (320, 8): 56, wanted 57; macroblock 20 (20, 0) kind 1 flags 16 modes 0 qp 21 coded 8132 99 refs 34 34 mv 0,0 0,0 slice 0
+  picture 0 unfiltered plane 0 (336, 8): 50, wanted 46; macroblock 21 (21, 0) kind 2 flags 17 modes 0 qp 17 coded FFFF E0 refs 2 0 mv 0,0 0,0 slice 0
+  picture 0, slice type 2, unfiltered: 336 macroblocks wrong
+  picture 0 plane 0: wrong around it at (331, -32)
+  picture 0, slice type 2, finished: 632 rows wrong
+  picture 1 unfiltered plane 0 (16, 24): 120, wanted 121; macroblock 23 (1, 1) kind 1 flags 16 modes 0 qp 33 coded 8C12 FF refs 39 100 mv 0,0 0,0 slice 0
+  picture 1 unfiltered plane 0 (64, 24): 166, wanted 164; macroblock 26 (4, 1) kind 1 flags 16 modes 4 qp 32 coded 4800 CC refs 34 17 mv 0,0 0,0 slice 0
+  picture 1 unfiltered plane 0 (80, 24): 165, wanted 164; macroblock 27 (5, 1) kind 2 flags 17 modes 0 qp 30 coded 000F 7F refs 2 0 mv 0,0 0,0 slice 0
+  picture 1, slice type 2, unfiltered: 345 macroblocks wrong
+  picture 1 plane 0: wrong around it at (328, -32)
+  picture 1, slice type 2, finished: 689 rows wrong
+  picture 2 unfiltered plane 0 (8, 24): 142, wanted 126; macroblock 22 (0, 1) kind 1 flags 16 modes 0 qp 33 coded CF3F FF refs 34 34 mv 0,0 0,0 slice 0
+  picture 2 unfiltered plane 0 (16, 22): 117, wanted 116; macroblock 23 (1, 1) kind 1 flags 16 modes 0 qp 33 coded 4C00 FF refs 87 70 mv 0,0 0,0 slice 0
+  picture 2 unfiltered plane 0 (32, 16): 161, wanted 160; macroblock 24 (2, 1) kind 2 flags 17 modes 0 qp 33 coded 0F00 DF refs 4 0 mv 0,0 0,0 slice 0
+  picture 2, slice type 2, unfiltered: 346 macroblocks wrong
+  picture 2 plane 0: wrong around it at (328, -32)
+  picture 2, slice type 2, finished: 675 rows wrong
+  picture 3 unfiltered plane 0 (272, 8): 50, wanted 52; macroblock 17 (17, 0) kind 3 flags 24 modes 1 qp 27 coded 0000 00 refs 0 0 mv 0,0 0,0 slice 0
+  picture 3 unfiltered plane 0 (288, 8): 54, wanted 56; macroblock 18 (18, 0) kind 3 flags 24 modes 1 qp 27 coded 0000 00 refs 0 0 mv 0,0 0,0 slice 0
+  picture 3 unfiltered plane 0 (304, 8): 57, wanted 59; macroblock 19 (19, 0) kind 3 flags 24 modes 1 qp 25 coded 0000 00 refs 0 0 mv 0,0 0,0 slice 0
+  picture 3, slice type 2, unfiltered: 348 macroblocks wrong
+  picture 3 finished plane 0 (328, 1): 45, wanted 47; macroblock 20 (20, 0) kind 1 flags 16 modes 0 qp 29 coded 0012 98 refs 34 34 mv 0,0 0,0 slice 0
+  picture 3, slice type 2, finished: 645 rows wrong
+  picture 4 unfiltered plane 0 (320, 12): 58, wanted 59; macroblock 20 (20, 0) kind 1 flags 16 modes 0 qp 29 coded 0012 90 refs 34 34 mv 0,0 0,0 slice 0
+  picture 4 unfiltered plane 0 (8, 24): 140, wanted 142; macroblock 22 (0, 1) kind 1 flags 16 modes 0 qp 33 coded CF0F FF refs 34 35 mv 0,0 0,0 slice 0
+  picture 4 unfiltered plane 0 (16, 20): 113, wanted 109; macroblock 23 (1, 1) kind 1 flags 16 modes 0 qp 33 coded 8C00 FF refs 80 102 mv 0,0 0,0 slice 0
+  picture 4, slice type 2, unfiltered: 314 macroblocks wrong
+  picture 4 plane 0: wrong around it at (328, -32)
+  picture 4, slice type 2, finished: 689 rows wrong
+  picture 5 unfiltered plane 0 (16, 25): 137, wanted 139; macroblock 23 (1, 1) kind 2 flags 17 modes 0 qp 33 coded FF00 FF refs 5 0 mv 0,0 0,0 slice 0
+  picture 5 unfiltered plane 0 (0, 32): 137, wanted 138; macroblock 44 (0, 2) kind 2 flags 17 modes 0 qp 33 coded FFFF FF refs 2 0 mv 0,0 0,0 slice 0
+  picture 5 unfiltered plane 0 (18, 33): 111, wanted 112; macroblock 45 (1, 2) kind 1 flags 16 modes 0 qp 33 coded FF7F FF refs 8 51 mv 0,0 0,0 slice 0
+  picture 5, slice type 2, unfiltered: 326 macroblocks wrong
+  picture 5 plane 0: wrong around it at (328, -32)
+  picture 5, slice type 2, finished: 674 rows wrong
+FAIL: i4.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 24, finished 24
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.81, strengths 0.08, filter 1.32, output 0.13 | lists 0.57 ms, 449 draws, 102 levels, 396 macroblocks filtered |
+  picture 0 unfiltered plane 0 (16, 25): 122, wanted 123; macroblock 23 (1, 1) kind 1 flags 16 modes 12 qp 26 coded CD96 FF refs 7 100 mv 0,0 0,0 slice 0
+  picture 0 unfiltered plane 0 (32, 24): 132, wanted 142; macroblock 24 (2, 1) kind 1 flags 16 modes 0 qp 26 coded 0D20 FF refs 68 102 mv 0,0 0,0 slice 0
+  picture 0 unfiltered plane 0 (48, 25): 164, wanted 163; macroblock 25 (3, 1) kind 1 flags 16 modes 4 qp 26 coded 4000 67 refs 22 20 mv 0,0 0,0 slice 0
+  picture 0, slice type 2, unfiltered: 349 macroblocks wrong
+  picture 0 finished plane 0 (328, 1): 46, wanted 45; macroblock 20 (20, 0) kind 2 flags 17 modes 0 qp 26 coded 00FF 99 refs 2 0 mv 0,0 0,0 slice 0
+  picture 0, slice type 2, finished: 655 rows wrong
+  picture 1 finished plane 0 (215, 19): 188, wanted 186; macroblock 35 (13, 1) kind 0 flags 1 modes 0 qp 28 coded 00F0 75 refs 0 -1 mv 0,4 0,0 slice 0
+  picture 1, slice type 0, finished: 301 rows wrong
+  picture 2 finished plane 0 (321, 1): 60, wanted 59; macroblock 20 (20, 0) kind 0 flags 0 modes 0 qp 34 coded 0000 00 refs 0 -1 mv 0,0 0,0 slice 0
+  picture 2, slice type 1, finished: 381 rows wrong
+  picture 3 finished plane 0 (236, 16): 58, wanted 57; macroblock 36 (14, 1) kind 0 flags 2 modes 0 qp 34 coded 0000 00 refs 0 0 mv 0,0 0,0 slice 0
+  picture 3, slice type 1, finished: 294 rows wrong
+  picture 4 plane 0: wrong around it at (273, -32)
+  picture 4, slice type 1, finished: 409 rows wrong
+  picture 5 finished plane 0 (336, 11): 47, wanted 46; macroblock 21 (21, 0) kind 0 flags 0 modes 0 qp 27 coded 0000 00 refs 3 -1 mv -3,1 0,0 slice 0
+  picture 5, slice type 0, finished: 436 rows wrong
+  picture 6 finished plane 0 (321, 2): 59, wanted 58; macroblock 20 (20, 0) kind 0 flags 0 modes 0 qp 31 coded 0000 00 refs 0 -1 mv -1,0 0,0 slice 0
+  picture 6, slice type 1, finished: 389 rows wrong
+  picture 7 finished plane 0 (272, 14): 49, wanted 48; macroblock 17 (17, 0) kind 0 flags 2 modes 0 qp 34 coded 0000 00 refs 0 -1 mv 0,0 0,0 slice 0
+  picture 7, slice type 1, finished: 394 rows wrong
+  picture 8 finished plane 0 (129, 14): 146, wanted 145; macroblock 8 (8, 0) kind 0 flags 2 modes 0 qp 34 coded 0000 00 refs 0 -1 mv 0,0 0,0 slice 0
+  picture 8, slice type 1, finished: 355 rows wrong
+  picture 9 finished plane 0 (13, 16): 119, wanted 120; macroblock 22 (0, 1) kind 0 flags 20 modes 0 qp 28 coded A002 FF refs 2 -1 mv 8,4 0,0 slice 0
+  picture 9, slice type 0, finished: 356 rows wrong
+  picture 10 finished plane 0 (49, 14): 155, wanted 156; macroblock 3 (3, 0) kind 0 flags 2 modes 0 qp 31 coded 0000 00 refs -1 0 mv 0,0 0,0 slice 0
+  picture 10, slice type 1, finished: 460 rows wrong
+FAIL: bframes.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 1, finished 24
+| bframes.mp4 | GPU ms: residual 0.02, prediction 0.45, intra 0.12, strengths 0.11, filter 1.10, output 0.13 | lists 0.79 ms, 220 draws, 4 levels, 209 macroblocks filtered |
+barrier 5
+PASS: film.mkv: 6 pictures of 120x68 macroblocks, wrong without the filter 0, finished 0
+| film.mkv | GPU ms: residual 1.29, prediction 8.80, intra 6.19, strengths 1.86, filter 14.46, output 2.48 | lists 18.04 ms, 1404 draws, 163 levels, 7726 macroblocks filtered |
+PASS: i4.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.07, prediction 0.00, intra 2.83, strengths 0.08, filter 1.33, output 0.13 | lists 0.57 ms, 449 draws, 102 levels, 396 macroblocks filtered |
+PASS: bframes.mp4: 24 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| bframes.mp4 | GPU ms: residual 0.02, prediction 0.46, intra 0.12, strengths 0.11, filter 1.11, output 0.13 | lists 0.80 ms, 220 draws, 4 levels, 209 macroblocks filtered |
+  never run: 28 of 320 luma shaders of 8x8 blocks, 128 first
+  never run: 33 of 64 luma shaders of 4x4 blocks, plain, 4 first
+  never run: 16 of 64 luma shaders of 4x4 blocks, with weights or a residual, 8 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  chroma of 4x4 blocks: 60 90 0
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 2 of 6 kinds of intra blocks, 3 first
+h264gpu: 18 checks, 3 failures
+exit: status 1
