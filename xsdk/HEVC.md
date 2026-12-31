@@ -229,6 +229,16 @@ been timed with 96. A picture may take 41 ms at 24 a second, and motion compensa
 The whole decoder hasn't been timed on these two cuts; README.md has another's, 15.8 to 20.1 with frame threads.
 Writing records and lists comes on top, and the player leaves the parser five threads, not six.
 
+**How it would go,** decided from the above and not built yet. FFmpeg's threads parse, one thread makes lists and the graphics chip does
+the rest, as `gpu/h264_queue.c` has it. Streams with what the 24 files don't use stay with the processor.
+
+- Samples of 16 bits, in rows, in the frames; the picture being made lies in 8x8 blocks until its last pass.
+- The parser records dequantised coefficients (FFmpeg has them so), prediction units, intra blocks, edges and SAO.
+- Residual; motion compensation, with weights for P; intra by levels; every vertical edge and then every horizontal one, which HEVC's
+  8x8 grid allows; SAO on the way into the frame, with the borders.
+- To find out first: intra pictures' levels, 1816 at the 95th percentile, cost a barrier each, 6 to 10 us, so 11 to 18 ms; and memory, at
+  6.2 MB a frame, twice H.264's. The player had 87 to 95 MB left with H.264.
+
 ## Files
 
 - `results/2026-12-08-devkit/hevcbench-*.log`: the devkit's logs (baseline, steps 1-3, `-mc` and `-mc-newgcc` with
