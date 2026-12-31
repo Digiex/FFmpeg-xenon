@@ -295,7 +295,7 @@ Those films' pictures take 880 draws, 124 barriers and 1.1 MB of lists in the me
 each small clip, 10 of a film's cut at 1920x808 and `extremes.c`'s 62625 blocks are all exact, with the same kinds of pictures refused.
 Between them the five runs used all 155 shaders. Xenia's times say nothing of the console's.
 
-Those runs came before the shaders were made anew for what the devkit showed, next; since then the PC's clips and the devkit have been run again, not Xenia.
+All five were run again once the shaders had been made anew for what the devkit showed, next, and so were the PC's small clips (20 pictures of each).
 
 **On the devkit** (`results/2026-12-31-devkit/hevcgpu.log`) all 16 checks pass and all 155 shaders ran: 36 pictures each of two
 films' cuts at 1920x808 and 1920x800, 24 of each small clip (16 of the one all intra) with the same kinds refused, and 21375 of
@@ -315,7 +315,8 @@ It wasn't right at first: shaders of two references gave wrong blocks, one of th
 (`hevcgpu-address-before.log`, `-2.log`), none of which Xenia shows. An instruction read a fetch's address once more and the next one
 wrote over it, before the fetch had read it (README.md, "An address register has to last"). `compute.py` holds such a register now and
 checks its own output. And the borders' shader had room for one group of four elements where it writes in two, at widths that are
-no multiple of 16. `tests/hevcgpu`'s `step` finds a draw that never ends.
+no multiple of 16. That the address is read late is what the fix suggests; the logs only show the blocks and the hang. `tests/hevcgpu`'s `step 1` finds a
+draw that never ends; `step 2`'s hashes, to compare runs draw by draw, have not been compared since their buffers are cleared first.
 
 **Not known yet:** the time beside the parser and the player's own drawing, and for the heaviest pictures.
 Next come a queue for several pictures with the lists made in FFmpeg's threads, showing 16-bit planes, and the player.

@@ -283,7 +283,7 @@ class Shader:
         fetched = set()     # registers a fetch has written since the last wait
         # Registers with the addresses of fetches since the last wait, and those of them read for the last time, by the fetch or
         # by what came after. The console may read an address after the instructions that follow have run, so nothing may write
-        # there before: 64 points' entries came from elsewhere, and the GPU hung. Xenia doesn't show it.
+        # there before: HEVC's blocks came out wrong, and the GPU hung (HEVC.md). Xenia doesn't show it.
         addresses, held = set(), []
         for node in order:
             if node.name == "index":

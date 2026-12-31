@@ -303,7 +303,7 @@ other. Flushing 4 KB instead of the whole buffer gave wrong pictures, so the ran
 
 - **An address register has to last until the fetch is done,** whichever instruction reads it last. A shader that wrote over a
   fetch's address register before the next `serialize` now and then read the wrong element on the console: a few samples a picture, a
-  level or two off; later HEVC's shaders, whole groups of 64 points and a hung GPU (HEVC.md). `compute.py` keeps such registers until then
+  level or two off; later HEVC's shaders gave 300 of a picture's 532 blocks of a kind wrong, and the GPU hung (HEVC.md). `compute.py` keeps such registers until then
   and checks what it made; until 2026-12-31 it missed them where another instruction read the register after the fetch, in one of
   H.264's 571 shaders (`luma1_130`). Made anew, H.264's pass as before (`2026-12-31-devkit/h264gpu-after-hevc.log`: 14 checks, 29.2
   and 36.6 pictures a second). Xenia fetches at once and never showed it.

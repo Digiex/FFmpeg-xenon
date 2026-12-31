@@ -1,9 +1,12 @@
+ten.mkv
 PASS: ten.mkv: 30 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
-| ten.mkv | GPU ms: columns 3925.20, prediction 571.61, residual 737.65, intra 801.48, filter 0.02, output 641.55 | lists 0.41 ms, 68 KB, 127 draws, 27 barriers |
+| ten.mkv | GPU ms: columns 4138.11, prediction 1193.52, residual 0.02, intra 0.21, filter 0.01, output 142.06 | lists 0.27 ms, 68 KB, 127 draws, 27 barriers |
+plain.mkv
 PASS: plain.mkv: 30 pictures of 424x248, 8 bits, 0 wrong, 0 refused (reasons 0), 0 errors
-| plain.mkv | GPU ms: columns 0.10, prediction 0.32, residual 0.03, intra 0.34, filter 0.02, output 0.05 | lists 0.42 ms, 87 KB, 172 draws, 32 barriers |
+| plain.mkv | GPU ms: columns 0.06, prediction 0.21, residual 0.02, intra 0.22, filter 0.01, output 0.03 | lists 0.31 ms, 87 KB, 172 draws, 32 barriers |
+weights.mkv
 PASS: weights.mkv: 30 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
-| weights.mkv | GPU ms: columns 0.06, prediction 982.62, residual 0.03, intra 0.27, filter 0.02, output 0.03 | lists 0.31 ms, 78 KB, 136 draws, 29 barriers |
+| weights.mkv | GPU ms: columns 0.04, prediction 1080.88, residual 0.02, intra 0.20, filter 0.02, output 0.02 | lists 0.27 ms, 78 KB, 136 draws, 29 barriers |
 7 of 155 shaders never run: 9 22 23 115 116 117 118
 hevcgpu: 3 checks, 0 failures
 exit: status 0

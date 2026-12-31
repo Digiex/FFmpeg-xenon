@@ -1,11 +1,16 @@
+all_intra.mkv
 PASS: all_intra.mkv: 30 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
-| all_intra.mkv | GPU ms: columns 2752.29, prediction 0.09, residual 0.00, intra 1111.24, filter 0.04, output 423.16 | lists 2.05 ms, 96 KB, 1092 draws, 289 barriers |
+| all_intra.mkv | GPU ms: columns 6953.93, prediction 1534.52, residual 0.00, intra 1578.82, filter 352.45, output 1189.12 | lists 0.32 ms, 96 KB, 1092 draws, 289 barriers |
+constrained.mkv
 PASS: constrained.mkv: 30 pictures of 424x248, 10 bits, 0 wrong, 2 refused (reasons 8), 0 errors
-| constrained.mkv | GPU ms: columns 1408.85, prediction 542.76, residual 663.77, intra 0.33, filter 0.02, output 0.08 | lists 0.60 ms, 87 KB, 161 draws, 31 barriers |
+| constrained.mkv | GPU ms: columns 509.81, prediction 3119.52, residual 2124.22, intra 0.31, filter 0.02, output 98.11 | lists 0.41 ms, 87 KB, 161 draws, 31 barriers |
+small_blocks.mkv
 PASS: small_blocks.mkv: 30 pictures of 424x248, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
-| small_blocks.mkv | GPU ms: columns 0.08, prediction 0.34, residual 0.02, intra 0.46, filter 0.02, output 0.03 | lists 0.69 ms, 120 KB, 168 draws, 30 barriers |
+| small_blocks.mkv | GPU ms: columns 0.08, prediction 112.85, residual 0.02, intra 0.41, filter 0.02, output 0.03 | lists 0.63 ms, 120 KB, 168 draws, 30 barriers |
+slices.mkv
 PASS: slices.mkv: 30 pictures of 424x248, 10 bits, 0 wrong, 30 refused (reasons 10), 0 errors
-| slices.mkv | GPU ms: columns 0.00, prediction 0.00, residual 0.00, intra 0.00, filter 0.00, output 0.00 | lists 0.32 ms, 0 KB, 0 draws, 0 barriers |
+| slices.mkv | GPU ms: columns 0.00, prediction 0.00, residual 0.00, intra 0.00, filter 0.00, output 0.00 | lists 0.29 ms, 0 KB, 0 draws, 0 barriers |
+extremes
 PASS: extremes: 60 rounds, 62625 blocks, 0 samples wrong
 40 of 155 shaders never run: 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114
 hevcgpu: 5 checks, 0 failures

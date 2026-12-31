@@ -2,7 +2,8 @@
 // pictures, and the graphics chip's frame, made from the records and from its own frames before, has to be FFmpeg's, with its
 // borders. A line "extremes 60" runs extremes.c, "wait 5000" has
 // the GPU given up after so many milliseconds, "step 1" waits after every draw and names the one that
-// never ends; "step 2" also gives hashes of the residual and the picture after each, to hold against another run's. A frame that isn't is made once more a pass at a time, against rebuild.c, to say which one it was.
+// never ends; "step 2" also gives hashes of the residual and the picture after each, to hold against another run's (not
+// tried yet since the buffers are cleared for it). A frame that isn't is made once more a pass at a time, against rebuild.c, to say which one it was.
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
