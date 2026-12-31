@@ -20,13 +20,15 @@
 
 enum { MOST_PACKETS = 2000, WANTED = 256 };
 
-int play_hold = 4, play_frames = HEVC_QUEUE_FRAMES;
+int play_hold = 4, play_frames = HEVC_QUEUE_FRAMES, play_pause;
 static bool parse_only, expect_refusal;
 
 static HevcQueue queue;
 static AVPacket *packets[MOST_PACKETS];
 static int packet_count, closed_count;
 static AVFrame *held[HEVC_QUEUE_FRAMES];
+static pthread_t late;
+static bool is_late;
 static unsigned held_first, held_last;
 
 static double now_ms(void)
@@ -40,6 +42,23 @@ static void closed(void *opaque)
 {
 	(void)opaque;
 	__atomic_add_fetch(&closed_count, 1, __ATOMIC_SEQ_CST);
+}
+
+// As a player that was paused and lets go of what it shows only after it waits for the next.
+static void *let_go_late(void *frame)
+{
+	(void)xsdk_thread_sleep(play_pause * 1000 + 1000);
+	av_frame_free(&(AVFrame *){ frame });
+	return NULL;
+}
+
+static void stand_still(AVFrame **frame)
+{
+	if (pthread_create(&late, NULL, let_go_late, *frame))
+		return;
+	is_late = true;
+	*frame = NULL;
+	(void)xsdk_thread_sleep(play_pause * 1000);
 }
 
 static bool open_queue(int threads)
@@ -143,9 +162,14 @@ static double decode(AVCodecContext *c, AVCodecContext *own, int first_packet, i
 			}
 			r->shown++;
 			held[held_last++ % HEVC_QUEUE_FRAMES] = frame;
+			if (play_pause && r->shown == 10)
+				stand_still(&held[held_first++ % HEVC_QUEUE_FRAMES]);
 			let_go(play_hold - 1);  // the next one waited for makes it all
 		}
 	}
+	if (is_late)
+		(void)pthread_join(late, NULL);
+	is_late = false;
 	if (drain)
 		let_go(0);
 	const double ms = now_ms() - start;
@@ -311,7 +335,7 @@ bool abuse(const char *path, int limit, int threads, char *text, int text_bytes)
 }
 
 #ifdef PLAY_MAIN
-// play <play|parse|verify|refuse|abuse> <pictures> <threads> <clip>; HOLD: frames held at once, FRAMES: the most the queue may have
+// play <play|parse|verify|refuse|abuse> <pictures> <threads> <clip>; HOLD: frames held at once, FRAMES: the most the queue may have, PAUSE: seconds before the tenth
 int main(int count, char **args)
 {
 	static char text[400];
@@ -323,6 +347,8 @@ int main(int count, char **args)
 		play_hold = atoi(getenv("HOLD"));
 	parse_only = args[1][1] == 'a';
 	expect_refusal = args[1][0] == 'r';
+	if (getenv("PAUSE"))
+		play_pause = atoi(getenv("PAUSE"));
 	if (getenv("FRAMES"))
 		play_frames = atoi(getenv("FRAMES"));
 	const bool good = args[1][0] == 'a' ? abuse(args[4], limit, threads, text, sizeof(text)) : play(args[4], limit, threads, args[1][0] != 'p', text, sizeof(text));

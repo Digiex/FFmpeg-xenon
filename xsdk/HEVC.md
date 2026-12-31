@@ -328,6 +328,8 @@ lists and hands them over in decoding order, and FFmpeg's frames are whole once 
   allocated as they are needed.
 - **Records come from pools** that all pictures share, a chunk at a time: one picture and a half at their largest, and a chunk for each
   picture.
+- **How many frames the player may hold** `hevc_queue_ahead` says: what the stream needs is taken off, and what there was no memory for. A
+  player that waits for a frame while it holds all the others is given up after 5 seconds, of waiting alone: a pause doesn't count.
 - **Refused as a whole:** a picture that can't be made has no samples from FFmpeg either, so the stream is refused
   (`hevc_queue_refused`) and the player starts the processor's decoder. Constrained intra is refused at the first picture; slices whose filters stop
   at their borders only when they come. A reference that was never decoded gets another picture in its place.
@@ -348,9 +350,10 @@ the mean a picture; the lists' and the GPU's longest in brackets:
 | 1080p clip, 60 pictures | 5 | 42.1 | 17.4 ms | 18.1 ms (26) | 16.9 ms (109) | 33.8 ms |
 
 The bitstream is the most of the heavy one, then; one picture may take the GPU three times its share of a second, which frames ready ahead have to cover.
-The ADK's VideoApp played 45 seconds of that opening, sound and drawing included, with 1024 frames shown and 19 late; it still fell behind in
-its heaviest seconds (`hevcgpu-queue-player.log`), with 8 frames ahead. With 16 it showed 1036, 3 late,
-and fell behind once, where four seconds in a row have 11.3 to 11.5 Mbit/s (`hevcgpu-queue-player-ahead.log`). With the processor's decoder it had shown 581, 82 of them late.
+The ADK's VideoApp plays 45 seconds of that opening, sound and drawing included, with 1030 of 1081 frames shown and 2 late, 16 frames ahead
+(`hevcgpu-queue-player-last.log`); it falls behind once, where four seconds in a row have 11.3 to 11.5 Mbit/s. With the processor's decoder it had shown 581,
+82 of them late. A 1920x1080 cut at 25 frames a second and 4.2 Mbit/s has all 1057 shown, none late (`hevcgpu-queue-player-1080p.log`). `hevcgpu-queue-player.log`,
+with 8 frames ahead, was slowed by screenshots taken meanwhile; `-ahead.log` is an earlier run with 16.
 
 ## Files
 

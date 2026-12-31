@@ -79,7 +79,7 @@ struct HevcQueue {
 	volatile uint32_t *references;        // slots * gpu.frame_bytes
 	volatile uint32_t *frames[HEVC_QUEUE_FRAMES];
 	HevcGpuShown shown;
-	int bits;
+	int bits, buffering;                  // of the stream, once open: how many pictures it has a decoder keep
 	int slots, frame_limit;
 	bool used[2][HEVC_QUEUE_FRAMES];      // slots and frames
 	bool skip_filter, opened;     // opened: the first picture has said how large it all is
@@ -112,6 +112,9 @@ void hevc_queue_attach(HevcQueue *q, AVCodecContext *context);
 // Until the frame is whole: 0, or an AVERROR if it has not been made. Before that a frame's data point nowhere; after 0 they are the
 // picture of 8 bits, and so is its format.
 int hevc_queue_wait(HevcQueue *q, AVFrame *frame);
+// How many frames of 8 bits the caller can hold, one it waits for among them, without stopping the decoder. Less once the stream is known
+// and when memory runs out: to be asked again with every frame.
+int hevc_queue_ahead(HevcQueue *q);
 // Whether the frame is the queue's and has been waited for; its planes then, for as long as the caller holds it. Also after
 // hevc_queue_close.
 bool hevc_queue_owns(HevcQueue *q, const AVFrame *frame, HevcQueuePlane planes[3]);

@@ -225,6 +225,7 @@ static int open_all(HevcQueue *q, const HEVCRecorderPicture *p)
 	pthread_mutex_lock(&q->mutex);
 	q->slots = slots;
 	q->shown = q->gpu.shown;
+	q->buffering = p->buffering;
 	q->bits = head->bits;
 	q->opened = true;
 	pthread_mutex_unlock(&q->mutex);
@@ -490,7 +491,7 @@ static void send(HevcQueue *q, HevcJob *job, HevcGpuWork *work)
 static void *run(void *opaque)
 {
 	HevcQueue *const q = opaque;
-	double starved = 0;     // since when, or 0
+	double starved = 0, stuck = 0;  // since when there is no memory for the next picture, and since when the caller waits meanwhile, or 0
 	pthread_mutex_lock(&q->mutex);
 	for (;;) {
 		finish_pictures(q);
@@ -503,14 +504,16 @@ static void *run(void *opaque)
 		if (ready && !job->error && !q->parse_alone && !find_frames(q, job)) {
 			ready = false;
 			starved = starved ? starved : now_ms();
-			if (q->waiting && now_ms() - starved > STARVED_MS) {
+			// A paused player holds frames for as long as it likes: only its waiting counts.
+			stuck = !q->waiting ? 0 : stuck ? stuck : now_ms();
+			if (stuck && now_ms() - stuck > STARVED_MS) {
 				xsdk_log_write("hevc_queue: the caller holds all of %d frames", q->frame_limit);
 				q->refused = AVERROR(ENOMEM);
 				continue;
 			}
 		} else if (ready) {
 			q->slot_ms += starved ? now_ms() - starved : 0;
-			starved = 0;
+			starved = stuck = 0;
 		}
 		if (ready) {
 			if (!job->error && !q->parse_alone) {
@@ -574,6 +577,14 @@ void hevc_queue_attach(HevcQueue *q, AVCodecContext *context)
 	context->hwaccel_context = &q->recorder;
 	context->get_buffer2 = get_buffer;
 	context->thread_type = FF_THREAD_FRAME;
+}
+
+int hevc_queue_ahead(HevcQueue *q)
+{
+	pthread_mutex_lock(&q->mutex);
+	const int ahead = q->frame_limit - q->buffering;
+	pthread_mutex_unlock(&q->mutex);
+	return ahead > 1 ? ahead : 1;
 }
 
 static uint8_t *plane_of(const HevcQueue *q, const HevcSurface *s, int c, uint32_t *pitch)
