@@ -233,11 +233,33 @@ Writing records and lists comes on top, and the player leaves the parser five th
 the rest, as `gpu/h264_queue.c` has it. Streams with what the 24 files don't use stay with the processor.
 
 - Samples of 16 bits, in rows, in the frames; the picture being made lies in 8x8 blocks until its last pass.
-- The parser records dequantised coefficients (FFmpeg has them so), prediction units, intra blocks, edges and SAO.
+- The parser records dequantised coefficients (FFmpeg has them so), prediction units, intra blocks, edges and SAO: built, see below.
 - Residual; motion compensation, with weights for P; intra by levels; every vertical edge and then every horizontal one, which HEVC's
   8x8 grid allows; SAO on the way into the frame, with the borders.
 - To find out first: intra pictures' levels, 1816 at the 95th percentile, cost a barrier each, 6 to 10 us, so 11 to 18 ms; and memory, at
   6.2 MB a frame, twice H.264's. The player had 87 to 95 MB left with H.264.
+
+**The records are there** (2026-12-31): `libavcodec/hevc_recorder.h`, in the format of `gpu/hevc_records.h`. With a recorder in
+`hwaccel_context` the decoder parses and writes records, and makes the samples too only if asked. FFmpeg's threads do as
+much of the work as they can, since H.264's lists are all made by one thread, 23 to 24 ms a picture:
+
+- each intra block has its level, from the neighbours its mode reads, not from all it could;
+- edges to filter are single words with their place, beta and tc, in rows, those with nothing to do left out;
+- coefficients come as the 4x4 groups that have any, with a mask; a block with only the first one has it in its record.
+
+Scaling lists need nothing further, as the coefficients are scaled already. Refused: anything but 4:2:0 of up to 12 bits, PCM,
+lossless blocks, the range extensions, layers above the first and slice threads. Film grain is left out.
+
+`tests/hevcgpu/records_check.sh` checks them on the PC. `rebuild.c`, written from the standard, makes the pictures from the records
+alone, in the order of the design's passes and with the blocks of a level backwards; they have to be FFmpeg's to the bit. They
+are for every picture of 20 films' cuts and three clips, and of the 13 small clips `make_clips.sh` makes with what films seldom use:
+weights, scaling lists, transform skip, constrained intra, asymmetric partitions, slices with filters that stop at their borders, 8
+and 12 bits. The records are the same with one thread and with frame threads, where the thread sanitizer finds nothing; with
+broken packets every picture still ends, and the address sanitizer finds nothing. Tiles have had no clip. Nothing of this
+has run on the console yet.
+
+Intra pictures' levels, the first open question: 21 of them from those cuts, other cuts than the table's, take 685 levels in the
+mean and 1265 at most. At 6 to 10 us a barrier that is 4 to 7 ms in the mean and 8 to 13 for the worst.
 
 ## Files
 

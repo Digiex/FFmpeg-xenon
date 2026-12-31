@@ -9,6 +9,7 @@ OBJS-$(CONFIG_HEVC_DECODER) += \
     hevc/hevcdec.o             \
     hevc/mvs.o                 \
     hevc/pred.o                \
+    hevc/recorder.o            \
     hevc/refs.o                \
 
 OBJS-$(CONFIG_HEVC_PARSER) += \

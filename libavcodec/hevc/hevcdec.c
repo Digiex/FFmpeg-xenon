@@ -58,6 +58,7 @@
 #include "hevc.h"
 #include "parse.h"
 #include "hevcdec.h"
+#include "recorder.h"
 
 static const uint8_t hevc_pel_weight[65] = { [2] = 0, [4] = 1, [6] = 2, [8] = 3, [12] = 4, [16] = 5, [24] = 6, [32] = 7, [48] = 8, [64] = 9 };
 
@@ -1325,6 +1326,17 @@ static int hls_cross_component_pred(HEVCLocalContext *lc, int idx)
     return 0;
 }
 
+static av_always_inline void predict_intra(HEVCLocalContext *lc, const HEVCPPS *pps, int log2_size,
+                                           int x0, int y0, int c_idx)
+{
+    const HEVCContext *const s = lc->parent;
+
+    if (ff_hevc_recording(s) && c_idx < 2)
+        ff_hevc_recorder_intra(lc, pps, x0, y0, log2_size, c_idx);
+    if (!ff_hevc_records_only(s))
+        s->hpc.intra_pred[log2_size - 2](lc, pps, x0, y0, c_idx);
+}
+
 static int hls_transform_unit(HEVCLocalContext *lc,
                               const HEVCLayerContext *l,
                               const HEVCPPS *pps, const HEVCSPS *sps,
@@ -1341,7 +1353,7 @@ static int hls_transform_unit(HEVCLocalContext *lc,
         int trafo_size = 1 << log2_trafo_size;
         ff_hevc_set_neighbour_available(lc, x0, y0, trafo_size, trafo_size, sps->log2_ctb_size);
 
-        s->hpc.intra_pred[log2_trafo_size - 2](lc, pps, x0, y0, 0);
+        predict_intra(lc, pps, log2_trafo_size, x0, y0, 0);
     }
 
     if (cbf_luma || cbf_cb[0] || cbf_cr[0] ||
@@ -1428,7 +1440,7 @@ static int hls_transform_unit(HEVCLocalContext *lc,
                 if (lc->cu.pred_mode == MODE_INTRA) {
                     ff_hevc_set_neighbour_available(lc, x0, y0 + (i << log2_trafo_size_c),
                                                     trafo_size_h, trafo_size_v, sps->log2_ctb_size);
-                    s->hpc.intra_pred[log2_trafo_size_c - 2](lc, pps, x0, y0 + (i << log2_trafo_size_c), 1);
+                    predict_intra(lc, pps, log2_trafo_size_c, x0, y0 + (i << log2_trafo_size_c), 1);
                 }
                 if (cbf_cb[i])
                     ff_hevc_hls_residual_coding(lc, pps, x0, y0 + (i << log2_trafo_size_c),
@@ -1458,7 +1470,7 @@ static int hls_transform_unit(HEVCLocalContext *lc,
                 if (lc->cu.pred_mode == MODE_INTRA) {
                     ff_hevc_set_neighbour_available(lc, x0, y0 + (i << log2_trafo_size_c),
                                                     trafo_size_h, trafo_size_v, sps->log2_ctb_size);
-                    s->hpc.intra_pred[log2_trafo_size_c - 2](lc, pps, x0, y0 + (i << log2_trafo_size_c), 2);
+                    predict_intra(lc, pps, log2_trafo_size_c, x0, y0 + (i << log2_trafo_size_c), 2);
                 }
                 if (cbf_cr[i])
                     ff_hevc_hls_residual_coding(lc, pps, x0, y0 + (i << log2_trafo_size_c),
@@ -1487,7 +1499,7 @@ static int hls_transform_unit(HEVCLocalContext *lc,
                 if (lc->cu.pred_mode == MODE_INTRA) {
                     ff_hevc_set_neighbour_available(lc, xBase, yBase + (i << log2_trafo_size),
                                                     trafo_size_h, trafo_size_v, sps->log2_ctb_size);
-                    s->hpc.intra_pred[log2_trafo_size - 2](lc, pps, xBase, yBase + (i << log2_trafo_size), 1);
+                    predict_intra(lc, pps, log2_trafo_size, xBase, yBase + (i << log2_trafo_size), 1);
                 }
                 if (cbf_cb[i])
                     ff_hevc_hls_residual_coding(lc, pps, xBase, yBase + (i << log2_trafo_size),
@@ -1497,7 +1509,7 @@ static int hls_transform_unit(HEVCLocalContext *lc,
                 if (lc->cu.pred_mode == MODE_INTRA) {
                     ff_hevc_set_neighbour_available(lc, xBase, yBase + (i << log2_trafo_size),
                                                 trafo_size_h, trafo_size_v, sps->log2_ctb_size);
-                    s->hpc.intra_pred[log2_trafo_size - 2](lc, pps, xBase, yBase + (i << log2_trafo_size), 2);
+                    predict_intra(lc, pps, log2_trafo_size, xBase, yBase + (i << log2_trafo_size), 2);
                 }
                 if (cbf_cr[i])
                     ff_hevc_hls_residual_coding(lc, pps, xBase, yBase + (i << log2_trafo_size),
@@ -1510,26 +1522,26 @@ static int hls_transform_unit(HEVCLocalContext *lc,
             int trafo_size_v = 1 << (log2_trafo_size_c + sps->vshift[1]);
             ff_hevc_set_neighbour_available(lc, x0, y0, trafo_size_h, trafo_size_v,
                                             sps->log2_ctb_size);
-            s->hpc.intra_pred[log2_trafo_size_c - 2](lc, pps, x0, y0, 1);
-            s->hpc.intra_pred[log2_trafo_size_c - 2](lc, pps, x0, y0, 2);
+            predict_intra(lc, pps, log2_trafo_size_c, x0, y0, 1);
+            predict_intra(lc, pps, log2_trafo_size_c, x0, y0, 2);
             if (sps->chroma_format_idc == 2) {
                 ff_hevc_set_neighbour_available(lc, x0, y0 + (1 << log2_trafo_size_c),
                                                 trafo_size_h, trafo_size_v, sps->log2_ctb_size);
-                s->hpc.intra_pred[log2_trafo_size_c - 2](lc, pps, x0, y0 + (1 << log2_trafo_size_c), 1);
-                s->hpc.intra_pred[log2_trafo_size_c - 2](lc, pps, x0, y0 + (1 << log2_trafo_size_c), 2);
+                predict_intra(lc, pps, log2_trafo_size_c, x0, y0 + (1 << log2_trafo_size_c), 1);
+                predict_intra(lc, pps, log2_trafo_size_c, x0, y0 + (1 << log2_trafo_size_c), 2);
             }
         } else if (blk_idx == 3) {
             int trafo_size_h = 1 << (log2_trafo_size + 1);
             int trafo_size_v = 1 << (log2_trafo_size + sps->vshift[1]);
             ff_hevc_set_neighbour_available(lc, xBase, yBase,
                                             trafo_size_h, trafo_size_v, sps->log2_ctb_size);
-            s->hpc.intra_pred[log2_trafo_size - 2](lc, pps, xBase, yBase, 1);
-            s->hpc.intra_pred[log2_trafo_size - 2](lc, pps, xBase, yBase, 2);
+            predict_intra(lc, pps, log2_trafo_size, xBase, yBase, 1);
+            predict_intra(lc, pps, log2_trafo_size, xBase, yBase, 2);
             if (sps->chroma_format_idc == 2) {
                 ff_hevc_set_neighbour_available(lc, xBase, yBase + (1 << log2_trafo_size),
                                                 trafo_size_h, trafo_size_v, sps->log2_ctb_size);
-                s->hpc.intra_pred[log2_trafo_size - 2](lc, pps, xBase, yBase + (1 << log2_trafo_size), 1);
-                s->hpc.intra_pred[log2_trafo_size - 2](lc, pps, xBase, yBase + (1 << log2_trafo_size), 2);
+                predict_intra(lc, pps, log2_trafo_size, xBase, yBase + (1 << log2_trafo_size), 1);
+                predict_intra(lc, pps, log2_trafo_size, xBase, yBase + (1 << log2_trafo_size), 2);
             }
         }
     }
@@ -2174,6 +2186,12 @@ static void hls_prediction_unit(HEVCLocalContext *lc,
         for (i = 0; i < nPbW >> sps->log2_min_pu_size; i++)
             tab_mvf[(y_pu + j) * min_pu_width + x_pu + i] = current_mv;
 
+    if (ff_hevc_recording(s)) {
+        ff_hevc_recorder_unit(s, &current_mv, x0, y0, nPbW, nPbH);
+        if (ff_hevc_records_only(s))
+            return;
+    }
+
     if (current_mv.pred_flag & PF_L0) {
         ref0 = refPicList[0].ref[current_mv.ref_idx[0]];
         if (!ref0 || !ref0->f)
@@ -2807,6 +2825,7 @@ static int hls_decode_entry(HEVCContext *s, GetBitContext *gb)
 
         hls_sao_param(lc, l, pps, sps,
                       x_ctb >> sps->log2_ctb_size, y_ctb >> sps->log2_ctb_size);
+        ff_hevc_recorder_block(s, l, sps, x_ctb >> sps->log2_ctb_size, y_ctb >> sps->log2_ctb_size);
 
         l->deblock[ctb_addr_rs].beta_offset = s->sh.beta_offset;
         l->deblock[ctb_addr_rs].tc_offset   = s->sh.tc_offset;
@@ -3207,6 +3226,7 @@ static int decode_slice_data(HEVCContext *s, const HEVCLayerContext *l,
     }
 
     s->slice_initialized = 1;
+    ff_hevc_recorder_slice(s);
 
     if (s->avctx->hwaccel)
         return FF_HW_CALL(s->avctx, decode_slice, nal->raw_data, nal->raw_size);
@@ -3545,6 +3565,7 @@ static int hevc_frame_start(HEVCContext *s, HEVCLayerContext *l,
                               s->sei.common.itut_t35.aom_film_grain.enable) &&
         !(s->avctx->export_side_data & AV_CODEC_EXPORT_DATA_FILM_GRAIN) &&
         !ff_decode_skip_all_pixels(s->avctx) &&
+        !(s->recording && !s->recording->recorder->samples) &&
         !s->avctx->hwaccel;
 
     ret = set_side_data(s);
@@ -3589,6 +3610,7 @@ static int hevc_frame_start(HEVCContext *s, HEVCLayerContext *l,
         if (ret < 0)
             goto fail;
     }
+    ff_hevc_recorder_begin(s, l);
 
     // after starting the base-layer frame we know which layers will be decoded,
     // so we can now figure out which NALUs to wait for before we can call
@@ -3711,7 +3733,7 @@ static int hevc_frame_end(HEVCContext *s, HEVCLayerContext *l)
                    "hardware accelerator failed to decode picture\n");
             return ret;
         }
-    } else {
+    } else if (!ff_hevc_records_only(s)) {
         if (s->avctx->err_recognition & AV_EF_CRCCHECK &&
             s->sei.picture_hash.is_md5) {
             ret = verify_md5(s, out->f);
@@ -3720,6 +3742,7 @@ static int hevc_frame_end(HEVCContext *s, HEVCLayerContext *l)
         }
     }
     s->sei.picture_hash.is_md5 = 0;
+    ff_hevc_recorder_end(s, l);
 
     av_log(s->avctx, AV_LOG_DEBUG, "Decoded frame with POC %zu/%d.\n",
            l - s->layers, s->poc);
@@ -4063,6 +4086,7 @@ fail:
         if (s->avctx->active_thread_type == FF_THREAD_FRAME)
             ff_progress_frame_report(&l->cur_frame->tf, INT_MAX);
     }
+    ff_hevc_recorder_end(s, NULL);
 
     return ret;
 }
@@ -4144,6 +4168,7 @@ static int hevc_receive_frame(AVCodecContext *avctx, AVFrame *frame)
                    old, s->dovi_ctx.cfg.dv_profile);
     }
 
+    ff_hevc_recorder_packet(s);
     ret    = decode_nal_units(s, avpkt->data, avpkt->size);
     if (ret < 0)
         return ret;
@@ -4195,6 +4220,8 @@ static int hevc_ref_frame(HEVCFrame *dst, const HEVCFrame *src)
 static av_cold int hevc_decode_free(AVCodecContext *avctx)
 {
     HEVCContext       *s = avctx->priv_data;
+
+    ff_hevc_recorder_free(s);
 
     for (int i = 0; i < FF_ARRAY_ELEMS(s->layers); i++) {
         pic_arrays_free(&s->layers[i]);
@@ -4429,6 +4456,10 @@ static av_cold int hevc_decode_init(AVCodecContext *avctx)
     int ret;
 
     ret = hevc_init_context(avctx);
+    if (ret < 0)
+        return ret;
+
+    ret = ff_hevc_recorder_init(s);
     if (ret < 0)
         return ret;
 

@@ -26,6 +26,7 @@
 #include "libavutil/internal.h"
 
 #include "hevcdec.h"
+#include "recorder.h"
 #include "libavcodec/progressframe.h"
 
 #define LUMA 0
@@ -989,6 +990,56 @@ void ff_hevc_tile_boundary_bs(HEVCLocalContext *lc, const HEVCLayerContext *l,
     }
 }
 
+/* A list's edges, in rows. Upright ones have their lines' first sample in every 4th row, the others in every 4th column. */
+static HevcEdge *record_edges(HevcEdge *out, const HEVCLayerContext *l, const HEVCPPS *pps, int down, int chroma)
+{
+    const HEVCSPS *const sps = pps->sps;
+    const uint8_t *const bs  = down ? l->horizontal_bs : l->vertical_bs;
+    const int step   = 8 << chroma, along = 4 << chroma;    // in luma samples: between edges, and of one
+    const int step_x = down ? along : step, step_y = down ? step : along;
+
+    for (int y = down ? step : 0; y < sps->height; y += step_y) {
+        const uint8_t *const row = bs + ((y * l->bs_width) >> 2);
+        const DBParams *const deblock = l->deblock + (y >> sps->log2_ctb_size) * sps->ctb_width;
+
+        for (int x = down ? 0 : step; x < sps->width; x += step_x) {
+            const int strength = row[x >> 2];
+            const DBParams *d;
+            uint32_t place;
+            int qp;
+
+            if (strength <= chroma)
+                continue;
+            d  = &deblock[x >> sps->log2_ctb_size];
+            qp = (get_qPy(sps, l->qp_y_tab, down ? x : x - 1, down ? y - 1 : y) + get_qPy(sps, l->qp_y_tab, x, y) + 1) >> 1;
+            place = down ? (x >> (2 + chroma)) | (y >> (3 + chroma)) << 10 : (x >> (3 + chroma)) | (y >> (2 + chroma)) << 9;
+            if (chroma) {
+                const int cb = chroma_tc(pps, sps, qp, 1, d->tc_offset), cr = chroma_tc(pps, sps, qp, 2, d->tc_offset);
+
+                if (cb | cr)
+                    *out++ = place | cb << 19 | cr << 24;
+            } else {
+                const int tc_offset = d->tc_offset, beta = betatable[av_clip(qp + d->beta_offset, 0, MAX_QP)];
+                const int tc = TC_CALC(qp, strength);
+
+                if (tc && beta)     // neither filter changes a sample without
+                    *out++ = place | beta << 19 | (uint32_t)tc << 26;
+            }
+        }
+    }
+    return out;
+}
+
+void ff_hevc_recorder_edges(const HEVCContext *s, const HEVCLayerContext *l, HevcEdge *edges, uint32_t *counts)
+{
+    for (int i = 0; i < HEVC_EDGE_LISTS; i++) {
+        HevcEdge *const end = record_edges(edges, l, s->pps, i & 1, i >> 1);
+
+        counts[i] = end - edges;
+        edges = end;
+    }
+}
+
 #undef LUMA
 #undef CB
 #undef CR
@@ -1001,7 +1052,7 @@ void ff_hevc_hls_filter(HEVCLocalContext *lc, const HEVCLayerContext *l,
     const HEVCContext *const s = lc->parent;
     int x_end = x >= sps->width  - ctb_size;
     int skip = 0;
-    if (s->avctx->skip_loop_filter >= AVDISCARD_ALL ||
+    if (ff_hevc_records_only(s) || s->avctx->skip_loop_filter >= AVDISCARD_ALL ||
         (s->avctx->skip_loop_filter >= AVDISCARD_NONKEY && !IS_IDR(s)) ||
         (s->avctx->skip_loop_filter >= AVDISCARD_NONINTRA &&
          s->sh.slice_type != HEVC_SLICE_I) ||

@@ -28,6 +28,7 @@
 #include "data.h"
 #include "hevc.h"
 #include "hevcdec.h"
+#include "recorder.h"
 
 #define CABAC_MAX_BIN 31
 
@@ -1573,6 +1574,16 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
 
     lc->cc = residual_cc;
 
+    if (ff_hevc_recording(s)) {
+        const int dst_4x4 = lc->cu.pred_mode == MODE_INTRA && c_idx == 0 && log2_trafo_size == 2;
+        // before the last one in the scan the others can be lower or further right, but not further from the corner
+        const int last = !clear_rows ? -1 : FFMIN((trafo_size >> 2) - 1, scan_idx == SCAN_DIAG ? x_cg_last_sig + y_cg_last_sig : 1);
+
+        ff_hevc_recorder_transform(s, coeffs, x0, y0, log2_trafo_size, c_idx,
+                                   transform_skip_flag ? HEVC_SKIP : dst_4x4 ? HEVC_DST : HEVC_DCT, last);
+        if (ff_hevc_records_only(s))
+            return;
+    }
     if (lc->cu.cu_transquant_bypass_flag) {
         if (explicit_rdpcm_flag || (sps->implicit_rdpcm_enabled &&
                                     (pred_mode_intra == 10 || pred_mode_intra == 26))) {

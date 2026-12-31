@@ -588,6 +588,8 @@ typedef struct HEVCContext {
 
     AVBufferRef *rpu_buf;       ///< 0 or 1 Dolby Vision RPUs.
     DOVIContext dovi_ctx;       ///< Dolby Vision decoding context
+
+    struct HEVCRecording *recording;    ///< NULL without a recorder (hevc_recorder.h)
 } HEVCContext;
 
 /**
