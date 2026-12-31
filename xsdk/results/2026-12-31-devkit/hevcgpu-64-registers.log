@@ -1,0 +1,15 @@
+film.mkv
+PASS: film.mkv: 36 pictures of 1920x808, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| film.mkv | GPU ms: columns 0.72, prediction 4.04, residual 2.32, intra 8.10, filter 0.72, output 3.63 | lists 10.07 ms, 1065 KB, 585 draws, 108 barriers |
+film2.mkv
+PASS: film2.mkv: 36 pictures of 1920x800, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| film2.mkv | GPU ms: columns 0.19, prediction 3.80, residual 0.70, intra 4.05, filter 0.41, output 4.29 | lists 10.16 ms, 978 KB, 328 draws, 51 barriers |
+skips.mkv
+PASS: skips.mkv: 24 pictures of 424x248, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| skips.mkv | GPU ms: columns 0.05, prediction 0.68, residual 0.15, intra 2.17, filter 0.13, output 0.26 | lists 1.32 ms, 104 KB, 302 draws, 53 barriers |
+ten.mkv
+PASS: ten.mkv: 24 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| ten.mkv | GPU ms: columns 0.03, prediction 0.48, residual 0.06, intra 0.91, filter 0.05, output 0.27 | lists 0.82 ms, 69 KB, 144 draws, 32 barriers |
+43 of 155 shaders never run: 22 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 116 118
+hevcgpu: 4 checks, 0 failures
+exit: status 0

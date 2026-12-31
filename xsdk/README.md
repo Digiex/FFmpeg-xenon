@@ -301,9 +301,12 @@ a block:** a fifth, a mini one, brings something else (`gpucost-encodings.log`).
 **A cheaper barrier gains little:** six variants on the same pictures (`h264gpu-barriers.log`) were within 0.4 ms a frame of each
 other. Flushing 4 KB instead of the whole buffer gave wrong pictures, so the range matters.
 
-- **An address register has to last until the fetch is done.** A shader that wrote over a fetch's address register before the
-  next `serialize` now and then read the wrong element on the console: a few samples a picture, a level or two off. `compute.py` keeps
-  such registers until then. Xenia fetches at once and never showed it.
+- **An address register has to last until the fetch is done,** whichever instruction reads it last. A shader that wrote over a
+  fetch's address register before the next `serialize` now and then read the wrong element on the console: a few samples a picture, a
+  level or two off; later HEVC's shaders, whole groups of 64 points and a hung GPU (HEVC.md). `compute.py` keeps such registers until then
+  and checks what it made; until 2026-12-31 it missed them where another instruction read the register after the fetch, in one of
+  H.264's 571 shaders (`luma1_130`). Made anew, H.264's pass as before (`2026-12-31-devkit/h264gpu-after-hevc.log`: 14 checks, 29.2
+  and 36.6 pictures a second). Xenia fetches at once and never showed it.
 - **Wait for idle before the flush too.** Without `WAIT_UNTIL` before `CACHE_FLUSH`, the last shaders' writes were missing from the
   next pass: 11 of 12 intra pictures wrong. More waiting, a second flush or draws in between made no difference.
 - **Not decoded:** fields and MBAFF, more than 8 bits, 4:2:2 and 4:4:4, lossless macroblocks, and damaged streams. The

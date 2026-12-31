@@ -177,7 +177,7 @@ at 8 bits.
 ## HEVC Main 10 on the graphics chip: what it would have to do (2026-12-31)
 
 The processor alone decodes 1080p Main 10 at 16 to 20 frames a second (README.md). H.264's way, with the bitstream on the
-processor and the samples on the graphics chip (`gpu/`), would leave it the parsing. The passes are written and checked, but no player uses them yet (below).
+processor and the samples on the graphics chip (`gpu/`), would leave it the parsing. The passes are written and exact on the devkit, 13 to 19 ms a picture of two films' cuts, but no player uses them yet (below).
 
 **What files use:** 24 cuts of 26 pictures from 24 films and episodes, 1920 wide, 10 bits, counted by a changed decoder on
 the PC. All have 64x64 or 32x32 CTBs, 8x8 or 16x16 coding blocks at least, transforms of 4 to 32, wavefronts, at most 6
@@ -256,8 +256,8 @@ alone, in the order of the design's passes and with the blocks of a level backwa
 are for every picture of 20 films' cuts and three clips, and of the 13 small clips `make_clips.sh` makes with what films seldom use:
 weights, scaling lists, transform skip, constrained intra, asymmetric partitions, slices with filters that stop at their borders, 8
 and 12 bits. The records are the same with one thread and with frame threads, where the thread sanitizer finds nothing; with
-broken packets every picture still ends, and the address sanitizer finds nothing. Tiles have had no clip. Nothing of this
-has run on the console yet.
+broken packets every picture still ends, and the address sanitizer finds nothing. Tiles have had no clip. On the devkit
+the pictures made from them are right too (below).
 
 Intra pictures' levels, the first open question: 21 of them from those cuts, other cuts than the table's, take 685 levels in the
 mean and 1265 at most. At 6 to 10 us a barrier that is 4 to 7 ms in the mean and 8 to 13 for the worst.
@@ -277,8 +277,8 @@ through a picture is the one above:
 - **Exact or refused.** `hevc_gpu_prepare` returns why a picture can't be done, before anything is drawn, and it is the processor's:
   intra blocks whose neighbours are there in pieces (constrained intra), SAO that must stop at a slice's or a tile's border, more
   weights than there are rows for, references more than 64 MB apart, or lists that don't fit.
-- **Registers:** the vertex shaders get 96 of the 128 while a picture is made. Five shaders need more than 48, so they run at half
-  speed: `row32_8`, `row32_8_add`, `luma3_w`, `luma18_w` and `luma19_w`.
+- **Registers:** the vertex shaders get 96 of the 128 while a picture is made. Two shaders need more than 48, so they run at half
+  speed: `row32_8` and `row32_8_add`.
 - A picture being made and its residual are 16 bits a sample in blocks of 8x8, the frames rows of 16 bits, about 6.9 MB each at
   1080p.
 
@@ -295,8 +295,30 @@ Those films' pictures take 880 draws, 124 barriers and 1.1 MB of lists in the me
 each small clip, 10 of a film's cut at 1920x808 and `extremes.c`'s 62625 blocks are all exact, with the same kinds of pictures refused.
 Between them the five runs used all 155 shaders. Xenia's times say nothing of the console's.
 
-**Not known yet:** the time on the devkit, of anything here but motion compensation's probe, and whether it comes out right there.
-Then come a queue for several pictures with the lists made in FFmpeg's threads, showing 16-bit planes, and the player.
+Those runs came before the shaders were made anew for what the devkit showed, next; since then the PC's clips and the devkit have been run again, not Xenia.
+
+**On the devkit** (`results/2026-12-31-devkit/hevcgpu.log`) all 16 checks pass and all 155 shaders ran: 36 pictures each of two
+films' cuts at 1920x808 and 1920x800, 24 of each small clip (16 of the one all intra) with the same kinds refused, and 21375 of
+`extremes.c`'s blocks. The GPU's milliseconds a picture, in the mean:
+
+| | columns | motion | residual on top | intra | filter | SAO, frame, borders | together | lists, one thread |
+|---|---|---|---|---|---|---|---|---|
+| first film, 585 draws, 108 barriers | 0.72 | 3.68 | 2.32 | 8.09 | 0.69 | 3.63 | 19.1 | 10.1 |
+| second film, 328 draws, 51 barriers | 0.19 | 3.37 | 0.70 | 4.05 | 0.40 | 4.29 | 13.0 | 10.2 |
+| the same with 64 registers, not 96: first | 0.72 | 4.04 | 2.32 | 8.10 | 0.72 | 3.63 | 19.5 | 10.1 |
+| second | 0.19 | 3.80 | 0.70 | 4.05 | 0.41 | 4.29 | 13.4 | 10.2 |
+
+A picture may take 41 ms at 24 a second. The pictures are the cuts' first 36, one at a time with nothing else on the GPU, and
+intra pictures take longer than the mean; the longest one wasn't measured. Intra is the most of it in the first film.
+
+It wasn't right at first: shaders of two references gave wrong blocks, one of them 300 of its 532 in a picture, and the GPU hung
+(`hevcgpu-address-before.log`, `-2.log`), none of which Xenia shows. An instruction read a fetch's address once more and the next one
+wrote over it, before the fetch had read it (README.md, "An address register has to last"). `compute.py` holds such a register now and
+checks its own output. And the borders' shader had room for one group of four elements where it writes in two, at widths that are
+no multiple of 16. `tests/hevcgpu`'s `step` finds a draw that never ends.
+
+**Not known yet:** the time beside the parser and the player's own drawing, and for the heaviest pictures.
+Next come a queue for several pictures with the lists made in FFmpeg's threads, showing 16-bit planes, and the player.
 
 **For the queue to settle first:**
 
