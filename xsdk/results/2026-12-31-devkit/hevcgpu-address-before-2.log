@@ -1,0 +1,62 @@
+all_intra.mkv
+PASS: all_intra.mkv: 4 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| all_intra.mkv | GPU ms: columns 11.59, prediction 24.01, residual 0.00, intra 2639.98, filter 12.00, output 19.50 | lists 0.79 ms, 94 KB, 1076 draws, 277 barriers |
+small_blocks.mkv
+  picture 0, plane 0, 416,-16: 291, not 615
+  picture 0: 560 rows wrong
+    after prediction: 0 samples wrong
+    after intra: 0 samples wrong
+    after the loop filter: 0 samples wrong
+    on its way into the frame, then
+  picture 1, plane 0, 416,-16: 65482, not 671
+  picture 1: 560 rows wrong
+  picture 2, plane 0, 416,-16: 16294, not 649
+  picture 2: 560 rows wrong
+  picture 3, plane 0, 416,-16: 15362, not 675
+  picture 3: 560 rows wrong
+  picture 4, plane 0, 151,-16: 834, not 826
+  picture 4: 560 rows wrong
+  picture 5, plane 0, 416,-16: 675, not 702
+  picture 5: 560 rows wrong
+FAIL: small_blocks.mkv: 6 pictures of 424x248, 10 bits, 6 wrong, 0 refused (reasons 0), 0 errors
+| small_blocks.mkv | GPU ms: columns 7.44, prediction 71.67, residual 13.66, intra 589.66, filter 12.00, output 18.00 | lists 1.47 ms, 122 KB, 298 draws, 58 barriers |
+scaling.mkv
+  picture 2, plane 0, 156,-16: 1023, not 656
+  picture 2: 120 rows wrong
+    after prediction: plane 0, 156,0: 1023, not 656
+    after prediction: plane 0, 157,0: 1023, not 656
+    after prediction: plane 0, 158,0: 1023, not 657
+    after prediction: plane 0, 159,0: 1023, not 657
+    after prediction: plane 0, 156,1: 1023, not 657
+    after prediction: plane 0, 157,1: 1023, not 658
+    after prediction: 2227 samples wrong
+    luma2: 1 blocks wrong, 83 right
+    luma4: 2 blocks wrong, 486 right
+    luma14: 1 blocks wrong, 55 right
+    chroma7: 28 blocks wrong, 192 right
+    chroma19: 62 blocks wrong, 192 right
+  picture 3, step 10871: shader 74 took 6000 ms
+  picture 3, step 10871: the GPU doesn't finish shader 74: 0xC00000B5
+    56
+    57
+    58
+    60
+    61
+    62
+    64
+    65
+    66
+    67
+    68
+    69
+    71
+    72
+    73
+    74
+  picture 3: the GPU failed
+FAIL: scaling.mkv: 4 pictures of 416x240, 10 bits, 1 wrong, 0 refused (reasons 0), 0 errors, stopped
+| scaling.mkv | GPU ms: columns 10.47, prediction 34.01, residual 11.99, intra 685.99, filter 8.00, output 19.50 | lists 0.82 ms, 60 KB, 312 draws, 73 barriers |
+44 of 155 shaders never run: 9 18 22 23 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114
+hevcgpu: 3 checks, 2 failures
+gpu: the GPU didn't finish: 0xC00000B5; keeping it and its memory
+exit: status 1

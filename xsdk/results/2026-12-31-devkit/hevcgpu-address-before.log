@@ -1,0 +1,49 @@
+ten.mkv
+  picture 2, plane 0, 57,7: 717, not 714
+  picture 2: 138 rows wrong
+    after prediction: plane 0, 52,8: 1023, not 640
+    after prediction: plane 0, 53,8: 1007, not 533
+    after prediction: plane 0, 54,8: 1011, not 532
+    after prediction: plane 0, 55,8: 1023, not 619
+    after prediction: plane 0, 56,8: 961, not 489
+    after prediction: plane 0, 57,8: 1007, not 639
+    after prediction: 11950 samples wrong
+    luma3: 1 blocks wrong, 8 right
+    luma11: 1 blocks wrong, 104 right
+    chroma4: 300 blocks wrong, 232 right
+    chroma19: 96 blocks wrong, 264 right
+  picture 3, plane 0, 88,8: 1023, not 621
+  picture 3: 164 rows wrong
+  picture 4, plane 0, 221,19: 778, not 775
+  picture 4: 102 rows wrong
+FAIL: ten.mkv: 6 pictures of 416x240, 10 bits, 3 wrong, 0 refused (reasons 0), 0 errors
+| ten.mkv | GPU ms: columns 9.23, prediction 50.01, residual 15.34, intra 463.99, filter 10.01, output 16.99 | lists 0.78 ms, 71 KB, 228 draws, 55 barriers |
+plain.mkv
+  picture 0, plane 0, 416,-16: 194, not 170
+  picture 0: 560 rows wrong
+  picture 0, step 3450: shader 2 took 6000 ms
+  picture 0, step 3450: the GPU doesn't finish shader 2: 0xC00000B5
+    143
+    144
+    145
+    146
+    147
+    149
+    150
+    151
+    152
+    153
+    -1
+    154
+    -1
+    0
+    1
+    2
+    on its way into the frame, then
+  picture 1: the GPU failed
+FAIL: plain.mkv: 2 pictures of 424x248, 8 bits, 1 wrong, 0 refused (reasons 0), 0 errors, stopped
+| plain.mkv | GPU ms: columns 4.65, prediction 8.00, residual 0.00, intra 1662.99, filter 6.00, output 13.00 | lists 0.97 ms, 54 KB, 690 draws, 158 barriers |
+47 of 155 shaders never run: 9 22 23 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118
+hevcgpu: 2 checks, 2 failures
+gpu: the GPU didn't finish: 0xC00000B5; keeping it and its memory
+exit: status 1

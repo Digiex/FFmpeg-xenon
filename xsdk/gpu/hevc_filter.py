@@ -179,7 +179,7 @@ def border():
     entry = s.fetch(UNITS, s.index, "32_32", 3)
     kind = s.fetch(UNITS, s.index, "32", 3, 2).x
     v = [element(s, PICTURE, entry.y, k) for k in range(4)]
-    put(s, entry.x, [choose(equal(kind, 0).xxxx, n, choose(equal(kind, 1).xxxx, v[0].xxxx, v[0].wwww)) for n in v])
+    put(s, entry.x, [choose(equal(kind, 0).xxxx, n, choose(equal(kind, 1).xxxx, v[0].xxxx, v[0].wwww)) for n in v], groups=2)     # half a group on where the width is no multiple of 16
     return s
 
 

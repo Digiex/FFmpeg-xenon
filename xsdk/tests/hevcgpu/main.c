@@ -1,6 +1,8 @@
 // Whole pictures: each clip of samples/list.txt is decoded by FFmpeg on one thread, which writes the records beside its own
 // pictures, and the graphics chip's frame, made from the records and from its own frames before, has to be FFmpeg's, with its
-// borders. A line "extremes 60" runs extremes.c. A frame that isn't is made once more a pass at a time, against rebuild.c, to say which one it was.
+// borders. A line "extremes 60" runs extremes.c, "wait 5000" has
+// the GPU given up after so many milliseconds, "step 1" waits after every draw and names the one that
+// never ends; "step 2" also gives hashes of the residual and the picture after each, to hold against another run's. A frame that isn't is made once more a pass at a time, against rebuild.c, to say which one it was.
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -14,6 +16,7 @@
 
 #include "../../../libavcodec/hevc_recorder.h"
 #include "../../gpu/hevc_gpu.h"
+#include "../../gpu/commands.h"
 #include "rebuild.h"
 
 enum { NUMBERS = 24, SHOWN = 8 };
@@ -30,6 +33,9 @@ static struct {
 	uint32_t limits[HEVC_POOLS];
 } memory;
 static bool taken[NUMBERS], stopped, opened;
+static int stepping;
+static int longest_ms = 600000;    // Xenia makes shaders meanwhile
+static bool gpu_lost;
 static int checks, failures, pictures, wrong, refused, reasons, errors, shown;
 static double stage_ms[HEVC_GPU_CLOCKS], lists_ms, draws, barriers, list_kb;
 
@@ -78,6 +84,8 @@ static bool open_all(const HevcHead *head)
 	if (!hevc_gpu_open(&gpu, width, height, head->bits) || !hevc_gpu_open_work(&gpu, &work, gpu.blocks * 54))
 		return false;
 	memcpy(memory.limits, limits, sizeof(limits));
+	for (uint32_t i = 0; stepping > 1 && i < gpu.elements * 2; i++)
+		gpu.residual[i] = gpu.picture[i] = 0;      // so that hashes begin alike
 	records.cell_bytes = limits[HEVC_POOL_CELLS] * 32;
 	records.edge_bytes = hevc_recorder_edges(width, height) * 4;
 	records.cells = xsdk_gpu_alloc(records.cell_bytes);
@@ -205,9 +213,45 @@ static void store(const AVFrame *frame, int number)
 	xsdk_gpu_invalidate(xsdk_gpu_address(gpu.frames[number]), gpu.frame_bytes);
 }
 
+// The last draws before one that never ends, oldest first.
+static int steps;
+static int last_steps[16];
+
+static uint32_t hash_of(volatile const uint32_t *from)
+{
+	uint32_t h = 0;
+	for (uint32_t i = 0; i < gpu.elements * 2; i++)
+		h = (h ^ from[i]) * 16777619;
+	return h;
+}
+
+static bool step(int shader)
+{
+	last_steps[steps++ % 16] = shader;
+	if (stepping > 1 && shader >= 0) {
+		flush(gpu.picture, gpu.elements * 8);
+		flush(gpu.residual, gpu.elements * 8);
+	}
+	const double start = now_ms();
+	const NTSTATUS status = xsdk_gpu_wait(xsdk_gpu_fence(), longest_ms);
+	const double ms = now_ms() - start;
+	if (ms > 50)
+		xsdk_log_write("  picture %d, step %d: shader %d took %.0f ms", pictures, steps, shader, ms);
+	if (NT_SUCCESS(status)) {
+		if (stepping > 1 && shader >= 0)
+			xsdk_log_write("h %d %d %d %08X %08X", pictures, steps, shader, (unsigned)hash_of(gpu.residual), (unsigned)hash_of(gpu.picture));
+		return true;
+	}
+	xsdk_log_write("  picture %d, step %d: the GPU doesn't finish shader %d: 0x%08X", pictures, steps, shader, (unsigned)status);
+	for (int i = steps > 16 ? steps - 16 : 0; i < steps; i++)
+		xsdk_log_write("    %d", last_steps[i % 16]);
+	return false;
+}
+
 static bool finish(int stages)
 {
-	return hevc_gpu_draw(&gpu, &work, &records, stages) && NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), 600000));
+	gpu.step = stepping ? step : NULL;
+	return hevc_gpu_draw(&gpu, &work, &records, stages) && NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), longest_ms));
 }
 
 static bool found;
@@ -341,6 +385,7 @@ static void end(void *opaque, int poc, const AVFrame *frame, const HEVCRecorderP
 		store(frame, p->number);
 	} else if (!finish(HEVC_GPU_ALL)) {
 		xsdk_log_write("  picture %d: the GPU failed", pictures);
+		gpu_lost = true;
 		stopped = true;
 	} else {
 		for (int i = 0; i + 1 < HEVC_GPU_CLOCKS; i++)
@@ -418,8 +463,19 @@ int main(void)
 	}
 	FILE *const list = fopen("samples/list.txt", "r");
 	while (list && fscanf(list, "%127s %d", name, &limit) == 2) {
+		if (!strcmp(name, "wait")) {
+			longest_ms = limit;
+			continue;
+		}
+		if (!strcmp(name, "step")) {
+			stepping = limit;
+			continue;
+		}
+		xsdk_log_write("%s", name);
 		if (strcmp(name, "extremes")) {
 			clip(name, limit);
+			if (gpu_lost)
+				break;
 			continue;
 		}
 		char text[128];

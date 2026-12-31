@@ -26,6 +26,8 @@ static bool draw(HevcGpu *g, int shader, const volatile uint32_t *entries, uint3
 {
 	if (!count)
 		return true;
+	if (g->stopped)
+		return false;
 	if (!g->loaded[shader]) {
 		if (!NT_SUCCESS(xsdk_shader_load(&g->shaders[shader], sh_code[shader].words, sh_code[shader].bytes)))
 			return false;
@@ -37,6 +39,10 @@ static bool draw(HevcGpu *g, int shader, const volatile uint32_t *entries, uint3
 		set_stream(UNITS, entries + at * words, some * words * 4);
 		xsdk_gpu_draw(XSDK_PRIMITIVE_POINT_LIST, some * each);
 		g->work->draws++;
+		if (g->step && !g->step(shader)) {
+			g->stopped = true;
+			return false;
+		}
 	}
 	return true;
 }
@@ -48,8 +54,11 @@ static bool draw_run(HevcGpu *g, int shader, const HxRun *run, uint32_t words, u
 
 static void barrier(HevcGpu *g, const volatile void *memory, uint32_t bytes)
 {
+	if (g->stopped)
+		return;
 	flush(memory, bytes);
 	g->work->barriers++;
+	g->stopped = g->step && !g->step(-1);
 }
 
 // Where to, from where in elements of the frame, and how: hevc_filter.py's border().
@@ -406,7 +415,8 @@ bool hevc_gpu_draw(HevcGpu *g, HevcGpuWork *work, const HevcGpuRecords *records,
 	if (stages & HEVC_GPU_PLACE)
 		good = draw_place(g) && good;
 	TIME();
-	share_registers(SHARE, XSDK_VERTEX_REGISTERS);
+	if (!g->stopped)
+		share_registers(SHARE, XSDK_VERTEX_REGISTERS);
 #undef TIME
-	return good;
+	return good && !g->stopped;
 }

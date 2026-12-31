@@ -11,6 +11,7 @@ Whole numbers below 2^24 are exact. Literals are gathered in Literals, one table
 the program sets once from c(Literals.first) on.
 """
 import math
+import re
 
 LANES = "xyzw"
 
@@ -216,8 +217,8 @@ class Shader:
         return [lanes] * len(node.sources)
 
     def _fuse(self, order):
-        """Products with one reader, an addition, become part of it."""
-        readers = {}
+        """Products with one reader, an addition, become part of it, but for those want() has: their sources would wait instead."""
+        readers, wanted = {}, {id(n) for n in self.asked}
         for node in order:
             for v in node.sources:
                 readers[id(v.node)] = readers.get(id(v.node), 0) + 1
@@ -226,7 +227,7 @@ class Shader:
                 continue
             for i in (0, 1):
                 v = node.sources[i]
-                if v.node.name == "mul" and readers[id(v.node)] == 1:
+                if v.node.name == "mul" and readers[id(v.node)] == 1 and id(v.node) not in wanted:
                     a, b = (Value(f.node, [f.swizzle[k] for k in v.swizzle], f.negate) for f in v.node.sources)
                     node.name, node.sources = "mad", [-a if v.negate else a, b, node.sources[1 - i]]
                     break
@@ -278,25 +279,34 @@ class Shader:
             for source in {id(v.node) for v in node.sources}:
                 left[source] = left.get(source, 0) + 1
         place, free, top = {}, list(range(1, self.REGISTERS)), 0
-        lines, state = [], {"kind": None, "count": 0}
+        lines, state = [], {"kind": None, "count": 0, "wait": False}
         fetched = set()     # registers a fetch has written since the last wait
-        # Registers with the addresses of fetches since the last wait, read for the last time. The console may read an
-        # address after the instructions that follow have run, so nothing may write there before; Xenia doesn't show it.
-        held = []
+        # Registers with the addresses of fetches since the last wait, and those of them read for the last time, by the fetch or
+        # by what came after. The console may read an address after the instructions that follow have run, so nothing may write
+        # there before: 64 points' entries came from elsewhere, and the GPU hung. Xenia doesn't show it.
+        addresses, held = set(), []
         for node in order:
             if node.name == "index":
                 place[id(node)] = 0
+
+        def settle(reads):
+            """Has the next instruction wait if it reads what a fetch brings: what was held is free from there on."""
+            if fetched & reads:
+                state["wait"] = True
+                fetched.clear()
+                addresses.clear()
+                free.extend(held)
+                free.sort()
+                held.clear()
 
         def put(text, kind, reads):
             if state["kind"] != kind or state["count"] == (self.FETCHES if kind == "fetch" else self.BLOCK):
                 lines.append("exec")
                 state.update(kind=kind, count=0)
-            if fetched & reads:
+            settle(reads)
+            if state["wait"]:
                 lines.append("serialize")
-                fetched.clear()
-                free.extend(held)
-                free.sort()
-                held.clear()
+                state["wait"] = False
             lines.append(text)
             state["count"] += 1
 
@@ -324,11 +334,12 @@ class Shader:
             some = swizzle[min(read)] if read else 0
             return ("-" if negate else "") + text + "." + "".join(LANES[swizzle[k] if k in read else some] for k in range(4))
 
-        def release(node, to=free):
+        def release(node):
             for key in {id(v.node) for v in node.sources}:
                 if key in left:
                     left[key] -= 1
                     if not left[key] and key in place:
+                        to = held if place[key] in addresses else free
                         to.append(place[key])
                         to.sort()
 
@@ -369,9 +380,11 @@ class Shader:
             index = source(group[0].sources[0], {0}, reads, one=True)
             if group[0].sources[0].node.name in ("literal", "constant") or group[0].sources[0].negate:
                 raise ValueError("a fetch's index has to be a register")
+            settle(reads)
+            addresses.update(reads)
             for i, node in enumerate(group):
                 more = node.more
-                release(node, held)
+                release(node)
                 register = place[id(node)] = take()
                 mask = "".join(LANES[k] if k in demand[id(node)] else "_" for k in range(4))
                 attributes = f"DataFormat=FMT_{more['layout']}, Stride={more['stride']}, Offset={more['offset']}"
@@ -434,6 +447,7 @@ class Shader:
                 release(node)
                 return
             texts = [source(v, r, reads) for v, r in zip(node.sources, needs)]
+            settle(reads)
             release(node)
             register = place[id(node)] = take()
             if len(texts) == 1:
@@ -466,7 +480,31 @@ class Shader:
                 done.add(id(node))
         last = max(i for i, line in enumerate(lines) if line == "exec")
         lines[last] = "exece"
-        return Program("\n".join(lines), max(top, 1))
+        text = "\n".join(lines)
+        check_waits(text)
+        return Program(text, max(top, 1))
+
+
+def check_waits(text):
+    """That nothing touches a register a fetch may still need: its address is not written, nor its result read or written, before
+    the next wait. Reads the finished text, so it doesn't share compile()'s mistakes."""
+    addresses, results = set(), set()
+    for line in text.splitlines():
+        if line == "serialize":
+            addresses.clear()
+            results.clear()
+            continue
+        found = re.match(r"(\w+) (\w+)(?:\.(\w+))?, ?(.*)", line)
+        if not found:
+            continue
+        name, to, mask, rest = found.groups()
+        reads = set(re.findall(r"\b(r\d+)\.", rest))
+        written = {to} if to[0] == "r" and (mask or "xyzw").strip("_") else set()
+        if reads & results or written & (addresses | results):
+            raise ValueError(f"no wait for a fetch before: {line}")
+        if name.startswith("vfetch"):
+            addresses |= reads
+            results |= written
 
 
 class Program:

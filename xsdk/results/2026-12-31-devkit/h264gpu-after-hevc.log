@@ -1,0 +1,54 @@
+free: 462736 KB
+PASS: bframes.mp4: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| bframes.mp4 | GPU ms: residual 0.02, prediction 0.23, intra 0.22, strengths 0.11, filter 0.38, output 0.13 | lists 0.82 ms, 84 draws, 8 levels, 196 macroblocks filtered |
+free: 462288 KB
+PASS: cavlc.mp4: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| cavlc.mp4 | GPU ms: residual 0.07, prediction 1.27, intra 1.23, strengths 0.10, filter 0.38, output 0.13 | lists 0.88 ms, 273 draws, 50 levels, 396 macroblocks filtered |
+free: 462288 KB
+PASS: fade.mp4: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| fade.mp4 | GPU ms: residual 0.02, prediction 0.29, intra 1.13, strengths 0.10, filter 0.37, output 0.13 | lists 0.73 ms, 155 draws, 49 levels, 302 macroblocks filtered |
+free: 462288 KB
+PASS: i4.mp4: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| i4.mp4 | GPU ms: residual 0.06, prediction 0.00, intra 2.88, strengths 0.08, filter 0.38, output 0.13 | lists 0.61 ms, 307 draws, 105 levels, 396 macroblocks filtered |
+free: 462288 KB
+PASS: ip.mp4: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| ip.mp4 | GPU ms: residual 0.01, prediction 0.15, intra 0.15, strengths 0.08, filter 0.38, output 0.13 | lists 0.62 ms, 60 draws, 6 levels, 87 macroblocks filtered |
+free: 462288 KB
+PASS: jvt.mp4: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| jvt.mp4 | GPU ms: residual 0.02, prediction 0.37, intra 0.25, strengths 0.10, filter 0.38, output 0.13 | lists 0.78 ms, 105 draws, 9 levels, 266 macroblocks filtered |
+free: 462288 KB
+PASS: move.mp4: 12 pictures of 11x9 macroblocks, wrong without the filter 0, finished 0
+| move.mp4 | GPU ms: residual 0.02, prediction 0.05, intra 0.76, strengths 0.03, filter 0.13, output 0.04 | lists 0.22 ms, 107 draws, 30 levels, 87 macroblocks filtered |
+free: 462288 KB
+PASS: odd.mp4: 12 pictures of 21x13 macroblocks, wrong without the filter 0, finished 0
+| odd.mp4 | GPU ms: residual 0.02, prediction 0.42, intra 0.18, strengths 0.08, filter 0.28, output 0.10 | lists 0.58 ms, 114 draws, 7 levels, 147 macroblocks filtered |
+free: 462288 KB
+PASS: parts.mp4: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| parts.mp4 | GPU ms: residual 0.02, prediction 0.52, intra 0.29, strengths 0.10, filter 0.38, output 0.13 | lists 0.80 ms, 159 draws, 11 levels, 227 macroblocks filtered |
+free: 462288 KB
+PASS: pcm.mp4: 6 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| pcm.mp4 | GPU ms: residual 0.01, prediction 0.07, intra 0.14, strengths 0.09, filter 0.00, output 0.13 | lists 0.63 ms, 19 draws, 4 levels, 0 macroblocks filtered |
+free: 460368 KB
+PASS: slices.mp4: 12 pictures of 22x18 macroblocks, wrong without the filter 0, finished 0
+| slices.mp4 | GPU ms: residual 0.02, prediction 0.26, intra 0.15, strengths 0.11, filter 0.37, output 0.13 | lists 0.76 ms, 83 draws, 5 levels, 238 macroblocks filtered |
+free: 460368 KB
+memory: 8900 KB for the queue, 12624 more decoding; 4 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: bframes.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 458632 KB
+memory: 88256 KB for the queue, 66856 more decoding; 282 of 282 chunks of cells used
+a picture: 33.7 chunks; FFmpeg's threads waited 0.00 ms to begin it, 2.19 ms for chunks
+PASS: dense.mkv, 5 threads at once: 150 frames of 150, 0 wrong, 0 errors
+| dense.mkv | 5 threads | 29.2 pictures a second, 34.29 ms each | the bitstream alone 25.30 ms | lists 23.52, commands 0.76, the GPU 24.32, the queue's thread idle 77.55 ms | FFmpeg's own decoding 41.95 ms |
+free: 458628 KB
+memory: 88248 KB for the queue, 65132 more decoding; 205 of 282 chunks of cells used
+a picture: 18.8 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.02 ms for chunks
+PASS: film.mkv, 5 threads at once: 150 frames of 150, 0 wrong, 0 errors
+| film.mkv | 5 threads | 36.6 pictures a second, 27.31 ms each | the bitstream alone 15.67 ms | lists 23.63, commands 0.65, the GPU 21.89, the queue's thread idle 60.09 ms | FFmpeg's own decoding 41.11 ms |
+  never run: 16 of 320 luma shaders of 8x8 blocks, 152 first
+  never run: 32 of 64 luma shaders of 4x4 blocks, plain, 9 first
+  never run: 4 of 64 luma shaders of 4x4 blocks, with weights or a residual, 11 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  chroma of 4x4 blocks: 13 16 0
+h264gpu: 14 checks, 0 failures
+exit: status 0

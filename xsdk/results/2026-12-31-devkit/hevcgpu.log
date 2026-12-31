@@ -1,0 +1,50 @@
+ten.mkv
+PASS: ten.mkv: 24 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| ten.mkv | GPU ms: columns 0.03, prediction 0.55, residual 0.06, intra 0.91, filter 0.05, output 0.27 | lists 0.87 ms, 69 KB, 144 draws, 32 barriers |
+film.mkv
+PASS: film.mkv: 36 pictures of 1920x808, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| film.mkv | GPU ms: columns 0.72, prediction 3.68, residual 2.32, intra 8.09, filter 0.69, output 3.63 | lists 10.07 ms, 1065 KB, 585 draws, 108 barriers |
+plain.mkv
+PASS: plain.mkv: 24 pictures of 424x248, 8 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| plain.mkv | GPU ms: columns 0.15, prediction 0.55, residual 0.22, intra 1.11, filter 0.07, output 0.33 | lists 0.99 ms, 87 KB, 197 draws, 37 barriers |
+weights.mkv
+PASS: weights.mkv: 24 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| weights.mkv | GPU ms: columns 0.03, prediction 0.48, residual 0.06, intra 1.33, filter 0.05, output 0.26 | lists 0.74 ms, 78 KB, 156 draws, 34 barriers |
+all_intra.mkv
+PASS: all_intra.mkv: 16 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| all_intra.mkv | GPU ms: columns 0.03, prediction 0.12, residual 0.00, intra 10.27, filter 0.10, output 0.30 | lists 0.79 ms, 94 KB, 1074 draws, 288 barriers |
+constrained.mkv
+PASS: constrained.mkv: 24 pictures of 424x248, 10 bits, 0 wrong, 2 refused (reasons 8), 0 errors
+| constrained.mkv | GPU ms: columns 0.16, prediction 0.52, residual 0.23, intra 1.02, filter 0.07, output 0.34 | lists 0.99 ms, 87 KB, 189 draws, 37 barriers |
+small_blocks.mkv
+PASS: small_blocks.mkv: 24 pictures of 424x248, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| small_blocks.mkv | GPU ms: columns 0.03, prediction 0.82, residual 0.08, intra 1.06, filter 0.09, output 0.24 | lists 1.50 ms, 120 KB, 193 draws, 35 barriers |
+slices.mkv
+PASS: slices.mkv: 24 pictures of 424x248, 10 bits, 0 wrong, 24 refused (reasons 10), 0 errors
+| slices.mkv | GPU ms: columns 0.00, prediction 0.00, residual 0.00, intra 0.00, filter 0.00, output 0.00 | lists 0.92 ms, 0 KB, 0 draws, 0 barriers |
+fine.mkv
+PASS: fine.mkv: 24 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| fine.mkv | GPU ms: columns 0.04, prediction 1.21, residual 0.14, intra 1.46, filter 0.00, output 0.27 | lists 1.96 ms, 184 KB, 255 draws, 52 barriers |
+scaling.mkv
+PASS: scaling.mkv: 24 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| scaling.mkv | GPU ms: columns 0.07, prediction 0.55, residual 0.12, intra 0.94, filter 0.04, output 0.29 | lists 0.85 ms, 71 KB, 156 draws, 33 barriers |
+skips.mkv
+PASS: skips.mkv: 24 pictures of 424x248, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| skips.mkv | GPU ms: columns 0.05, prediction 0.72, residual 0.15, intra 2.17, filter 0.12, output 0.26 | lists 1.35 ms, 104 KB, 302 draws, 53 barriers |
+twelve.mkv
+PASS: twelve.mkv: 24 pictures of 416x240, 12 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| twelve.mkv | GPU ms: columns 0.03, prediction 0.55, residual 0.05, intra 0.94, filter 0.05, output 0.25 | lists 0.82 ms, 71 KB, 144 draws, 32 barriers |
+offsets.mkv
+PASS: offsets.mkv: 24 pictures of 424x248, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| offsets.mkv | GPU ms: columns 0.15, prediction 0.58, residual 0.21, intra 0.99, filter 0.07, output 0.30 | lists 0.98 ms, 85 KB, 177 draws, 32 barriers |
+unfiltered.mkv
+PASS: unfiltered.mkv: 24 pictures of 424x248, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| unfiltered.mkv | GPU ms: columns 0.14, prediction 0.57, residual 0.22, intra 1.14, filter 0.00, output 0.23 | lists 1.01 ms, 86 KB, 195 draws, 35 barriers |
+film2.mkv
+PASS: film2.mkv: 36 pictures of 1920x800, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| film2.mkv | GPU ms: columns 0.19, prediction 3.37, residual 0.70, intra 4.05, filter 0.40, output 4.29 | lists 10.15 ms, 978 KB, 328 draws, 51 barriers |
+extremes
+PASS: extremes: 20 rounds, 21375 blocks, 0 samples wrong
+0 of 155 shaders never run:
+hevcgpu: 16 checks, 0 failures
+exit: status 0

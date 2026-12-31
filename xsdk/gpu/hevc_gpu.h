@@ -50,6 +50,10 @@ typedef struct {
 	XsdkShader *shaders, pixel;
 	bool *loaded, drawn;                 // loaded: the shaders that have been needed
 	int shader_count;
+	// To find a draw the GPU doesn't finish: called after each draw, with its shader, and each barrier, with -1. false: no more
+	// commands, and the picture fails. NULL.
+	bool (*step)(int shader);
+	bool stopped;
 } HevcGpu;
 
 bool hevc_gpu_open(HevcGpu *gpu, int width, int height, int bits);

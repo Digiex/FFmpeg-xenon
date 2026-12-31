@@ -27,8 +27,8 @@ def element(s, stream, at, offset=0, signed=False):
     return shorts(s, stream, at, 2 * offset, 2, signed)
 
 
-def put(s, at, rows, stream=OUT):
-    s.export4(at, stream, [v.yxwz for v in rows])
+def put(s, at, rows, stream=OUT, groups=1):
+    s.export4(at, stream, [v.yxwz for v in rows], groups)
 
 
 def sample(v):
