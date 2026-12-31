@@ -41,7 +41,7 @@ typedef struct {
 	H264Records records;
 	int surface, error;
 	bool ended, sent;
-	int chunk;            // the last it has of the cells, -1 for none
+	int chunk, chunks;    // the last it has of the cells, -1 for none, and how many
 	uint32_t fence;
 } H264Job;
 
@@ -52,7 +52,7 @@ struct H264Queue {
 	H264Job jobs[H264_QUEUE_PICTURES];
 	H264Work works[H264_QUEUE_WORKS];
 	// The pictures' coefficients share memory, handed out H264_QUEUE_CHUNK cells at a time: next_chunk links a picture's, and
-	// those free. What a whole picture can need, worst_chunks, is kept for the oldest that isn't parsed.
+	// those free. What a whole picture can need, worst_chunks, is there for the oldest that isn't parsed.
 	H264Cell *cells;
 	int16_t next_chunk[H264_QUEUE_CHUNKS];
 	int free_chunk, free_chunks, worst_chunks, least_free_chunks;
@@ -69,6 +69,9 @@ struct H264Queue {
 	pthread_cond_t changed;
 	// Sums over the finished pictures.
 	double list_ms, send_ms, gpu_ms, wait_ms;  // wait: the thread had nothing to do
+	// What FFmpeg's threads waited, all together, to begin a picture and for memory for coefficients; the chunks taken.
+	double begin_ms, chunk_ms;
+	unsigned all_chunks;
 };
 
 bool h264_queue_open(H264Queue *q, int width, int height, const H264QueueOptions *options);

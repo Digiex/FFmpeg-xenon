@@ -267,6 +267,8 @@ void play(const char *name, int limit, int threads, bool verify)
 	ms = decode(c, own, count, true, &shown, &wrong);
 	xsdk_log_write("memory: %u KB for the queue, %u more decoding; %d of %d chunks of cells used", (unsigned)(opened_kb - before_kb),
 		(unsigned)(before_kb - least_free), queue.gpu.cell_limit / H264_QUEUE_CHUNK - queue.least_free_chunks, queue.gpu.cell_limit / H264_QUEUE_CHUNK);
+	xsdk_log_write("a picture: %.1f chunks; FFmpeg's threads waited %.2f ms to begin it, %.2f ms for chunks", (double)queue.all_chunks / (shown ? shown : 1),
+		queue.begin_ms / (shown ? shown : 1), queue.chunk_ms / (shown ? shown : 1));
 	good = !wrong && shown == count && !queue.errors;
 done:
 	if (drawing)

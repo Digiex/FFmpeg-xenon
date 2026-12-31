@@ -125,13 +125,16 @@ static int begin(void *opaque, int width, int height, H264RecorderPicture *p)
 	if (width != q->gpu.width || height != q->gpu.height)
 		return refuse(q, AVERROR(ENOSYS));
 	pthread_mutex_lock(&q->mutex);
+	const double start = now_ms();
 	while (q->begun - q->finished >= (unsigned)q->options.pictures)
 		pthread_cond_wait(&q->changed, &q->mutex);
+	q->begin_ms += now_ms() - start;
 	H264Job *const job = &q->jobs[q->begun++ % q->options.pictures];
 	job->surface = p->number;
 	job->ended = job->sent = false;
 	job->error = 0;
 	job->chunk = -1;
+	job->chunks = 0;
 	q->surfaces[p->number].done = false;
 	pthread_mutex_unlock(&q->mutex);
 	p->head = &job->records.head;
@@ -144,14 +147,20 @@ static int begin(void *opaque, int width, int height, H264RecorderPicture *p)
 	return 0;
 }
 
-static bool oldest_unparsed(const H264Queue *q, const H264Job *job)
+// Whether the picture may have another chunk. Those after the oldest that isn't parsed may hold all but worst_chunks
+// between them, so that one always gets all it needs: the ones before it are parsed, and give theirs back.
+static bool may_have_chunk(const H264Queue *q, const H264Job *job)
 {
+	const H264Job *oldest = NULL;
+	int later = 0;
 	for (unsigned i = q->finished; i != q->begun; i++) {
 		const H264Job *const other = &q->jobs[i % q->options.pictures];
-		if (!other->ended)
-			return other == job;
+		if (oldest)
+			later += other->chunks;
+		else if (!other->ended)
+			oldest = other;
 	}
-	return false;
+	return q->free_chunks && (oldest == job || later < q->gpu.cell_limit / H264_QUEUE_CHUNK - q->worst_chunks);
 }
 
 static int more(void *opaque, H264RecorderPicture *p)
@@ -159,8 +168,12 @@ static int more(void *opaque, H264RecorderPicture *p)
 	H264Queue *const q = opaque;
 	H264Job *const job = p->user;
 	pthread_mutex_lock(&q->mutex);
-	while (!q->free_chunks || (q->free_chunks <= q->worst_chunks && !oldest_unparsed(q, job)))
+	const double start = now_ms();
+	while (!may_have_chunk(q, job))
 		pthread_cond_wait(&q->changed, &q->mutex);
+	q->chunk_ms += now_ms() - start;
+	job->chunks++;
+	q->all_chunks++;
 	const int chunk = q->free_chunk;
 	q->free_chunk = q->next_chunk[chunk];
 	if (--q->free_chunks < q->least_free_chunks)
