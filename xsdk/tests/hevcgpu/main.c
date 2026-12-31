@@ -488,7 +488,7 @@ int main(void)
 		if (colon) {
 			static char path[160], how[400];
 			snprintf(path, sizeof(path), "samples/%s", colon + 1);
-			av_xsdk_set_hardware_threads(threads > 1 ? 0x1F : 0x01);        // the queue's thread has the sixth
+			av_xsdk_set_hardware_threads(threads > 5 ? 0x3F : threads > 1 ? 0x1F : 0x01);        // the queue's thread has the sixth, or shares it
 			const bool good = name[0] == 'a' ? abuse(path, limit, threads, how, sizeof(how)) : play(path, limit, threads, name[0] == 'v', how, sizeof(how));
 			check(good, how);
 			continue;

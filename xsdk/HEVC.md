@@ -341,6 +341,7 @@ the mean a picture; the lists' and the GPU's longest in brackets:
 | | FFmpeg's threads | Pictures a second | Bitstream alone | Lists | GPU | FFmpeg without the GPU |
 |---|---|---|---|---|---|---|
 | Main 10, 1920x800, 443 pictures of a film's heavy opening | 5 | 29.9 | 28.5 ms | 16.7 ms (41) | 24.7 ms (138) | 71.1 ms |
+| the same (`hevcgpu-queue-six-threads.log`) | 6, one beside the lists' | 27.3 | 21.7 ms | 22.9 ms (74) | 24.3 ms (144) | 65.4 ms |
 | the same | 4 | 28.1 | 32.1 ms | 17.3 ms (40) | 24.2 ms (135) | 79.4 ms |
 | the same | 3 | 22.1 | 34.8 ms | 16.5 ms (37) | 23.0 ms (135) | 100.3 ms |
 | Main 10, 1920x800, 236 pictures of another film | 5 | 55.2 | 8.2 ms | 12.2 ms (15) | 16.6 ms (98) | 40.7 ms |
@@ -348,7 +349,8 @@ the mean a picture; the lists' and the GPU's longest in brackets:
 
 The bitstream is the most of the heavy one, then; one picture may take the GPU three times its share of a second, which frames ready ahead have to cover.
 The ADK's VideoApp played 45 seconds of that opening, sound and drawing included, with 1024 frames shown and 19 late; it still fell behind in
-its heaviest seconds (`hevcgpu-queue-player.log`), with 8 frames ahead. With the processor's decoder it had shown 581, 82 of them late.
+its heaviest seconds (`hevcgpu-queue-player.log`), with 8 frames ahead. With 16 it showed 1036, 3 late,
+and fell behind once, where four seconds in a row have 11.3 to 11.5 Mbit/s (`hevcgpu-queue-player-ahead.log`). With the processor's decoder it had shown 581, 82 of them late.
 
 ## Files
 

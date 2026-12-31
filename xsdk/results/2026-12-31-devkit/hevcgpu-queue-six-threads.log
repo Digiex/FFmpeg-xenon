@@ -1,0 +1,10 @@
+play:b_ep.mkv
+  6 references of 4.9 MB, 0 at most in use, and 0 of 2.4 MB to show; waited: 0.00 ms for one, FFmpeg's threads 0.00 to begin, 0.51 for records
+  chunks used of units, transforms, cells, intra: 48 of 84, 92 of 234, 74 of 119, 70 of 197; b_ep.mkv, 6 threads
+  6 references of 4.9 MB, 6 at most in use, and 16 of 2.4 MB to show; waited: 2.19 ms for one, FFmpeg's threads 0.00 to begin, 0.09 for records
+  chunks used of units, transforms, cells, intra: 60 of 84, 128 of 234, 117 of 119, 83 of 197; b_ep.mkv, 6 threads
+| b_ep.mkv | 6 threads | 27.3 pictures a second, 36.61 ms each | the bitstream alone 21.65 ms | lists 22.88 (most 73.94), commands 0.60, the GPU 24.25 (most 143.61), the queue's thread idle 13.11 ms | FFmpeg's own decoding 65.43 ms |
+PASS: b_ep.mkv, 6 threads at once: 443 frames of 443, 0 wrong, 0 failed, 0 errors, refused 0
+0 of 0 shaders never run:
+hevcgpu: 1 checks, 0 failures
+exit: status 0
