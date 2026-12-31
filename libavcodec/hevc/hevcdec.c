@@ -3231,7 +3231,7 @@ static int decode_slice_data(HEVCContext *s, const HEVCLayerContext *l,
     if (s->avctx->hwaccel)
         return FF_HW_CALL(s->avctx, decode_slice, nal->raw_data, nal->raw_size);
 
-    if (ff_decode_skip_all_pixels(s->avctx))
+    if (ff_decode_skip_all_pixels(s->avctx) || (ff_hevc_records_only(s) && !ff_hevc_recording(s)))
         return 0;
 
     if (s->avctx->profile == AV_PROFILE_HEVC_SCC) {
@@ -3565,7 +3565,7 @@ static int hevc_frame_start(HEVCContext *s, HEVCLayerContext *l,
                               s->sei.common.itut_t35.aom_film_grain.enable) &&
         !(s->avctx->export_side_data & AV_CODEC_EXPORT_DATA_FILM_GRAIN) &&
         !ff_decode_skip_all_pixels(s->avctx) &&
-        !(s->recording && !s->recording->recorder->samples) &&
+        !ff_hevc_records_only(s) &&
         !s->avctx->hwaccel;
 
     ret = set_side_data(s);

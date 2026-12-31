@@ -28,6 +28,7 @@
 #include "libavcodec/decode.h"
 #include "hevc.h"
 #include "hevcdec.h"
+#include "recorder.h"
 #include "libavcodec/progressframe.h"
 #include "libavcodec/thread.h"
 #include "libavutil/refstruct.h"
@@ -470,7 +471,8 @@ static HEVCFrame *generate_missing_ref(HEVCContext *s, HEVCLayerContext *l, int 
     if (!frame)
         return NULL;
 
-    if (!s->avctx->hwaccel && !ff_decode_skip_all_pixels(s->avctx)) {
+    if (!s->avctx->hwaccel && !ff_decode_skip_all_pixels(s->avctx) &&
+        !ff_hevc_records_only(s)) {
         int nb_planes = l->sps->chroma_format_idc ? 3 : 1;
         if (!l->sps->pixel_shift) {
             for (int i = 0; i < nb_planes; i++)

@@ -39,6 +39,8 @@ static inline void xsdk_gpu_blend_state(XsdkBlendState *state, const XsdkBlend *
 static inline void xsdk_gpu_set_blend(const XsdkBlendState *state) { (void)state; }
 static inline void xsdk_gpu_write_clock(uint32_t address, bool after) { (void)address; (void)after; }
 static inline uint32_t xsdk_gpu_fence(void) { return 0; }
+static inline bool xsdk_gpu_fence_done(uint32_t fence) { (void)fence; return true; }
+static inline uint64_t xsdk_gpu_clock_value(const volatile uint32_t *clock) { (void)clock; return 0; }
 static inline int xsdk_gpu_wait(uint32_t fence, uint32_t ms) { (void)fence; (void)ms; return 0; }
 static inline void xsdk_shader_free(XsdkShader *shader) { (void)shader; }
 #define xsdk_shader_load(shader, code, bytes) ((shader)->microcode = (PcShader)(code), (void)(bytes), 0)

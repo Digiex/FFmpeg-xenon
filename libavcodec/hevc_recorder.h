@@ -43,6 +43,7 @@ typedef struct HEVCRecorderPicture {
     HevcEdge *edges;         ///< room for hevc_recorder_edges()
     HEVCRecorderPool pools[HEVC_POOLS];
     int number;              ///< the picture's, set before begin
+    int buffering;           ///< the most pictures the stream has a decoder keep, this one among them, set before begin
     int error;               ///< an AVERROR: the records are not whole or the picture is of a kind they don't take
     void *user;              ///< for begin to set
 } HEVCRecorderPicture;

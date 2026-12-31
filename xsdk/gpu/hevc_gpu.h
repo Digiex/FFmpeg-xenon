@@ -18,6 +18,7 @@ enum {
 	HEVC_GPU_ROW = 256,      // what a linear texture needs, as h264_gpu.h has it
 	HEVC_GPU_PLANE = 4096,
 	HEVC_GPU_NUMBERS = 255,
+	HEVC_GPU_REACH = (1 << 26) - 4,  // a stream's most, its size having 24 bits, of dwords: a picture's references lie within
 	HEVC_GPU_CLOCKS = 7,     // start, then after the columns, prediction, residual, intra, filter, output
 };
 
@@ -56,6 +57,8 @@ typedef struct {
 	bool stopped;
 } HevcGpu;
 
+// The bytes of a row of a plane so many samples wide.
+uint32_t hevc_gpu_pitch(int width);
 bool hevc_gpu_open(HevcGpu *gpu, int width, int height, int bits);
 void hevc_gpu_close(HevcGpu *gpu);
 // list_dwords: room for the lists; a picture that needs more is refused. 54 a block of 8x8 is always enough.

@@ -43,10 +43,10 @@ static av_always_inline int ff_hevc_recording(const HEVCContext *s)
     return s->recording && s->recording->active;
 }
 
-/** Whether nothing but records is made of it. */
+/** Whether no samples are made: the frames may have no memory for any, those of pictures that aren't recorded neither. */
 static av_always_inline int ff_hevc_records_only(const HEVCContext *s)
 {
-    return ff_hevc_recording(s) && !s->recording->recorder->samples;
+    return s->recording && !s->recording->recorder->samples;
 }
 
 int ff_hevc_recorder_init(HEVCContext *s);

@@ -1,6 +1,7 @@
 // Whole pictures: each clip of samples/list.txt is decoded by FFmpeg on one thread, which writes the records beside its own
 // pictures, and the graphics chip's frame, made from the records and from its own frames before, has to be FFmpeg's, with its
-// borders. A line "extremes 60" runs extremes.c, "wait 5000" has
+// borders. Lines "play:clip 200", "verify:clip 40" and "abuse:clip 20"
+// run play.c, with "threads 5" and "hold 4" before them. A line "extremes 60" runs extremes.c, "wait 5000" has
 // the GPU given up after so many milliseconds, "step 1" waits after every draw and names the one that
 // never ends; "step 2" also gives hashes of the residual and the picture after each, to hold against another run's (not
 // tried yet since the buffers are cleared for it). A frame that isn't is made once more a pass at a time, against rebuild.c, to say which one it was.
@@ -10,6 +11,7 @@
 
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
+#include <libavutil/xsdk.h>
 
 #include <xsdk/gpu.h>
 #include <xsdk/kernel.h>
@@ -18,6 +20,7 @@
 #include "../../../libavcodec/hevc_recorder.h"
 #include "../../gpu/hevc_gpu.h"
 #include "../../gpu/commands.h"
+#include "play.h"
 #include "rebuild.h"
 
 enum { NUMBERS = 24, SHOWN = 8 };
@@ -457,7 +460,7 @@ static void clip(const char *name, int limit)
 int main(void)
 {
 	char name[128];
-	int limit;
+	int limit, threads = 5;
 	if (!NT_SUCCESS(xsdk_gpu_open())) {
 		check(false, "the GPU");
 		return 1;
@@ -472,7 +475,24 @@ int main(void)
 			stepping = limit;
 			continue;
 		}
+		if (!strcmp(name, "threads")) {
+			threads = limit;
+			continue;
+		}
+		if (!strcmp(name, "hold")) {
+			play_hold = limit;
+			continue;
+		}
 		xsdk_log_write("%s", name);
+		const char *const colon = strchr(name, ':');
+		if (colon) {
+			static char path[160], how[400];
+			snprintf(path, sizeof(path), "samples/%s", colon + 1);
+			av_xsdk_set_hardware_threads(threads > 1 ? 0x1F : 0x01);        // the queue's thread has the sixth
+			const bool good = name[0] == 'a' ? abuse(path, limit, threads, how, sizeof(how)) : play(path, limit, threads, name[0] == 'v', how, sizeof(how));
+			check(good, how);
+			continue;
+		}
 		if (strcmp(name, "extremes")) {
 			clip(name, limit);
 			if (gpu_lost)

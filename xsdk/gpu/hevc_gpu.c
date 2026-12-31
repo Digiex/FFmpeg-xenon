@@ -5,7 +5,6 @@
 
 enum {
 	SHARE = 96,              // of the 128 registers: a shader of more than half as many runs half as fast (tests/hevcmc)
-	REFERENCE_BYTES = (1 << 26) - 4,        // a stream's most: its size has 24 bits, of dwords
 	// Constants, as hevc_common.py has them.
 	OUT = 0,
 	SIZE = 1,
@@ -21,6 +20,11 @@ enum {
 };
 
 #define ALIGNED(n, to) (((n) + (to) - 1) & ~((uint32_t)(to) - 1))
+
+uint32_t hevc_gpu_pitch(int width)
+{
+	return ALIGNED(2 * (width + 2 * HX_PAD), HEVC_GPU_ROW);
+}
 
 static bool draw(HevcGpu *g, int shader, const volatile uint32_t *entries, uint32_t words, uint32_t count, uint32_t each)
 {
@@ -105,8 +109,8 @@ bool hevc_gpu_open(HevcGpu *g, int width, int height, int bits)
 	g->down = height / 8;
 	g->blocks = g->across * g->down;
 	// Each plane, its borders with it, is a linear texture as it lies.
-	g->luma_pitch = ALIGNED(2 * (width + 2 * HX_PAD), HEVC_GPU_ROW);
-	g->chroma_pitch = ALIGNED(2 * (width / 2 + 2 * HX_PAD), HEVC_GPU_ROW);
+	g->luma_pitch = hevc_gpu_pitch(width);
+	g->chroma_pitch = hevc_gpu_pitch(width / 2);
 	const uint32_t luma_bytes = ALIGNED(g->luma_pitch * (height + 2 * HX_PAD), HEVC_GPU_PLANE);
 	const uint32_t chroma_bytes = ALIGNED(g->chroma_pitch * (height / 2 + 2 * HX_CHROMA_ROWS), HEVC_GPU_PLANE);
 	g->luma_first = g->luma_pitch * HX_PAD + 2 * HX_PAD;
@@ -187,16 +191,17 @@ int hevc_gpu_prepare(const HevcGpu *g, HevcGpuWork *w, const HevcGpuRecords *rec
 	bool used[256] = { false };
 	if (r->head.width != g->width || r->head.height != g->height || r->head.bits != g->bits || !g->frames[r->head.target])
 		return HX_REFERENCE;
-	for (uint32_t i = 0; i < r->unit_count; i++)
-		for (int list = 0; list < 2; list++)
-			used[r->units[i].ref[list]] = true;
+	for (HxWalk walk = { 0 }; hx_walk(&walk, r, HX_UNITS);)
+		for (uint32_t i = walk.first; i < walk.end; i++)
+			for (int list = 0; list < 2; list++)
+				used[r->units[i].ref[list]] = true;
 	for (int i = 0; i < HEVC_GPU_NUMBERS; i++)
 		if (used[i] && g->frames[i] && address_of(g->frames[i]) < lowest)
 			lowest = address_of(g->frames[i]);
 	for (int i = 0; i < 256; i++) {
 		// A float holds whole numbers up to 2^24, so what a picture is made from has to lie within 64 MB, which is also a stream's most.
 		const uint32_t at = i < HEVC_GPU_NUMBERS && used[i] && g->frames[i] ? (address_of(g->frames[i]) - lowest) / 4 : UINT32_MAX;
-		frame_at[i] = at == UINT32_MAX || at + g->frame_bytes / 4 > REFERENCE_BYTES / 4 ? UINT32_MAX : at;
+		frame_at[i] = at == UINT32_MAX || at + g->frame_bytes / 4 > HEVC_GPU_REACH / 4 ? UINT32_MAX : at;
 		if (frame_at[i] != UINT32_MAX && (frame_at[i] * 4 + g->frame_bytes) > end)
 			end = frame_at[i] * 4 + g->frame_bytes;
 	}

@@ -27,6 +27,12 @@ enum {
 enum { HX_NO_MEMORY = 1, HX_FULL, HX_GAPS, HX_WALLS, HX_WEIGHTS, HX_REFERENCE };
 
 typedef struct {
+	uint32_t first, end;    // of records
+} HxSpan;
+
+enum { HX_UNITS, HX_TRANSFORMS, HX_INTRAS, HX_SPANNED };
+
+typedef struct {
 	HevcHead head;
 	const HevcSlice *slices;
 	const HevcSao (*saos)[3];
@@ -34,7 +40,27 @@ typedef struct {
 	const HevcTransform *transforms;
 	const HevcIntra *intras;
 	uint32_t unit_count, transform_count, intra_count;
+	// Where the records lie in pieces among other pictures', those instead of the counts, in the order of coding.
+	const HxSpan *spans[HX_SPANNED];
+	uint32_t span_counts[HX_SPANNED];
 } HxRecords;
+
+// The records of a kind a piece at a time: for (HxWalk w = { 0 }; hx_walk(&w, r, HX_UNITS);) from w.first to w.end.
+typedef struct {
+	uint32_t next, first, end;
+} HxWalk;
+
+static inline bool hx_walk(HxWalk *w, const HxRecords *r, int kind)
+{
+	const HxSpan whole = { 0, kind == HX_UNITS ? r->unit_count : kind == HX_TRANSFORMS ? r->transform_count : r->intra_count };
+	if (w->next == (r->spans[kind] ? r->span_counts[kind] : 1))
+		return false;
+	const HxSpan *const s = r->spans[kind] ? &r->spans[kind][w->next] : &whole;
+	w->first = s->first;
+	w->end = s->end;
+	w->next++;
+	return true;
+}
 
 typedef struct {
 	uint32_t at, count;     // the first entry's dword, and how many
@@ -133,7 +159,7 @@ static inline int hx_residual(HxLists *l, const HxRecords *r)
 	const int bits = r->head.bits;
 	memset(l->residual, 0, sizeof(l->residual));
 	for (int pass = 0; pass < 2; pass++) {
-		for (uint32_t n = 0; n < r->transform_count; n++) {
+		for (HxWalk w = { 0 }; hx_walk(&w, r, HX_TRANSFORMS);) for (uint32_t n = w.first; n < w.end; n++) {
 			const HevcTransform *const t = &r->transforms[n];
 			const int size = 4 << (t->where >> 20 & 3), plane = t->where >> 22 & 3, x = t->where & 1023, y = t->where >> 10 & 1023;
 			int columns, last;
@@ -295,7 +321,7 @@ static inline int hx_motion(HxLists *l, const HxRecords *r, const uint32_t *fram
 	memset(l->predict, 0, sizeof(l->predict));
 	memset(l->owner, 0, blocks * sizeof(*l->owner));
 	for (int pass = 0; pass < 2; pass++) {
-		for (uint32_t n = 0; n < r->unit_count; n++) {
+		for (HxWalk w = { 0 }; hx_walk(&w, r, HX_UNITS);) for (uint32_t n = w.first; n < w.end; n++) {
 			const HevcUnit *const u = &r->units[n];
 			const int x0 = u->where & 1023, y0 = u->where >> 10 & 1023, x1 = x0 + (u->where >> 20 & 15) + 1, y1 = y0 + (u->where >> 24 & 15) + 1;
 			const int bx0 = (x0 + 1) >> 1, by0 = (y0 + 1) >> 1, bx1 = x1 >> 1, by1 = y1 >> 1;
@@ -386,7 +412,7 @@ static inline int hx_intra(HxLists *l, const HxRecords *r)
 		}
 	}
 	memset(l->intra, 0, l->levels * sizeof(*l->intra));
-	for (uint32_t n = 0; n < r->intra_count; n++) {
+	for (HxWalk w = { 0 }; hx_walk(&w, r, HX_INTRAS);) for (uint32_t n = w.first; n < w.end; n++) {
 		const HevcIntra *const b = &r->intras[n];
 		const int log2 = HEVC_WHERE_LOG2(b->where), side = b->where >> 22 & 1 || log2 == 2 ? 1 << (log2 - 2) : 1 << (log2 - 3);
 		l->intra[b->level - 1][hx_intra_kind(&r->head, b)].count += side * side;
@@ -399,7 +425,7 @@ static inline int hx_intra(HxLists *l, const HxRecords *r)
 		}
 	if (l->used > l->limit)
 		return HX_FULL;
-	for (uint32_t n = 0; n < r->intra_count; n++) {
+	for (HxWalk w = { 0 }; hx_walk(&w, r, HX_INTRAS);) for (uint32_t n = w.first; n < w.end; n++) {
 		const HevcIntra *const b = &r->intras[n];
 		const int log2 = HEVC_WHERE_LOG2(b->where), size = 1 << log2, chroma = b->where >> 22 & 1, mode = b->where >> 24 & 63, unit = chroma ? 2 : 4;
 		const int step = chroma || size == 4 ? 4 : 8, corner = b->where >> 30 & 1, angle = angles[mode];

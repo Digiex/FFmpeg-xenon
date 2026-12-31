@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 project(hevcgpu C)
 set(FFMPEG_XSDK "$ENV{HOME}/build/ffmpeg-xsdk" CACHE PATH "build_ffmpeg.sh's out folder")
-add_executable(hevcgpu main.c extremes.c rebuild.c ../../gpu/hevc_gpu.c)
+add_executable(hevcgpu main.c play.c extremes.c rebuild.c ../../gpu/hevc_gpu.c ../../gpu/hevc_queue.c)
 set_target_properties(hevcgpu PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
 # -mstrict-align: the lists lie in uncached memory, where the console faults on a doubleword that isn't aligned.
 target_compile_options(hevcgpu PRIVATE -O2 -Wall -mstrict-align -fno-strict-aliasing -fno-tree-vectorize -fno-tree-slp-vectorize)

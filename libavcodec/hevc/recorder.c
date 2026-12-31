@@ -102,6 +102,7 @@ void ff_hevc_recorder_begin(HEVCContext *s, const HEVCLayerContext *l)
         p->error = AVERROR(ENOMEM);
         return;
     }
+    p->buffering = sps->temporal_layer[sps->max_sub_layers - 1].max_dec_pic_buffering;
     head = &p->head;
     head->width    = sps->width;
     head->height   = sps->height;
