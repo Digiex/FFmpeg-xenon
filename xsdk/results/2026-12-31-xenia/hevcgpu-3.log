@@ -1,0 +1,9 @@
+PASS: fine.mkv: 30 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| fine.mkv | GPU ms: columns 3325.70, prediction 1445.90, residual 1168.03, intra 516.88, filter 0.00, output 98.27 | lists 3.98 ms, 185 KB, 228 draws, 45 barriers |
+PASS: scaling.mkv: 30 pictures of 416x240, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| scaling.mkv | GPU ms: columns 0.08, prediction 0.31, residual 0.04, intra 0.26, filter 0.02, output 0.05 | lists 0.37 ms, 71 KB, 139 draws, 28 barriers |
+PASS: skips.mkv: 30 pictures of 424x248, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| skips.mkv | GPU ms: columns 0.09, prediction 0.38, residual 0.03, intra 0.70, filter 0.02, output 0.04 | lists 0.58 ms, 104 KB, 268 draws, 46 barriers |
+33 of 155 shaders never run: 22 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114
+hevcgpu: 3 checks, 0 failures
+exit: status 0

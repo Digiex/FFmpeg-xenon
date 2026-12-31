@@ -370,7 +370,8 @@ same 0.6 to 0.7 in the first two and 0.1 in the hub.
 - **Coefficients share memory.** The pictures being parsed take theirs from one pool in blocks as they go, instead of each having room for
   the largest possible.
 
-**What's missing:** HEVC on the same compiler and barriers, 10 bits first; and in H.264 fields and MBAFF.
+**What's missing:** in H.264 fields and MBAFF. HEVC up to 12 bits has its passes on the same compiler and barriers, but nothing plays with them
+yet: HEVC.md.
 
 ## The checks
 

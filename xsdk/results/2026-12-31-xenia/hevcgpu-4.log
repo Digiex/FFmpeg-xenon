@@ -1,0 +1,9 @@
+PASS: twelve.mkv: 30 pictures of 416x240, 12 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| twelve.mkv | GPU ms: columns 3644.93, prediction 861.56, residual 819.02, intra 778.57, filter 0.02, output 289.96 | lists 1.45 ms, 70 KB, 126 draws, 28 barriers |
+PASS: offsets.mkv: 30 pictures of 424x248, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| offsets.mkv | GPU ms: columns 0.11, prediction 0.39, residual 358.11, intra 0.33, filter 0.02, output 0.04 | lists 0.46 ms, 85 KB, 157 draws, 28 barriers |
+PASS: unfiltered.mkv: 30 pictures of 424x248, 10 bits, 0 wrong, 0 refused (reasons 0), 0 errors
+| unfiltered.mkv | GPU ms: columns 0.11, prediction 0.33, residual 0.03, intra 0.40, filter 0.00, output 0.02 | lists 0.44 ms, 86 KB, 169 draws, 30 barriers |
+40 of 155 shaders never run: 9 17 22 23 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118
+hevcgpu: 3 checks, 0 failures
+exit: status 0

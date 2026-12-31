@@ -177,7 +177,7 @@ at 8 bits.
 ## HEVC Main 10 on the graphics chip: what it would have to do (2026-12-31)
 
 The processor alone decodes 1080p Main 10 at 16 to 20 frames a second (README.md). H.264's way, with the bitstream on the
-processor and the samples on the graphics chip (`gpu/`), would leave it the parsing. Nothing here decodes yet.
+processor and the samples on the graphics chip (`gpu/`), would leave it the parsing. The passes are written and checked, but no player uses them yet (below).
 
 **What files use:** 24 cuts of 26 pictures from 24 films and episodes, 1920 wide, 10 bits, counted by a changed decoder on
 the PC. All have 64x64 or 32x32 CTBs, 8x8 or 16x16 coding blocks at least, transforms of 4 to 32, wavefronts, at most 6
@@ -230,7 +230,7 @@ been timed with 96. A picture may take 41 ms at 24 a second, and motion compensa
 The whole decoder hasn't been timed on these two cuts; README.md has another's, 15.8 to 20.1 with frame threads.
 Writing records and lists comes on top, and the player leaves the parser five threads, not six.
 
-**How it would go,** decided from the above and not built yet. FFmpeg's threads parse, one thread makes lists and the graphics chip does
+**How it would go,** decided from the above; built since, see below. FFmpeg's threads parse, one thread makes lists and the graphics chip does
 the rest, as `gpu/h264_queue.c` has it. Streams with what the 24 files don't use stay with the processor.
 
 - Samples of 16 bits, in rows, in the frames; the picture being made lies in 8x8 blocks until its last pass.
@@ -262,10 +262,56 @@ has run on the console yet.
 Intra pictures' levels, the first open question: 21 of them from those cuts, other cuts than the table's, take 685 levels in the
 mean and 1265 at most. At 6 to 10 us a barrier that is 4 to 7 ms in the mean and 8 to 13 for the worst.
 
+**The passes are there too** (2026-12-31): `gpu/hevc_gpu.c` with `hevc_lists.h`, and 155 shaders from `gen_hevc_shaders.py`
+(`hevc_residual.py`, `hevc_motion.py`, `hevc_intra.py`, `hevc_filter.py`), of 53 registers and 1715 vector instructions at most. The way
+through a picture is the one above:
+
+1. the columns of the large transforms, then what is left of all: intra blocks' residual stays in a buffer of its own;
+2. motion compensation, where a unit has weights only if they do something, and then the other blocks' residual on top;
+3. intra a level at a time, with the residual;
+4. edges across, then edges down;
+5. SAO on the way into the frame, and the frame's borders.
+
+- **Large transforms in floats:** a sum of 32 products goes over the 2^24 a float holds. Sums of more than four are kept in two parts,
+  split at the shift that follows, so they are exact for every coefficient of 16 bits.
+- **Exact or refused.** `hevc_gpu_prepare` returns why a picture can't be done, before anything is drawn, and it is the processor's:
+  intra blocks whose neighbours are there in pieces (constrained intra), SAO that must stop at a slice's or a tile's border, more
+  weights than there are rows for, references more than 64 MB apart, or lists that don't fit.
+- **Registers:** the vertex shaders get 96 of the 128 while a picture is made. Five shaders need more than 48, so they run at half
+  speed: `row32_8`, `row32_8_add`, `luma3_w`, `luma18_w` and `luma19_w`.
+- A picture being made and its residual are 16 bits a sample in blocks of 8x8, the frames rows of 16 bits, about 6.9 MB each at
+  1080p.
+
+**Checked on the PC** by `tests/hevcgpu/gpu_check.sh`: `compute.py` writes the same shaders as C, and the driver runs over a stand-in for
+the graphics chip (`tests/hevcgpu/pc`) that hides what is written until it is flushed, draws points backwards, and faults what is read or
+written out of place, and any result a float had to round, so nothing depends on how the console rounds. After every pass the picture is compared with `rebuild.c`'s, and the frame with FFmpeg's. Exact: 142 pictures of
+cuts from 20 films, none refused, and 40 pictures of each of the 13 small clips, where the one with slices is refused whole, for SAO, and
+two pictures of the one with constrained intra. `extremes.c` puts random coefficients to both ends of 16 bits through every
+transform, for intra and added to a picture. The clips and it reach all 155 shaders. The address and undefined behaviour sanitizers find nothing in the driver.
+
+Those films' pictures take 880 draws, 124 barriers and 1.1 MB of lists in the mean over the films; 2078, 320 and 1.5 MB in the highest film's mean.
+
+**In Xenia** the real shaders give the same (`tests/hevcgpu/build.sh`, `results/2026-12-31-xenia/hevcgpu-1.log` to `-5.log`): 30 pictures of
+each small clip, 10 of a film's cut at 1920x808 and `extremes.c`'s 62625 blocks are all exact, with the same kinds of pictures refused.
+Between them the five runs used all 155 shaders. Xenia's times say nothing of the console's.
+
+**Not known yet:** the time on the devkit, of anything here but motion compensation's probe, and whether it comes out right there.
+Then come a queue for several pictures with the lists made in FFmpeg's threads, showing 16-bit planes, and the player.
+
+**For the queue to settle first:**
+
+- **A refused picture can't be the processor's in the middle of a stream:** without samples from FFmpeg there is no picture, and later ones
+  need it. What the stream's headers show has to be refused at the start; room for lists and weights has to be enough always; intra
+  neighbours in pieces, which slices can bring as well as constrained intra, need an answer of their own.
+- **More frames than the 64 MB reach:** nine frames fit at 1080p. With five frame threads FFmpeg held 10 or 11 at once in 20 films' cuts,
+  before any that wait to be shown. A picture's own references are fewer, but can lie further apart than that.
+
 ## Files
 
 - `results/2026-12-08-devkit/hevcbench-*.log`: the devkit's logs (baseline, steps 1-3, `-mc` and `-mc-newgcc` with
   the motion compensation), `micro.log`; `ffcheck-hevc-mc.log`.
 - `results/2026-12-08-devkit/hevc-mc-prototype.diff`: the prototype.
+- `gpu/hevc_*`, `tests/hevcgpu/`: Main 10 on the graphics chip, and its checks: `records_check.sh` and `gpu_check.sh` on the PC, `build.sh` for
+  the console.
 - `tests/hevcbench/`: the bench (`bench.c`, a profile window and the thread layouts) and the instruction timings
   (`micro.c`), built like `ffcheck` (`build.sh`).
