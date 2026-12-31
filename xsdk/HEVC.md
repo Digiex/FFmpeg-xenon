@@ -174,6 +174,36 @@ With the loop filter skipped, which the ADK's player does when it falls behind, 
 24 frames a second or more. The loop filter (deblocking and SAO) is the largest piece left: a quarter of the time
 at 8 bits.
 
+## HEVC Main 10 on the graphics chip: what it would have to do (2026-12-31)
+
+The processor alone decodes 1080p Main 10 at 16 to 20 frames a second (README.md). H.264's way, with the bitstream on the
+processor and the samples on the graphics chip (`gpu/`), would leave it the parsing. Nothing here decodes yet.
+
+**What files use:** 24 cuts of 26 pictures from 24 films and episodes, 1920 wide, 10 bits, counted by a changed decoder on
+the PC. All have 64x64 or 32x32 CTBs, 8x8 or 16x16 coding blocks at least, transforms of 4 to 32, wavefronts, at most 6
+pictures in the buffer and 2 reordered. None has tiles, scaling lists, PCM, transform skip, lossless blocks, AMP or
+weighted bi-prediction; weights in P pictures and SAO are common. The rest can stay with the processor.
+
+| A picture (mean, 95th percentile) | I (31) | P (677) | B (2369) |
+|---|---|---|---|
+| 8x8 blocks predicted from pictures, of 32640 | 0 | 25452, 32444 | 31080, 32640 |
+| ... from two | 0 | 0 | 19570, 31304 |
+| their references at whole samples | 0 | 9717, 27744 | 18712, 40921 |
+| ... between samples one way | 0 | 9967, 15524 | 19040, 29916 |
+| ... both ways | 0 | 5767, 16268 | 12899, 29163 |
+| 4x4 blocks with coefficients | 37480, 75472 | 19565, 40206 | 4636, 16050 |
+| intra luma transform blocks | 11327, 32532 | 934, 3048 | 3, 0 |
+| steps they take, each after its neighbours | 951, 1816 | 101, 371 | 0, 0 |
+| 4-sample edges to filter | 51534, 91272 | 35371, 61939 | 16044, 33884 |
+
+So three pictures in four are B pictures: motion compensation with little else.
+
+**The probe:** `tests/hevcmc` predicts pictures from real pictures' vectors (dumped by the same decoder, a vector pair for
+each 8x8 block; the files aren't in the repository) and made-up references, against the standard's arithmetic in plain C.
+One shader does every fraction of its kind, with the taps read from a table: a kind is whether a reference is filtered
+across, down or both, so there are 4 for one reference and 16 for two, and blocks stay in the picture's order. In Xenia a B
+and a P picture come out right to the bit; the console hasn't timed it yet.
+
 ## Files
 
 - `results/2026-12-08-devkit/hevcbench-*.log`: the devkit's logs (baseline, steps 1-3, `-mc` and `-mc-newgcc` with

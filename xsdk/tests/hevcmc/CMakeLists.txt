@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.25)
+project(hevcmc C)
+add_executable(hevcmc main.c)
+set_target_properties(hevcmc PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+target_compile_options(hevcmc PRIVATE -O2 -Wall -mstrict-align -fno-tree-vectorize -fno-tree-slp-vectorize)
+target_include_directories(hevcmc PRIVATE "${GENERATED}")
+xsdk_add_xex(hevcmc TITLE_ID 0x484D4350 NAME "HEVC motion")
