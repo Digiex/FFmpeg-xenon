@@ -24,15 +24,51 @@ static H264Surface *surface_of(const H264Queue *q, const AVFrame *frame)
 
 // The decoder's callbacks.
 
+// The frames' memory, the last thing a queue has, once the GPU is through with the commands so far, which may read it.
+static void free_frames(H264Queue *q)
+{
+	enum { LONGEST_MS = 1000 };
+	const H264QueueOptions options = q->options;
+	if (options.lock)
+		options.lock(options.opaque);
+	const uint32_t fence = xsdk_gpu_fence();
+	if (options.unlock)
+		options.unlock(options.opaque);
+	for (int i = 0; i < LONGEST_MS && !xsdk_gpu_fence_done(fence); i++)
+		(void)xsdk_thread_sleep(1);
+	// Freeing shaders changes what xsdk takes to be loaded.
+	if (options.lock)
+		options.lock(options.opaque);
+	h264_gpu_close(&q->gpu);
+	if (options.unlock)
+		options.unlock(options.opaque);
+	pthread_cond_destroy(&q->changed);
+	pthread_mutex_destroy(&q->mutex);
+	if (options.closed)
+		options.closed(options.opaque);
+}
+
 static void release(void *opaque, uint8_t *data)
 {
 	H264Surface *const s = opaque;
+	H264Queue *const q = s->queue;
 	(void)data;
-	pthread_mutex_lock(&s->queue->mutex);
+	pthread_mutex_lock(&q->mutex);
 	// The GPU may still read or write it for earlier pictures: what takes it next comes after them in its commands.
 	s->used = false;
-	s->queue->surfaces_used--;
-	pthread_mutex_unlock(&s->queue->mutex);
+	const bool last = --q->surfaces_used == 0 && q->orphaned;
+	pthread_mutex_unlock(&q->mutex);
+	if (last)
+		free_frames(q);
+}
+
+static int refuse(H264Queue *q, int error)
+{
+	pthread_mutex_lock(&q->mutex);
+	if (!q->refused)
+		q->refused = error;
+	pthread_mutex_unlock(&q->mutex);
+	return error;
 }
 
 static int get_buffer(AVCodecContext *context, AVFrame *frame, int flags)
@@ -44,7 +80,7 @@ static int get_buffer(AVCodecContext *context, AVFrame *frame, int flags)
 	(void)flags;
 	if ((frame->format != AV_PIX_FMT_YUV420P && frame->format != AV_PIX_FMT_YUVJ420P) || (frame->width + 15) / 16 != g->width
 		|| (frame->height + 15) / 16 != g->height)
-		return AVERROR(ENOSYS);
+		return refuse(q, AVERROR(ENOSYS));
 	pthread_mutex_lock(&q->mutex);
 	for (int i = 0; i < JX_PICTURES && !s; i++)
 		if (!q->surfaces[i].used)
@@ -57,7 +93,7 @@ static int get_buffer(AVCodecContext *context, AVFrame *frame, int flags)
 	}
 	pthread_mutex_unlock(&q->mutex);
 	if (!memory)
-		return AVERROR(ENOMEM);
+		return refuse(q, AVERROR(ENOMEM));
 	frame->buf[0] = av_buffer_create(memory, g->frame_bytes, release, s, 0);
 	if (!frame->buf[0]) {
 		release(s, NULL);
@@ -82,7 +118,7 @@ static int begin(void *opaque, int width, int height, H264RecorderPicture *p)
 {
 	H264Queue *const q = opaque;
 	if (width != q->gpu.width || height != q->gpu.height)
-		return AVERROR(ENOSYS);
+		return refuse(q, AVERROR(ENOSYS));
 	pthread_mutex_lock(&q->mutex);
 	while (q->begun - q->finished >= (unsigned)q->options.pictures)
 		pthread_cond_wait(&q->changed, &q->mutex);
@@ -90,6 +126,7 @@ static int begin(void *opaque, int width, int height, H264RecorderPicture *p)
 	job->surface = p->number;
 	job->ended = job->sent = false;
 	job->error = 0;
+	job->chunk = -1;
 	q->surfaces[p->number].done = false;
 	pthread_mutex_unlock(&q->mutex);
 	p->head = &job->records.head;
@@ -97,8 +134,37 @@ static int begin(void *opaque, int width, int height, H264RecorderPicture *p)
 	p->mbs = job->records.mbs;
 	p->cells = job->records.cells;
 	p->fines = job->records.fines;
-	p->cell_limit = q->gpu.cell_limit;
+	p->cell_limit = 0;  // more's
 	p->user = job;
+	return 0;
+}
+
+static bool oldest_unparsed(const H264Queue *q, const H264Job *job)
+{
+	for (unsigned i = q->finished; i != q->begun; i++) {
+		const H264Job *const other = &q->jobs[i % q->options.pictures];
+		if (!other->ended)
+			return other == job;
+	}
+	return false;
+}
+
+static int more(void *opaque, H264RecorderPicture *p)
+{
+	H264Queue *const q = opaque;
+	H264Job *const job = p->user;
+	pthread_mutex_lock(&q->mutex);
+	while (!q->free_chunks || (q->free_chunks <= q->worst_chunks && !oldest_unparsed(q, job)))
+		pthread_cond_wait(&q->changed, &q->mutex);
+	const int chunk = q->free_chunk;
+	q->free_chunk = q->next_chunk[chunk];
+	if (--q->free_chunks < q->least_free_chunks)
+		q->least_free_chunks = q->free_chunks;
+	q->next_chunk[chunk] = job->chunk;
+	job->chunk = chunk;
+	pthread_mutex_unlock(&q->mutex);
+	p->cell_count = chunk * H264_QUEUE_CHUNK;
+	p->cell_limit = p->cell_count + H264_QUEUE_CHUNK;
 	return 0;
 }
 
@@ -109,6 +175,8 @@ static void end(void *opaque, int number, int poc, const AVFrame *frame, const H
 	(void)poc;
 	(void)frame;
 	pthread_mutex_lock(&q->mutex);
+	if (p->error && p->error != AVERROR_INVALIDDATA && !q->refused)
+		q->refused = p->error;
 	if (job) {
 		job->error = p->error;
 		job->ended = true;
@@ -137,6 +205,13 @@ static void finish_pictures(H264Queue *q)
 		q->errors += job->error != 0;
 		q->surfaces[job->surface].error = job->error;
 		q->surfaces[job->surface].done = true;
+		while (job->chunk >= 0) {
+			const int chunk = job->chunk;
+			job->chunk = q->next_chunk[chunk];
+			q->next_chunk[chunk] = q->free_chunk;
+			q->free_chunk = chunk;
+			q->free_chunks++;
+		}
 		q->finished++;
 		pthread_cond_broadcast(&q->changed);
 	}
@@ -153,7 +228,7 @@ static void send(H264Queue *q, H264Job *job, H264Work *work)
 		return;
 	if (q->options.lock)
 		q->options.lock(q->options.opaque);
-	if (!h264_gpu_draw(&q->gpu, work, &job->records, H264_GPU_ALL))
+	if (!h264_gpu_draw(&q->gpu, work, &job->records, q->skip_filter ? H264_GPU_ALL & ~H264_GPU_FILTER : H264_GPU_ALL))
 		job->error = AVERROR_EXTERNAL;
 	job->fence = xsdk_gpu_fence();
 	if (q->options.unlock)
@@ -202,15 +277,25 @@ bool h264_queue_open(H264Queue *q, int width, int height, const H264QueueOptions
 	if (options->pictures < 2 || options->pictures > H264_QUEUE_PICTURES)
 		return false;
 	bool good = pthread_mutex_init(&q->mutex, NULL) == 0 && pthread_cond_init(&q->changed, NULL) == 0 && h264_gpu_open(&q->gpu, width, height);
+	// Two and a half pictures of the worst kind, which take many of any other; and a chunk for each at least.
+	const int worst = (q->gpu.count * JX_CELLS_PER_MB) / (H264_QUEUE_CHUNK - JX_CELLS_PER_MB) + 1;
+	const int chunks = worst * 5 / 2 + options->pictures;
+	good = good && chunks <= H264_QUEUE_CHUNKS;
+	q->gpu.cell_limit = chunks * H264_QUEUE_CHUNK;
+	good = good && (q->cells = h264_gpu_alloc_cells(&q->gpu));
+	for (int i = 0; i < H264_QUEUE_CHUNKS; i++)
+		q->next_chunk[i] = i + 1;
+	q->free_chunks = q->least_free_chunks = chunks;
+	q->worst_chunks = worst;
 	for (int i = 0; good && i < options->pictures; i++)
-		good = h264_gpu_open_records(&q->gpu, &q->jobs[i].records);
+		good = h264_gpu_open_records(&q->gpu, &q->jobs[i].records, q->cells);
 	for (int i = 0; good && i < H264_QUEUE_WORKS; i++)
 		good = h264_gpu_open_work(&q->gpu, &q->works[i]);
 	for (int i = 0; i < JX_PICTURES; i++) {
 		q->surfaces[i].queue = q;
 		q->surfaces[i].number = i;
 	}
-	q->recorder = (H264Recorder){ .magic = H264_RECORDER_MAGIC, .begin = begin, .number = number, .end = end, .opaque = q };
+	q->recorder = (H264Recorder){ .magic = H264_RECORDER_MAGIC, .begin = begin, .more = more, .number = number, .end = end, .opaque = q };
 	good = good && pthread_create(&q->thread, NULL, run, q) == 0;
 	q->running = good;
 	if (good && options->hardware_thread >= 0)
@@ -240,6 +325,27 @@ int h264_queue_wait(H264Queue *q, const AVFrame *frame)
 	return error;
 }
 
+int h264_queue_refused(H264Queue *q)
+{
+	pthread_mutex_lock(&q->mutex);
+	const int refused = q->refused;
+	pthread_mutex_unlock(&q->mutex);
+	return refused;
+}
+
+bool h264_queue_owns(const H264Queue *q, const AVFrame *frame, volatile uint32_t **memory)
+{
+	const H264Surface *const s = surface_of(q, frame);
+	if (s)
+		*memory = q->gpu.frames[s->number];
+	return s != NULL;
+}
+
+void h264_queue_skip_filter(H264Queue *q, bool skip)
+{
+	__atomic_store_n(&q->skip_filter, skip, __ATOMIC_RELAXED);
+}
+
 void h264_queue_close(H264Queue *q)
 {
 	if (q->running) {
@@ -253,8 +359,13 @@ void h264_queue_close(H264Queue *q)
 		h264_gpu_close_work(&q->works[i]);
 	for (int i = 0; i < H264_QUEUE_PICTURES; i++)
 		h264_gpu_close_records(&q->jobs[i].records);
-	h264_gpu_close(&q->gpu);
-	pthread_cond_destroy(&q->changed);
-	pthread_mutex_destroy(&q->mutex);
+	xsdk_gpu_free((volatile uint32_t *)q->cells);
+	q->cells = NULL;
 	q->running = false;
+	pthread_mutex_lock(&q->mutex);
+	q->orphaned = q->surfaces_used != 0;
+	const bool last = !q->orphaned;
+	pthread_mutex_unlock(&q->mutex);
+	if (last)
+		free_frames(q);
 }

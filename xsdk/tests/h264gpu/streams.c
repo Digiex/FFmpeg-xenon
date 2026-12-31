@@ -35,7 +35,7 @@ static double filtered_total, stage_ms[H264_GPU_CLOCKS], prepare_ms, draws_total
 
 static bool open_gpu(int width, int height)
 {
-	return h264_gpu_open(&gpu, width, height) && h264_gpu_open_records(&gpu, &records) && h264_gpu_open_work(&gpu, &work);
+	return h264_gpu_open(&gpu, width, height) && h264_gpu_open_records(&gpu, &records, NULL) && h264_gpu_open_work(&gpu, &work);
 }
 
 static void close_gpu(void)
@@ -395,6 +395,12 @@ static int unseen(const int *seen, int count, const char *what)
 	return none;
 }
 
+uint32_t free_kb(void)
+{
+	MM_QUERY_STATISTICS_RESULT memory = { .size = sizeof(memory) };
+	return NT_SUCCESS(MmQueryStatistics(&memory)) ? memory.title.available_pages * 4 : 0;
+}
+
 bool streams(void)
 {
 	char line[200];
@@ -405,9 +411,12 @@ bool streams(void)
 	}
 	while (fgets(line, sizeof(line), list)) {
 		int limit = 1000;
-		MM_QUERY_STATISTICS_RESULT memory = { .size = sizeof(memory) };
-		if (NT_SUCCESS(MmQueryStatistics(&memory)))
-			xsdk_log_write("free: %u KB", (unsigned)memory.title.available_pages * 4);
+		xsdk_log_write("free: %u KB", (unsigned)free_kb());
+		if (!strncmp(line, "share", 5)) {
+			sharing = !sharing;
+			xsdk_log_write("another thread draws: %s", sharing ? "yes" : "no");
+			continue;
+		}
 		if (sscanf(line, "registers %d", &h264_gpu_vertex_registers) == 1) {
 			xsdk_log_write("vertex shaders' registers: %d", h264_gpu_vertex_registers);
 			continue;

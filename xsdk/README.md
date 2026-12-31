@@ -188,7 +188,7 @@ is where most of its lead at 1080p comes from.
 ## Decoding on the graphics chip: what it would take (2026-12-30)
 
 GOffrier-DEV's fork has the CPU read the stream into lists, and vertex shaders do the rest, writing to memory (memory
-export) for each point drawn. `gpu/` now does that for H.264, in a test and not yet in a player ("Whole pictures", below).
+export) for each point drawn. `gpu/` now does that for H.264 ("Whole pictures", below), and the ADK's player uses it.
 `tests/memexport` asked whether it can, without its code, and
 `tests/mcgpu` did one step of H.264 that way ("Motion compensation", below):
 
@@ -347,16 +347,23 @@ same 0.6 to 0.7 in the first two and 0.1 in the hub.
 - **What this leaves out:** the lists were written once, at the start; 16x16 blocks only; no decoder was running, and
   nothing showed the predicted frame.
 
-**What's missing** before a player can use it:
+**In a player** (`lib/libh264gpu.a`, which `build_ffmpeg.sh` makes, with its headers in `include/xsdk/gpu`): the ADK's
+`native/media` is the example. What a player has to know:
 
-1. **The processor's time:** parsing on one thread and the lists, against 41.7 ms. The lists could be written while the next
-   picture is parsed.
-2. **Working ahead:** the test waits for each picture. A player needs jobs with fences and a pool of frames.
-3. **Showing the frame** from the GPU's memory, without a copy through the processor.
-4. **Sharing the GPU with the interface:** there's one command stream. The decoder would submit from the thread that draws, a
-   part of a frame at a time, and put back what it changed; while it runs, the interface waits.
-5. **Falling back** to the processor for the streams above that it doesn't decode.
-6. **HEVC,** on the same compiler and barriers, 10 bits first.
+- **One command stream.** Whatever writes to it does so under one lock: the queue takes `options.lock` around each picture's commands,
+  and a title's own drawing has to take the same. Opening the decoder writes no commands (it did at first, and that raced
+  with an interface being drawn). The decoder draws with a write mask of zero, so nothing the interface keeps in eDRAM changes;
+  every other register it sets has to be set again by who draws next, as vulkan4xenon does at each submission.
+- **Frames are textures.** Each plane with its borders starts at a multiple of 4 KB (`H264_GPU_PLANE`), its rows a multiple of
+  256 bytes apart (`H264_GPU_ROW`): linear 8-bit textures as they lie. A frame let go is written again only by commands after
+  those that drew it, so it's enough that these are in the stream by then.
+- **Closing** with frames still shown is fine: they stay until each is let go, and `options.closed` says when the last has gone.
+- **Falling back:** `h264_queue_refused` says when a stream isn't for the GPU, or there isn't the memory. A damaged picture isn't a
+  reason: `h264_queue_wait` gives its error, and the next ones go on.
+- **Coefficients share memory.** The pictures being parsed take theirs from one pool in blocks as they go, instead of each having room for
+  the largest possible.
+
+**What's missing:** HEVC on the same compiler and barriers, 10 bits first; and in H.264 fields and MBAFF.
 
 ## The checks
 
@@ -601,7 +608,7 @@ what each still lacks:
   the console), and the 5.1 layout in xsdk's channel order (FL, FR, FC, LFE, BL, BR: FFmpeg's `AV_CH_LAYOUT_5POINT1_BACK`
   order), stereo upmixed or left in the front pair with the rest silent. The feeder thread fills a frame from a ring
   of converted samples; `xsdk_audio_stats` tells whether it falls behind. Its played count is the audio clock.
-- **Video frames to the GPU** (not done yet). The ADK's shim converts frames to BGRA on its video thread for now, which
+- **Video frames to the GPU.** The ADK's shim converted frames to BGRA on its video thread at first, which
   is fine at 480p, but libswscale's YUV to BGRA took 11-12 ms a 720p frame and 21-28 ms a 1080p one in Xenia, a frame's
   whole time budget. Upload the three planes of each `yuv420p` frame as 8-bit textures (Y at full size, U
   and V at half; `xsdk_texture_*`, or vulkan4xenon images for an Avalonia app drawing with Skia's Ganesh) and convert in

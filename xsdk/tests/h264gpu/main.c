@@ -44,7 +44,7 @@ int checks, failures;
 
 static bool open_gpu(int width, int height)
 {
-	return h264_gpu_open(&gpu, width, height) && h264_gpu_open_records(&gpu, &records) && h264_gpu_open_work(&gpu, &work);
+	return h264_gpu_open(&gpu, width, height) && h264_gpu_open_records(&gpu, &records, NULL) && h264_gpu_open_work(&gpu, &work);
 }
 
 static void close_gpu(void)

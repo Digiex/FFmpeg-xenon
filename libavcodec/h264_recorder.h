@@ -34,7 +34,7 @@ typedef struct H264RecorderPicture {
     H264Cell *cells;
     H264Fine *fines;         ///< one a macroblock
     uint32_t cell_limit;
-    uint32_t cell_count;     ///< written
+    uint32_t cell_count;     ///< the next one's index: written, unless more moves it
     int number;              ///< the picture's, set before begin
     int next;                ///< macroblocks written, in order without gaps
     int error;               ///< an AVERROR: the records are not whole or the picture is of a kind they don't take
@@ -54,6 +54,9 @@ typedef struct H264Recorder {
     int samples;             ///< decode as ever, only call end
     /** A picture starts: gives where to write. A negative return leaves it out. */
     int (*begin)(void *opaque, int mb_width, int mb_height, H264RecorderPicture *picture);
+    /** There is no room for JX_CELLS_PER_MB cells more: sets cell_count and cell_limit to where there is, in the same
+     *  cells. It may wait for memory as begin does. A negative return ends the records. NULL: cells holds a whole picture's. */
+    int (*more)(void *opaque, H264RecorderPicture *picture);
     /** The number, below 255, that the records give a picture or a reference, or a negative one. NULL: that of the
      *  decoder's own picture, below 36, which a later picture can take while this one is still shown. */
     int (*number)(void *opaque, const AVFrame *frame);

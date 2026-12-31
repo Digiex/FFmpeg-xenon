@@ -94,6 +94,8 @@ static void set_out(const volatile void *memory, uint32_t format, uint32_t eleme
 	set_out_at(OUT, memory, format, elements);
 }
 
+#define ALIGNED(n, to) (((n) + (to) - 1) & ~((uint32_t)(to) - 1))
+
 static void set_rows(uint32_t pitch, uint32_t other, uint32_t first)
 {
 	float c[5][4];
@@ -180,9 +182,11 @@ bool h264_gpu_open(H264Gpu *g, int width, int height)
 	g->width = width;
 	g->height = height;
 	g->count = n;
-	g->luma_pitch = width * 16 + 2 * JX_LUMA_PAD;
-	g->chroma_pitch = ((width * 8 + 15) & ~15) + 2 * JX_CHROMA_PAD;
-	const uint32_t luma_bytes = g->luma_pitch * (height * 16 + 2 * JX_LUMA_PAD), chroma_bytes = g->chroma_pitch * (height * 8 + 2 * JX_CHROMA_PAD);
+	// Each plane, its borders with it, is a linear texture as it lies: H264_GPU_ROW and H264_GPU_PLANE.
+	g->luma_pitch = ALIGNED(width * 16 + 2 * JX_LUMA_PAD, H264_GPU_ROW);
+	g->chroma_pitch = ALIGNED(width * 8 + 2 * JX_CHROMA_PAD, H264_GPU_ROW);
+	const uint32_t luma_bytes = ALIGNED(g->luma_pitch * (height * 16 + 2 * JX_LUMA_PAD), H264_GPU_PLANE);
+	const uint32_t chroma_bytes = ALIGNED(g->chroma_pitch * (height * 8 + 2 * JX_CHROMA_PAD), H264_GPU_PLANE);
 	g->luma_first = g->luma_pitch * JX_LUMA_PAD + JX_LUMA_PAD;
 	g->cb_first = luma_bytes + g->chroma_pitch * JX_CHROMA_PAD + JX_CHROMA_PAD;
 	g->cr_first = g->cb_first + chroma_bytes;
@@ -209,9 +213,6 @@ bool h264_gpu_open(H264Gpu *g, int width, int height)
 	to = border(to, g->cr_first, g->chroma_pitch, width * 8, height * 8, JX_CHROMA_PAD);
 	g->border_count = (to - (uint32_t *)g->fixed) / 3;
 	__asm__ volatile("sync" ::: "memory");
-	xsdk_gpu_invalidate(address_of(g->fixed), g->border_count * 3 * 4);
-	xsdk_gpu_invalidate(address_of(g->tables), 52 * 32);
-	xsdk_gpu_invalidate(address_of(g->parameters), (n + 1) * PARAMETERS * 4);
 	return true;
 }
 
@@ -234,23 +235,31 @@ void h264_gpu_close(H264Gpu *g)
 	memset(g, 0, sizeof(*g));
 }
 
-bool h264_gpu_open_records(const H264Gpu *g, H264Records *r)
+H264Cell *h264_gpu_alloc_cells(const H264Gpu *g)
+{
+	H264Cell *const cells = (H264Cell *)xsdk_gpu_alloc((g->cell_limit + 1) * sizeof(H264Cell));
+	for (int i = 0; cells && i < 8; i++)
+		((volatile uint32_t *)&cells[g->cell_limit])[i] = 0;
+	return cells;
+}
+
+bool h264_gpu_open_records(const H264Gpu *g, H264Records *r, H264Cell *cells)
 {
 	memset(r, 0, sizeof(*r));
 	if (!(r->slices = calloc(JX_MAX_SLICES, sizeof(H264Slice))) || !(r->mbs = calloc(g->count, sizeof(H264Mb)))
 		|| !(r->fines = calloc(g->count, sizeof(H264Fine)))
-		|| !(r->cells = (H264Cell *)xsdk_gpu_alloc((g->cell_limit + 1) * sizeof(H264Cell)))) {
+		|| !(r->cells = cells ? cells : h264_gpu_alloc_cells(g))) {
 		h264_gpu_close_records(r);
 		return false;
 	}
-	for (int i = 0; i < 8; i++)
-		((volatile uint32_t *)&r->cells[g->cell_limit])[i] = 0;
+	r->shared = cells != NULL;
 	return true;
 }
 
 void h264_gpu_close_records(H264Records *r)
 {
-	xsdk_gpu_free((volatile uint32_t *)r->cells);
+	if (!r->shared)
+		xsdk_gpu_free((volatile uint32_t *)r->cells);
 	free(r->slices);
 	free(r->mbs);
 	free(r->fines);
@@ -462,11 +471,22 @@ bool h264_gpu_draw(H264Gpu *g, H264Work *work, const H264Records *records, int s
 	int clock = 0;
 #define TIME() xsdk_gpu_write_clock(address_of(g->work->clocks + 4 * clock++), true)
 	g->work->draws = 0;
+	if (!g->drawn) {
+		// What h264_gpu_open wrote: here, as commands are only for whom the caller lets write them, and opening needs no lock.
+		xsdk_gpu_invalidate(address_of(g->fixed), g->border_count * 3 * 4);
+		xsdk_gpu_invalidate(address_of(g->tables), 52 * 32);
+		xsdk_gpu_invalidate(address_of(g->parameters), (g->count + 1) * PARAMETERS * 4);
+		g->drawn = true;
+	}
 	xsdk_gpu_invalidate(address_of(g->work->list_memory), jx_list_bytes(g->width, g->height));
 	xsdk_gpu_invalidate(address_of(g->records->cells), (g->cell_limit + 1) * sizeof(H264Cell));
 	xsdk_gpu_invalidate(address_of(g->work->vectors), g->count * 192);
 	xsdk_gpu_invalidate(address_of(g->work->scale), JX_SCALE_FLOATS * 4);
 	xsdk_gpu_set_target(1280, 720);
+	// Nothing goes into eDRAM, where another part of the title may keep its own.
+	XsdkBlendState nowhere;
+	xsdk_gpu_blend_state(&nowhere, &(XsdkBlend){ .color_source = XSDK_BLEND_ONE, .alpha_source = XSDK_BLEND_ONE });
+	xsdk_gpu_set_blend(&nowhere);
 	const int registers = h264_gpu_vertex_registers;
 	if (registers != XSDK_VERTEX_REGISTERS)
 		share_registers(XSDK_VERTEX_REGISTERS, registers);

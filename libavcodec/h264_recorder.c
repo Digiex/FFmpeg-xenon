@@ -111,8 +111,12 @@ void ff_h264_recorder_slice(const H264Context *h, const H264SliceContext *sl)
 
     if (p->error < 0)
         return;
-    if (number < 0 || number >= JX_MAX_SLICES || sl->mb_x + sl->mb_y * h->mb_width != p->next || sl->data_partitioning) {
-        p->error = AVERROR_PATCHWELCOME;    // too many, out of order or with a gap before it
+    if (number < 0 || number >= JX_MAX_SLICES || sl->data_partitioning) {
+        p->error = AVERROR_PATCHWELCOME;
+        return;
+    }
+    if (sl->mb_x + sl->mb_y * h->mb_width != p->next) {
+        p->error = AVERROR_INVALIDDATA;     // one is missing before it; or they are out of order, which players rarely meet
         return;
     }
     p->head->slices = number + 1;
@@ -221,10 +225,15 @@ int ff_h264_recorder_mb(const H264Context *h, H264SliceContext *sl)
             memset(sl->mb, 0, 768 * sizeof(*sl->mb));
         return 0;
     }
-    if (at != p->next || p->cell_count + JX_CELLS_PER_MB > p->cell_limit) {
-        p->error = AVERROR_INVALIDDATA;
-        return p->error;
+    if (at == p->next && p->cell_count + JX_CELLS_PER_MB > p->cell_limit) {
+        H264Recorder *const r = ff_h264_recorder(h->avctx);
+        if (r && r->more && r->more(r->opaque, p) < 0)
+            p->error = AVERROR(ENOMEM);
     }
+    if (!p->error && (at != p->next || p->cell_count + JX_CELLS_PER_MB > p->cell_limit))
+        p->error = AVERROR_INVALIDDATA;
+    if (p->error)
+        return p->error;
     p->next++;
     m = &p->mbs[at];
     memset(m, 0, sizeof(*m));

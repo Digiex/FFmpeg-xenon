@@ -594,7 +594,7 @@ static int jx_levels(JxLists *o)
 				to[1] = kind == JX_PCM ? r->modes[0] : r->a >> 6 & 3;
 				continue;
 			}
-			const uint32_t around = kind == JX_I16x16 ? has : jx_around(has, q);
+			const uint32_t around = kind == JX_I16x16 ? has : (uint32_t)jx_around(has, q);
 			to[0] = (at * 4 + q) | around << 16 | (some >> q & 1) << 24;
 			if (kind == JX_PCM)
 				to[1] = r->modes[0];
@@ -716,7 +716,7 @@ static inline void jx_filter(JxLists *o, const H264Slice *s, const H264Mb *m, in
 				pictures |= (uint32_t)(m->u.ref[l][q] < 0 ? 255 : s->ref[l][m->u.ref[l][q]]) << 8 * q;
 			to[1 + l] = pictures;
 		}
-	to[3] = !intra && m->flags & JX_FINE ? (o->count * 16 + m->fine * 32) | 1 << 20 : at * 16 + 8;
+	to[3] = !intra && m->flags & JX_FINE ? (o->count * 16 + m->fine * 32) | 1 << 20 : (uint32_t)at * 16 + 8;
 	to[4] = m->coded | (uint32_t)(s->beta + 12) << 16;
 	to[5] = m->qp | jx_chroma_qp(m->qp + s->chroma_qp_offset[0]) << 8 | jx_chroma_qp(m->qp + s->chroma_qp_offset[1]) << 16
 		| (uint32_t)(s->alpha + 12) << 24;

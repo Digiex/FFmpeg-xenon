@@ -8,7 +8,10 @@
 #include <libavformat/avformat.h>
 #include <libavutil/xsdk.h>
 
+#include <xsdk/gpu.h>
 #include <xsdk/log.h>
+#include <xsdk/text.h>
+#include <xsdk/thread.h>
 
 #include "../../gpu/h264_queue.h"
 #include "test.h"
@@ -16,6 +19,94 @@
 enum { MOST_PACKETS = 2000 };
 
 static H264Queue queue;
+static uint32_t least_free;
+
+// The other thread: text into eDRAM, then, after letting the decoder in, out of it into memory, whose pixels have to be the
+// same every time. So it finds what the decoder leaves of the GPU's state and of eDRAM.
+enum { OTHER_WIDTH = 640, OTHER_HEIGHT = 128 };
+bool sharing;
+static pthread_mutex_t gpu_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_t other;
+static volatile bool other_stops;
+static int other_frames, other_wrong;
+static uint32_t other_sum;
+static volatile uint32_t *other_pixels;
+
+static void lock_gpu(void *opaque)
+{
+	(void)opaque;
+	pthread_mutex_lock(&gpu_lock);
+}
+
+static void unlock_gpu(void *opaque)
+{
+	(void)opaque;
+	pthread_mutex_unlock(&gpu_lock);
+}
+
+static uint32_t other_frame(void)
+{
+	const uint32_t bytes = xsdk_gpu_resolve_bytes(OTHER_WIDTH, OTHER_HEIGHT), address = xsdk_gpu_address(other_pixels);
+	lock_gpu(NULL);
+	xsdk_gpu_set_target(OTHER_WIDTH, OTHER_HEIGHT);
+	xsdk_gpu_resolve(address, OTHER_WIDTH, OTHER_HEIGHT, 0xFF204060);  // clears it
+	xsdk_gpu_set_target(OTHER_WIDTH, OTHER_HEIGHT);
+	xsdk_text_draw(8, 8, 2, 0xC0FFE0A0, "the interface\nabcdefghijklmnopqrstuvwxyz");
+	(void)xsdk_gpu_fence();
+	unlock_gpu(NULL);
+	(void)xsdk_thread_sleep(7);
+	lock_gpu(NULL);
+	xsdk_gpu_set_target(OTHER_WIDTH, OTHER_HEIGHT);
+	xsdk_gpu_resolve(address, OTHER_WIDTH, OTHER_HEIGHT, 0xFF000000);
+	const uint32_t fence = xsdk_gpu_fence();
+	unlock_gpu(NULL);
+	if (!NT_SUCCESS(xsdk_gpu_wait(fence, 100000)))  // Xenia compiles the decoder's shaders meanwhile
+		return 0;
+	uint32_t sum = 1;
+	for (uint32_t i = 0; i < bytes / 4; i++)
+		sum = (sum << 5 | sum >> 27) + other_pixels[i];
+	return sum;
+}
+
+static void *other_main(void *opaque)
+{
+	(void)opaque;
+	while (!other_stops) {
+		const uint32_t sum = other_frame();
+		if (sum != other_sum && other_wrong++ < 4)
+			xsdk_log_write("  the other thread's frame %d: sum %08X", other_frames, (unsigned)sum);
+		other_frames++;
+	}
+	return NULL;
+}
+
+// Its first frame, before the decoder draws, is what the others have to be.
+static bool start_other(void)
+{
+	other_pixels = xsdk_gpu_alloc(xsdk_gpu_resolve_bytes(OTHER_WIDTH, OTHER_HEIGHT));
+	other_stops = false;
+	other_frames = other_wrong = 0;
+	if (!other_pixels || !NT_SUCCESS(xsdk_text_open()))
+		return false;
+	(void)other_frame();
+	other_sum = other_frame();
+	int alone = 0;
+	for (int i = 0; i < 20; i++)
+		alone += other_frame() != other_sum;
+	xsdk_log_write("the other thread's drawing before the decoder's: %d of 20 differ, sum %08X", alone, (unsigned)other_sum);
+	return pthread_create(&other, NULL, other_main, NULL) == 0;
+}
+
+static void stop_other(void)
+{
+	static char text[100];
+	other_stops = true;
+	(void)pthread_join(other, NULL);
+	xsdk_text_close();
+	xsdk_gpu_free(other_pixels);
+	snprintf(text, sizeof(text), "another thread's frames meanwhile: %d, %d wrong", other_frames, other_wrong);
+	check(other_frames && !other_wrong && other_sum != 0, text);
+}
 static AVPacket *packets[MOST_PACKETS];
 
 // The time the bitstream alone takes: records written over one another, by as many threads.
@@ -103,6 +194,8 @@ static double decode(AVCodecContext *c, AVCodecContext *own, int count, bool que
 				av_frame_free(&next);
 			}
 			++*shown;
+			const uint32_t now_free = free_kb();
+			least_free = now_free < least_free ? now_free : least_free;
 			av_frame_unref(frame);
 		}
 	}
@@ -116,11 +209,13 @@ static double decode(AVCodecContext *c, AVCodecContext *own, int count, bool que
 void play(const char *name, int limit, int threads, bool verify)
 {
 	static char path[256], text[300];
-	const H264QueueOptions options = { .pictures = threads + 4, .hardware_thread = 5 };
+	const H264QueueOptions options = { .pictures = threads + 2, .hardware_thread = 5, .lock = lock_gpu, .unlock = unlock_gpu };
 	const AVCodec *const decoder = avcodec_find_decoder(AV_CODEC_ID_H264);
 	AVFormatContext *format = NULL;
 	AVCodecContext *c = NULL, *own = NULL;
+	bool drawing = false;
 	int stream = -1, count = 0, shown = 0, wrong = 0, parsed = 0;
+	uint32_t opened_kb = 0;
 	double parse_ms = 0, own_ms = 0, ms = 0;
 	bool good = false;
 	AVPacket *packet = av_packet_alloc();
@@ -136,13 +231,14 @@ void play(const char *name, int limit, int threads, bool verify)
 	}
 	if (threads > 1)
 		av_xsdk_set_hardware_threads(0x1F);  // the queue's thread has the sixth
+	opened_kb = free_kb();
 	if (!h264_queue_open(&queue, (p->width + 15) / 16, (p->height + 15) / 16, &options))
 		goto done;
 	if (!verify) {
 		// The bitstream alone, with the same threads.
 		int error = 0;
 		H264Recorder recorder = { .magic = H264_RECORDER_MAGIC, .begin = begin_scratch, .end = end_scratch, .opaque = &error };
-		scratch_cells = queue.gpu.cell_limit;
+		scratch_cells = queue.gpu.cell_limit;  // over one another in the memory they share
 		for (int i = 0; i < H264_QUEUE_PICTURES; i++)
 			scratch[i] = queue.jobs[i % options.pictures].records;
 		if (!(c = context_for(p, threads)))
@@ -162,12 +258,19 @@ void play(const char *name, int limit, int threads, bool verify)
 	}
 	if (!(c = context_for(p, threads)))
 		goto done;
+	const uint32_t before_kb = least_free = free_kb();
 	h264_queue_attach(&queue, c);
 	if (avcodec_open2(c, decoder, NULL) < 0 || (verify && (!(own = context_for(p, 1)) || avcodec_open2(own, decoder, NULL) < 0)))
 		goto done;
+	if (sharing && !(drawing = start_other()))
+		goto done;
 	ms = decode(c, own, count, true, &shown, &wrong);
+	xsdk_log_write("memory: %u KB for the queue, %u more decoding; %d of %d chunks of cells used", (unsigned)(opened_kb - before_kb),
+		(unsigned)(before_kb - least_free), queue.gpu.cell_limit / H264_QUEUE_CHUNK - queue.least_free_chunks, queue.gpu.cell_limit / H264_QUEUE_CHUNK);
 	good = !wrong && shown == count && !queue.errors;
 done:
+	if (drawing)
+		stop_other();
 	avcodec_free_context(&c);
 	avcodec_free_context(&own);
 	const double n = shown ? shown : 1;

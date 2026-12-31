@@ -9,6 +9,9 @@
 # ffmpeg-xenon.commit: the commit the libraries were built from, and COPYING.LGPLv2.1: their licence, which a title
 # that links them ships (README.md, "Licence").
 #
+# lib/libh264gpu.a is H.264 decoded on the graphics chip (xsdk/gpu, README.md), with its headers in include/xsdk/gpu; it's
+# apart, as it needs xsdk's GPU layer open.
+#
 # One external library, zlib (its own licence, permissive), which Matroska's compressed subtitle tracks need: built here
 # from its source in ZLIB_SRC (default ~/build/zlib-1.3.1; https://zlib.net or GCC's source tree, which has a copy) into
 # the out folder's lib/libz.a. A title links it with the rest. Without that folder the build goes on without it.
@@ -83,6 +86,17 @@ cd "$out"
 	--enable-hardcoded-tables
 make -j"$(nproc)"
 make install-libs install-headers >/dev/null
+
+mkdir -p "$out/h264gpu" "$out/include/xsdk/gpu"
+for f in h264_gpu h264_queue; do
+	# shellcheck disable=SC2086
+	"$gcc/powerpc-xsdk-elf-gcc" $cflags -O2 -std=gnu17 -ffunction-sections -fdata-sections -I"$src" -I"$out" \
+		-c "$src/xsdk/gpu/$f.c" -o "$out/h264gpu/$f.o"
+done
+rm -f "$out/lib/libh264gpu.a"
+"$gcc/powerpc-xsdk-elf-ar" rcs "$out/lib/libh264gpu.a" "$out/h264gpu/h264_gpu.o" "$out/h264gpu/h264_queue.o"
+cp "$src/xsdk/gpu/"{h264_queue,h264_gpu,h264_lists,h264_records}.h "$out/include/xsdk/gpu/"
+cp "$src/libavcodec/h264_recorder.h" "$out/include/libavcodec/"
 
 # The gate: an instruction VMX128 dropped would be an illegal instruction on the console. GCC emits them for any
 # multiply of integer vectors, and FFmpeg's AltiVec code asks for them by name (vec_mladd, vec_msum, vec_mule,

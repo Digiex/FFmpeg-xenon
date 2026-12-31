@@ -15,6 +15,9 @@ enum {
 	H264_GPU_FILTER = 4,
 	H264_GPU_PLACE = 8,
 	H264_GPU_ALL = 15,
+	// What a linear texture needs: its rows this many bytes apart, or a multiple, and its first at a multiple of this.
+	H264_GPU_ROW = 256,
+	H264_GPU_PLANE = 4096,
 	H264_GPU_CLOCKS = 7,  // start, then after residual, prediction, intra, strengths, filter, output
 };
 
@@ -25,6 +28,7 @@ typedef struct {
 	H264Mb *mbs;
 	H264Fine *fines;
 	H264Cell *cells;
+	bool shared;                         // cells
 } H264Records;
 
 // What the GPU reads to make a picture from its records, and its times.
@@ -46,7 +50,7 @@ typedef struct {
 
 	volatile uint32_t *frames[JX_PICTURES];  // made as they are asked for
 	volatile uint32_t *residual, *picture;   // four s16, or four samples, an element: h264_common.py
-	uint32_t cell_limit;                      // of a picture's records
+	uint32_t cell_limit;                      // of a picture's records, or of what they share; one of zeros follows
 
 	volatile uint32_t *tables, *fixed, *parameters, *scratch;
 	uint32_t border_count;
@@ -54,6 +58,7 @@ typedef struct {
 	H264Work *work;
 	XsdkShader *shaders, pixel;
 	bool *loaded;
+	bool drawn;               // a picture, at least
 } H264Gpu;
 
 // For tests: vertex shaders' share of 128 registers while a picture is made; xsdk's own is 64.
@@ -63,7 +68,9 @@ bool h264_gpu_open(H264Gpu *gpu, int width, int height);
 void h264_gpu_close(H264Gpu *gpu);
 // The frame's memory, or NULL.
 volatile uint32_t *h264_gpu_frame(H264Gpu *gpu, int number);
-bool h264_gpu_open_records(const H264Gpu *gpu, H264Records *records);
+// cells: what pictures share, cell_limit and one more, or NULL for its own.
+bool h264_gpu_open_records(const H264Gpu *gpu, H264Records *records, H264Cell *cells);
+H264Cell *h264_gpu_alloc_cells(const H264Gpu *gpu);
 void h264_gpu_close_records(H264Records *records);
 bool h264_gpu_open_work(const H264Gpu *gpu, H264Work *work);
 void h264_gpu_close_work(H264Work *work);
