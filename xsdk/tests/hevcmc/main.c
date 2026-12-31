@@ -127,9 +127,11 @@ static int block_at(int i, bool nested)
 {
 	if (!nested)
 		return i;
-	static int *order;
-	if (!order) {
+	static int *order, ordered;
+	if (ordered != blocks) {
+		free(order);
 		order = malloc(blocks * sizeof(*order));
+		ordered = blocks;
 		int n = 0;
 		for (int cy = 0; cy * 8 < height; cy += 8)
 			for (int cx = 0; cx < across; cx += 8)

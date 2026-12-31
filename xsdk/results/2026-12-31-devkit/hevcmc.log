@@ -1,0 +1,57 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzhmc\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+a2.mv: 1920x808, 16523 blocks with one reference, 7717 with two; plain C 492 ms
+| a2.mv | pitch 4096 | rows | narrow | 64 registers | luma 4.24 ms | chroma 1.45 ms | lists 21.10 ms |
+PASS: a2.mv, 0 words wrong
+| a2.mv | pitch 4096 | rows | wide | 64 registers | luma 5.25 ms | chroma 1.44 ms | lists 21.08 ms |
+PASS: a2.mv, 0 words wrong
+| a2.mv | pitch 4096 | nested | wide | 64 registers | luma 6.19 ms | chroma 2.58 ms | lists 21.41 ms |
+| a2.mv | pitch 4096 | rows | wide | 96 registers | luma 3.15 ms | chroma 1.36 ms | lists 20.75 ms |
+| a2.mv | pitch 4352 | rows | wide | 64 registers | luma 5.25 ms | chroma 1.37 ms | lists 21.14 ms |
+PASS: a2.mv, 0 words wrong
+| a2.mv | pitch 4352 | nested | wide | 64 registers | luma 5.96 ms | chroma 1.75 ms | lists 21.17 ms |
+| a2.mv | pitch 4352 | nested | wide | 96 registers | luma 4.17 ms | chroma 1.70 ms | lists 20.67 ms |
+PASS: a2.mv, 0 words wrong
+a11.mv: 1920x808, 13346 blocks with one reference, 10894 with two; plain C 537 ms
+| a11.mv | pitch 4096 | rows | narrow | 64 registers | luma 5.00 ms | chroma 1.66 ms | lists 22.78 ms |
+PASS: a11.mv, 0 words wrong
+| a11.mv | pitch 4096 | rows | wide | 64 registers | luma 5.88 ms | chroma 1.65 ms | lists 22.70 ms |
+PASS: a11.mv, 0 words wrong
+| a11.mv | pitch 4096 | nested | wide | 64 registers | luma 6.78 ms | chroma 2.80 ms | lists 22.69 ms |
+| a11.mv | pitch 4096 | rows | wide | 96 registers | luma 3.49 ms | chroma 1.54 ms | lists 22.33 ms |
+| a11.mv | pitch 4352 | rows | wide | 64 registers | luma 5.84 ms | chroma 1.55 ms | lists 22.71 ms |
+PASS: a11.mv, 0 words wrong
+| a11.mv | pitch 4352 | nested | wide | 64 registers | luma 6.53 ms | chroma 1.97 ms | lists 22.70 ms |
+| a11.mv | pitch 4352 | nested | wide | 96 registers | luma 4.46 ms | chroma 1.87 ms | lists 22.20 ms |
+PASS: a11.mv, 0 words wrong
+b7.mv: 1920x800, 8577 blocks with one reference, 15423 with two; plain C 562 ms
+| b7.mv | pitch 4096 | rows | narrow | 64 registers | luma 5.33 ms | chroma 1.62 ms | lists 24.73 ms |
+PASS: b7.mv, 0 words wrong
+| b7.mv | pitch 4096 | rows | wide | 64 registers | luma 5.73 ms | chroma 1.63 ms | lists 24.67 ms |
+PASS: b7.mv, 0 words wrong
+| b7.mv | pitch 4096 | nested | wide | 64 registers | luma 6.78 ms | chroma 2.85 ms | lists 24.70 ms |
+| b7.mv | pitch 4096 | rows | wide | 96 registers | luma 3.34 ms | chroma 1.46 ms | lists 24.32 ms |
+| b7.mv | pitch 4352 | rows | wide | 64 registers | luma 5.69 ms | chroma 1.53 ms | lists 24.75 ms |
+PASS: b7.mv, 0 words wrong
+| b7.mv | pitch 4352 | nested | wide | 64 registers | luma 6.61 ms | chroma 2.07 ms | lists 24.78 ms |
+| b7.mv | pitch 4352 | nested | wide | 96 registers | luma 4.41 ms | chroma 1.99 ms | lists 24.35 ms |
+  word 743424: 00000000, wanted 023C0256
+  word 743425: 00000000, wanted 03A000F7
+  word 743426: 00000000, wanted 02E503FF
+  word 743427: 00000000, wanted 002E0232
+FAIL: b7.mv, 9171 words wrong
+p6.mv: 1920x808, 18528 blocks with one reference, 0 with two; plain C 292 ms
+| p6.mv | pitch 4096 | rows | narrow | 64 registers | luma 1.78 ms | chroma 0.81 ms | lists 13.22 ms |
+PASS: p6.mv, 0 words wrong
+| p6.mv | pitch 4096 | rows | wide | 64 registers | luma 2.85 ms | chroma 0.81 ms | lists 13.14 ms |
+PASS: p6.mv, 0 words wrong
+| p6.mv | pitch 4096 | nested | wide | 64 registers | luma 3.55 ms | chroma 1.53 ms | lists 13.30 ms |
+| p6.mv | pitch 4096 | rows | wide | 96 registers | luma 1.84 ms | chroma 0.81 ms | lists 12.73 ms |
+| p6.mv | pitch 4352 | rows | wide | 64 registers | luma 2.81 ms | chroma 0.75 ms | lists 13.14 ms |
+PASS: p6.mv, 0 words wrong
+| p6.mv | pitch 4352 | nested | wide | 64 registers | luma 3.38 ms | chroma 1.01 ms | lists 13.32 ms |
+| p6.mv | pitch 4352 | nested | wide | 96 registers | luma 2.69 ms | chroma 1.01 ms | lists 12.83 ms |
+PASS: p6.mv, 0 words wrong
+hevcmc: 16 checks, 1 failures
+exit: status 1

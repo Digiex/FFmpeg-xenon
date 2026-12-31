@@ -1,0 +1,80 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzh264\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+free: 462800 KB
+memory: 88776 KB for the queue, 64732 more decoding; 212 of 282 chunks of cells used
+PASS: film.mkv, 5 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 5 threads | 37.0 pictures a second, 27.04 ms each | the bitstream alone 15.93 ms | lists 24.05, commands 0.50, the GPU 21.76, the queue's thread idle 59.45 ms | FFmpeg's own decoding 40.90 ms |
+free: 441592 KB
+memory: 88380 KB for the queue, 67128 more decoding; 258 of 282 chunks of cells used
+PASS: dense.mkv, 5 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| dense.mkv | 5 threads | 26.9 pictures a second, 37.11 ms each | the bitstream alone 23.95 ms | lists 22.97, commands 0.63, the GPU 24.40, the queue's thread idle 77.68 ms | FFmpeg's own decoding 40.10 ms |
+free: 441588 KB
+another thread draws: yes
+free: 441588 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 83376 KB for the queue, 66980 more decoding; 205 of 282 chunks of cells used
+PASS: another thread's frames meanwhile: 171, 0 wrong
+PASS: film.mkv, 5 threads at once: 300 frames of 300, 0 wrong, 0 errors
+| film.mkv | 5 threads | 35.8 pictures a second, 27.94 ms each | the bitstream alone 15.92 ms | lists 24.07, commands 0.52, the GPU 21.97, the queue's thread idle 62.36 ms | FFmpeg's own decoding 41.11 ms |
+free: 441584 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 75768 KB for the queue, 97428 more decoding; 99 of 282 chunks of cells used
+PASS: another thread's frames meanwhile: 366, 0 wrong
+PASS: dense.mkv, 5 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+free: 441588 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 5248 KB for the queue, 8208 more decoding; 2 of 21 chunks of cells used
+PASS: another thread's frames meanwhile: 5, 0 wrong
+PASS: ip.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 441592 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 5248 KB for the queue, 7380 more decoding; 6 of 21 chunks of cells used
+PASS: another thread's frames meanwhile: 6, 0 wrong
+PASS: i4.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 441592 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 5248 KB for the queue, 9940 more decoding; 4 of 21 chunks of cells used
+PASS: another thread's frames meanwhile: 5, 0 wrong
+PASS: bframes.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 441592 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 5248 KB for the queue, 10260 more decoding; 3 of 21 chunks of cells used
+PASS: another thread's frames meanwhile: 7, 0 wrong
+PASS: temporal.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 441592 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 5184 KB for the queue, 9424 more decoding; 3 of 20 chunks of cells used
+PASS: another thread's frames meanwhile: 6, 0 wrong
+PASS: parts.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 441592 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 5184 KB for the queue, 8528 more decoding; 3 of 20 chunks of cells used
+PASS: another thread's frames meanwhile: 6, 0 wrong
+PASS: slices.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 441592 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 5248 KB for the queue, 8020 more decoding; 5 of 21 chunks of cells used
+PASS: another thread's frames meanwhile: 2, 0 wrong
+PASS: pcm.mp4, 4 threads, against FFmpeg: 6 frames of 6, 0 wrong, 0 errors
+free: 441592 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 4416 KB for the queue, 9876 more decoding; 4 of 16 chunks of cells used
+PASS: another thread's frames meanwhile: 5, 0 wrong
+PASS: odd.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 441592 KB
+the other thread's drawing before the decoder's: 0 of 20 differ, sum 3B5BC044
+memory: 3392 KB for the queue, 8664 more decoding; 4 of 12 chunks of cells used
+PASS: another thread's frames meanwhile: 2, 0 wrong
+PASS: move.mp4, 5 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+  never run: 320 of 320 luma shaders of 8x8 blocks, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  never run: 20 of 20 chroma shaders of 8x8 blocks, 0 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 8 of 8 kinds of residual, 0 first
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 6 of 6 kinds of intra blocks, 0 first
+h264gpu: 24 checks, 0 failures
+exit: status 0

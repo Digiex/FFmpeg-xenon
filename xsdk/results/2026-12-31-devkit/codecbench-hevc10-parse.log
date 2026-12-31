@@ -1,0 +1,18 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\Xzhparse\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+codecbench: FFmpeg 9.1, CPU flags 0x1
+open: NtCreateFile(game:\samples\profile.txt) failed: 0xC0000034
+| clip | stream | config | threads | frames | seconds of media | fps | x real time |
+b_hevc10_a.mkv: hevc 1920x802 yuv420p10be, 246 packets, 10.34 s
+| b_hevc10_a.mkv | hevc | 1t | none | 242 | 10.34 | 30.7 | 1.31 |
+| b_hevc10_a.mkv | hevc | player 6t@all | frame | 242 | 10.34 | 83.1 | 3.55 |
+| b_hevc10_a.mkv | hevc | player 6t@all nolf | frame | 242 | 10.34 | 108.1 | 4.62 |
+| b_hevc10_a.mkv | eac3 6ch | 1t@1 | none | 312 | 9.98 | 1183.6 | 37.88 |
+b_hevc10_b.mkv: hevc 1920x800 yuv420p10be, 241 packets, 10.13 s
+| b_hevc10_b.mkv | hevc | 1t | none | 237 | 10.13 | 53.0 | 2.27 |
+| b_hevc10_b.mkv | hevc | player 6t@all | frame | 237 | 10.13 | 137.2 | 5.87 |
+| b_hevc10_b.mkv | hevc | player 6t@all nolf | frame | 237 | 10.13 | 201.2 | 8.60 |
+| b_hevc10_b.mkv | ac3 6ch | 1t@1 | none | 313 | 10.01 | 1121.2 | 35.86 |
+codecbench: done
+exit: status 0

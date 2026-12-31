@@ -201,8 +201,33 @@ So three pictures in four are B pictures: motion compensation with little else.
 **The probe:** `tests/hevcmc` predicts pictures from real pictures' vectors (dumped by the same decoder, a vector pair for
 each 8x8 block; the files aren't in the repository) and made-up references, against the standard's arithmetic in plain C.
 One shader does every fraction of its kind, with the taps read from a table: a kind is whether a reference is filtered
-across, down or both, so there are 4 for one reference and 16 for two, and blocks stay in the picture's order. In Xenia a B
-and a P picture come out right to the bit; the console hasn't timed it yet.
+across, down or both, so there are 4 for one reference and 16 for two, and blocks stay in the picture's order. On the
+devkit four pictures came out right to the bit (`results/2026-12-31-devkit/hevcmc.log`), but for one check of the 800 rows' picture,
+where the test drew the order of blocks of the one before, with 808 rows; put right since, and checked in Xenia.
+
+| 1920x800 or 808, on the devkit, luma and chroma | P, 18528 blocks from one | B, 7717 of 24240 from two | B, 15423 of 24000 from two |
+|---|---|---|---|
+| 4 samples across a point, 64 registers | 2.6 ms | 5.7 ms | 7.0 ms |
+| 8 across for one reference | 3.7 ms | 6.7 ms | 7.4 ms |
+| the same, 96 registers | 2.7 ms | 4.5 ms | 4.8 ms |
+| the same, 64 registers, blocks in the order of coding, not of rows | 5.1 ms | 8.8 ms | 9.6 ms |
+| the lists, one thread, one block at a time | 13 ms | 21 ms | 25 ms |
+| plain C, one thread | 292 ms | 492 ms | 562 ms |
+
+Blocks go in rows, then, and 96 of the 128 registers to the vertex shaders is worth its cost for B pictures; points of 4 across haven't
+been timed with 96. A picture may take 41 ms at 24 a second, and motion compensation is most of what B pictures need.
+
+**The bitstream alone,** with the samples' work left out of FFmpeg's decoder and nothing recorded
+(`codecbench-hevc10-parse.log`), two 10-second cuts of 1080p Main 10 on the devkit:
+
+| Frames a second | First | Second |
+|---|---|---|
+| one thread | 30.7 | 53.0 |
+| the player's six threads | 83.1 | 137.2 |
+| the same, the loop filter skipped | 108.1 | 201.2 |
+
+The whole decoder hasn't been timed on these two cuts; README.md has another's, 15.8 to 20.1 with frame threads.
+Writing records and lists comes on top, and the player leaves the parser five threads, not six.
 
 ## Files
 
