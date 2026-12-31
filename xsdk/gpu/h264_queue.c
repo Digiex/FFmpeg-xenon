@@ -4,6 +4,7 @@
 
 #include <xsdk/gpu.h>
 #include <xsdk/kernel.h>
+#include <xsdk/log.h>
 #include <xsdk/thread.h>
 
 #include "libavutil/buffer.h"
@@ -36,6 +37,10 @@ static void free_frames(H264Queue *q)
 		options.unlock(options.opaque);
 	for (int i = 0; i < LONGEST_MS && !xsdk_gpu_fence_done(fence); i++)
 		(void)xsdk_thread_sleep(1);
+	if (!xsdk_gpu_fence_done(fence)) {
+		xsdk_log_write("h264_queue: the GPU doesn't finish: its frames' memory stays");
+		return;
+	}
 	// Freeing shaders changes what xsdk takes to be loaded.
 	if (options.lock)
 		options.lock(options.opaque);
