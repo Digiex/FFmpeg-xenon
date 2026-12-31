@@ -1,0 +1,43 @@
+codecbench: FFmpeg n9.1-89-g042aa689a6, CPU flags 0x1
+open: NtCreateFile(game:\samples\profile.txt) failed: 0xC0000034
+| clip | stream | config | threads | frames | seconds of media | fps | x real time |
+h264_1080.mp4: h264 1920x1080 yuv420p, 60 packets, 2.00 s
+| h264_1080.mp4 | h264 | 1t | none | 60 | 2.00 | 11.8 | 0.39 |
+| h264_1080.mp4 | h264 | player 6t@all | frame | 60 | 2.00 | 36.9 | 1.23 |
+| h264_1080.mp4 | h264 | player 6t@all nolf | frame | 60 | 2.00 | 46.7 | 1.56 |
+hevc_1080.mkv: hevc 1920x1080 yuv420p, 60 packets, 2.00 s
+| hevc_1080.mkv | hevc | 1t | none | 60 | 2.00 | 10.9 | 0.36 |
+| hevc_1080.mkv | hevc | player 6t@all | frame | 60 | 2.00 | 33.1 | 1.10 |
+| hevc_1080.mkv | hevc | player 6t@all nolf | frame | 60 | 2.00 | 40.0 | 1.33 |
+mpeg4_1080.avi: mpeg4 1920x1080 yuv420p, 60 packets, 1.93 s
+| mpeg4_1080.avi | mpeg4 | 1t | none | 60 | 1.93 | 35.9 | 1.16 |
+| mpeg4_1080.avi | mpeg4 | player 6t@all | frame | 60 | 1.93 | 99.5 | 3.21 |
+| mpeg4_1080.avi | mpeg4 | player 6t@all nolf | frame | 60 | 1.93 | 97.9 | 3.15 |
+mpeg2_1080.ts: mpeg2video 1920x1080 yuv420p, 60 packets, 2.00 s
+| mpeg2_1080.ts | mpeg2video | 1t | none | 60 | 2.00 | 42.5 | 1.42 |
+| mpeg2_1080.ts | mpeg2video | player 6t@all | slice | 60 | 2.00 | 90.9 | 3.03 |
+| mpeg2_1080.ts | mpeg2video | player 6t@all nolf | slice | 60 | 2.00 | 91.6 | 3.05 |
+vp9_1080.webm: vp9 1920x1080 yuv420p, 60 packets, 2.00 s
+| vp9_1080.webm | vp9 | 1t | none | 60 | 2.00 | 16.7 | 0.56 |
+| vp9_1080.webm | vp9 | player 6t@all | frame | 60 | 2.00 | 49.3 | 1.64 |
+| vp9_1080.webm | vp9 | player 6t@all nolf | frame | 60 | 2.00 | 49.4 | 1.65 |
+wmv2_1080.wmv: wmv2 1920x1080 yuv420p, 60 packets, 2.00 s
+| wmv2_1080.wmv | wmv2 | 1t | none | 60 | 2.00 | 45.6 | 1.52 |
+| wmv2_1080.wmv | wmv2 | player 6t@all | none | 60 | 2.00 | 45.6 | 1.52 |
+| wmv2_1080.wmv | wmv2 | player 6t@all nolf | none | 60 | 2.00 | 45.6 | 1.52 |
+c5.mkv: vc1 1920x1080 yuv420p, 240 packets, 0.00 s
+| c5.mkv | vc1 | 1t | none | 240 | 0.00 | 17.7 | 0.00 |
+| c5.mkv | vc1 | player 6t@all | frame | 240 | 0.00 | 55.3 | 0.00 |
+| c5.mkv | vc1 | player 6t@all nolf | frame | 240 | 0.00 | 80.6 | 0.00 |
+r_h264_a.mkv: h264 1920x800 yuv420p, 73 packets, 3.04 s
+| r_h264_a.mkv | h264 | 1t | none | 73 | 3.04 | 10.8 | 0.45 |
+| r_h264_a.mkv | h264 | player 6t@all | frame | 73 | 3.04 | 33.2 | 1.38 |
+| r_h264_a.mkv | h264 | player 6t@all nolf | frame | 73 | 3.04 | 33.3 | 1.39 |
+| r_h264_a.mkv | eac3 6ch | 1t@1 | none | 94 | 3.01 | 1172.8 | 37.53 |
+r_hevc8_a.mkv: hevc 1920x1080 yuv420p, 76 packets, 3.16 s
+| r_hevc8_a.mkv | hevc | 1t | none | 76 | 3.16 | 12.7 | 0.53 |
+| r_hevc8_a.mkv | hevc | player 6t@all | frame | 76 | 3.16 | 34.0 | 1.41 |
+| r_hevc8_a.mkv | hevc | player 6t@all nolf | frame | 76 | 3.16 | 46.3 | 1.93 |
+| r_hevc8_a.mkv | aac 2ch | 1t@1 | none | 141 | 3.01 | 6968.9 | 148.67 |
+codecbench: done
+exit: status 0

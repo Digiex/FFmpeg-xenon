@@ -1,0 +1,495 @@
+== hevcA
+PASS: hevc_480.mkv demuxes (0.53 s)
+PASS: hevc_480.mkv has the PC's decode of its 2 streams
+PASS: hevc_480.mkv video hevc 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_480.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_480.mkv video hevc 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_480.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_480.mkv audio ac3_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: hevc_480.mkv audio ac3_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: hevc_720.mkv demuxes (0.03 s)
+PASS: hevc_720.mkv has the PC's decode of its 1 streams
+PASS: hevc_720.mkv video hevc 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_720.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_720.mkv video hevc 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_720.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_1080.mkv demuxes (0.06 s)
+PASS: hevc_1080.mkv has the PC's decode of its 1 streams
+PASS: hevc_1080.mkv video hevc 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_1080.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_1080.mkv video hevc 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_1080.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+checks: 20 passed, 0 failed
+exit: status 0
+== h264A
+PASS: h264_480.mp4 demuxes (0.32 s)
+PASS: h264_480.mp4 has the PC's decode of its 2 streams
+PASS: h264_480.mp4 video h264 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_480.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_480.mp4 video h264 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_480.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: h264_480.mp4 audio aac_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: h264_480.mp4 audio aac_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: h264_720.mp4 demuxes (0.06 s)
+PASS: h264_720.mp4 has the PC's decode of its 1 streams
+PASS: h264_720.mp4 video h264 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_720.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_720.mp4 video h264 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_720.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: h264_1080.mp4 demuxes (0.10 s)
+PASS: h264_1080.mp4 has the PC's decode of its 1 streams
+PASS: h264_1080.mp4 video h264 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_1080.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_1080.mp4 video h264 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_1080.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+checks: 20 passed, 0 failed
+exit: status 0
+== rest
+PASS: mpeg4_480.avi demuxes (0.32 s)
+PASS: mpeg4_480.avi has the PC's decode of its 2 streams
+PASS: mpeg4_480.avi video mpeg4 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_480.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_480.avi video mpeg4 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_480.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg4_480.avi audio mp3 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: mpeg4_480.avi audio mp3 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: mpeg2_480.mpg demuxes (0.08 s)
+PASS: mpeg2_480.mpg has the PC's decode of its 2 streams
+PASS: mpeg2_480.mpg video mpeg2video 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_480.mpg swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_480.mpg video mpeg2video 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_480.mpg swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg2_480.mpg audio mp2 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: mpeg2_480.mpg audio mp2 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: vp8_480.webm demuxes (0.06 s)
+PASS: vp8_480.webm has the PC's decode of its 2 streams
+PASS: vp8_480.webm video vp8 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_480.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_480.webm video vp8 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_480.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp8_480.webm audio vorbis 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: vp8_480.webm audio vorbis 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: vp9_480.webm demuxes (0.10 s)
+PASS: vp9_480.webm has the PC's decode of its 2 streams
+PASS: vp9_480.webm video vp9 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp9_480.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp9_480.webm video vp9 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp9_480.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp9_480.webm audio opus 48000 Hz 2 ch (C): within the float tolerance of the PC
+PASS: vp9_480.webm audio opus 48000 Hz 2 ch (AltiVec): within the float tolerance of the PC
+PASS: wmv2_480.wmv demuxes (0.05 s)
+PASS: wmv2_480.wmv has the PC's decode of its 2 streams
+PASS: wmv2_480.wmv video wmv2 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: wmv2_480.wmv swscale yuv420p to bgra (C) as on the PC
+PASS: wmv2_480.wmv video wmv2 854x480 AV/6t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: wmv2_480.wmv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: wmv2_480.wmv audio wmav2 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: wmv2_480.wmv audio wmav2 48000 Hz 2 ch (AltiVec): within the float tolerance of the PC
+PASS: msmpeg4_480.avi demuxes (0.05 s)
+PASS: msmpeg4_480.avi has the PC's decode of its 2 streams
+PASS: msmpeg4_480.avi video msmpeg4 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: msmpeg4_480.avi swscale yuv420p to bgra (C) as on the PC
+PASS: msmpeg4_480.avi video msmpeg4 854x480 AV/6t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: msmpeg4_480.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: msmpeg4_480.avi audio adpcm_ms 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: msmpeg4_480.avi audio adpcm_ms 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: flv_480.flv demuxes (0.06 s)
+PASS: flv_480.flv has the PC's decode of its 2 streams
+PASS: flv_480.flv video flv 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: flv_480.flv swscale yuv420p to bgra (C) as on the PC
+PASS: flv_480.flv video flv 854x480 AV/6t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: flv_480.flv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: flv_480.flv audio aac_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: flv_480.flv audio aac_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: mjpeg_480.avi demuxes (0.12 s)
+PASS: mjpeg_480.avi has the PC's decode of its 2 streams
+PASS: mjpeg_480.avi video mjpeg 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mjpeg_480.avi swscale yuvj420p to bgra (C) as on the PC
+PASS: mjpeg_480.avi video mjpeg 854x480 AV/6t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mjpeg_480.avi swscale yuvj420p to bgra (AltiVec) as on the PC
+PASS: mjpeg_480.avi audio pcm_s16le 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: mjpeg_480.avi audio pcm_s16le 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: theora_480.ogv demuxes (0.06 s)
+PASS: theora_480.ogv has the PC's decode of its 2 streams
+PASS: theora_480.ogv video theora 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: theora_480.ogv swscale yuv420p to bgra (C) as on the PC
+PASS: theora_480.ogv video theora 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: theora_480.ogv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: theora_480.ogv audio vorbis 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: theora_480.ogv audio vorbis 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: mpeg4_720.avi demuxes (0.06 s)
+PASS: mpeg4_720.avi has the PC's decode of its 1 streams
+PASS: mpeg4_720.avi video mpeg4 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_720.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_720.avi video mpeg4 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_720.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg2_720.ts demuxes (0.07 s)
+PASS: mpeg2_720.ts has the PC's decode of its 1 streams
+PASS: mpeg2_720.ts video mpeg2video 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_720.ts swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_720.ts video mpeg2video 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_720.ts swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp8_720.webm demuxes (0.03 s)
+PASS: vp8_720.webm has the PC's decode of its 1 streams
+PASS: vp8_720.webm video vp8 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_720.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_720.webm video vp8 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_720.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp9_720.webm demuxes (0.05 s)
+PASS: vp9_720.webm has the PC's decode of its 1 streams
+PASS: vp9_720.webm video vp9 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp9_720.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp9_720.webm video vp9 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp9_720.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: wmv2_720.wmv demuxes (0.03 s)
+PASS: wmv2_720.wmv has the PC's decode of its 1 streams
+PASS: wmv2_720.wmv video wmv2 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: wmv2_720.wmv swscale yuv420p to bgra (C) as on the PC
+PASS: wmv2_720.wmv video wmv2 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: wmv2_720.wmv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg4_1080.avi demuxes (0.08 s)
+PASS: mpeg4_1080.avi has the PC's decode of its 1 streams
+PASS: mpeg4_1080.avi video mpeg4 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_1080.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_1080.avi video mpeg4 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_1080.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg2_1080.ts demuxes (0.10 s)
+PASS: mpeg2_1080.ts has the PC's decode of its 1 streams
+PASS: mpeg2_1080.ts video mpeg2video 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_1080.ts swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_1080.ts video mpeg2video 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_1080.ts swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp8_1080.webm demuxes (0.05 s)
+PASS: vp8_1080.webm has the PC's decode of its 1 streams
+PASS: vp8_1080.webm video vp8 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_1080.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_1080.webm video vp8 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_1080.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp9_1080.webm demuxes (0.08 s)
+PASS: vp9_1080.webm has the PC's decode of its 1 streams
+PASS: vp9_1080.webm video vp9 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp9_1080.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp9_1080.webm video vp9 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp9_1080.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: wmv2_1080.wmv demuxes (0.06 s)
+PASS: wmv2_1080.wmv has the PC's decode of its 1 streams
+PASS: wmv2_1080.wmv video wmv2 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: wmv2_1080.wmv swscale yuv420p to bgra (C) as on the PC
+PASS: wmv2_1080.wmv video wmv2 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: wmv2_1080.wmv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: aac.m4a demuxes (0.07 s)
+PASS: aac.m4a has the PC's decode of its 1 streams
+PASS: aac.m4a audio aac_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: aac.m4a audio aac_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: mp3.mp3 demuxes (0.02 s)
+PASS: mp3.mp3 has the PC's decode of its 1 streams
+PASS: mp3.mp3 audio mp3 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: mp3.mp3 audio mp3 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: ac3.mpg demuxes (0.05 s)
+PASS: ac3.mpg has the PC's decode of its 1 streams
+PASS: ac3.mpg audio ac3_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: ac3.mpg audio ac3_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: eac3.mkv demuxes (0.01 s)
+PASS: eac3.mkv has the PC's decode of its 1 streams
+PASS: eac3.mkv audio eac3 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: eac3.mkv audio eac3 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: vorbis.ogg demuxes (0.03 s)
+PASS: vorbis.ogg has the PC's decode of its 1 streams
+PASS: vorbis.ogg audio vorbis 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: vorbis.ogg audio vorbis 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: opus.opus demuxes (0.03 s)
+PASS: opus.opus has the PC's decode of its 1 streams
+PASS: opus.opus audio opus 48000 Hz 2 ch (C): within the float tolerance of the PC
+PASS: opus.opus audio opus 48000 Hz 2 ch (AltiVec): within the float tolerance of the PC
+PASS: flac.flac demuxes (0.07 s)
+PASS: flac.flac has the PC's decode of its 1 streams
+PASS: flac.flac audio flac 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: flac.flac audio flac 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: pcm.wav demuxes (0.09 s)
+PASS: pcm.wav has the PC's decode of its 1 streams
+PASS: pcm.wav audio pcm_s16le 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: pcm.wav audio pcm_s16le 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: wma.wma demuxes (0.01 s)
+PASS: wma.wma has the PC's decode of its 1 streams
+PASS: wma.wma audio wmav2 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: wma.wma audio wmav2 48000 Hz 2 ch (AltiVec): within the float tolerance of the PC
+PASS: alac.m4a demuxes (0.09 s)
+PASS: alac.m4a has the PC's decode of its 1 streams
+PASS: alac.m4a audio alac 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: alac.m4a audio alac 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: dts.dts demuxes (0.04 s)
+PASS: dts.dts has the PC's decode of its 1 streams
+PASS: dts.dts audio dca 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: dts.dts audio dca 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: aiff.aiff demuxes (0.07 s)
+PASS: aiff.aiff has the PC's decode of its 1 streams
+PASS: aiff.aiff audio pcm_s16be 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: aiff.aiff audio pcm_s16be 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: adpcm_ima.wav demuxes (0.02 s)
+PASS: adpcm_ima.wav has the PC's decode of its 1 streams
+PASS: adpcm_ima.wav audio adpcm_ima_wav 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: adpcm_ima.wav audio adpcm_ima_wav 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+checks: 184 passed, 0 failed
+exit: status 0
+== hevcB
+PASS: hevc_480.mkv demuxes (0.12 s)
+PASS: hevc_480.mkv has the PC's decode of its 2 streams
+PASS: hevc_480.mkv video hevc 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_480.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_480.mkv video hevc 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_480.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_480.mkv audio ac3_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: hevc_480.mkv audio ac3_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: hevc_720.mkv demuxes (0.03 s)
+PASS: hevc_720.mkv has the PC's decode of its 1 streams
+PASS: hevc_720.mkv video hevc 1280x720 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_720.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_720.mkv video hevc 1280x720 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_720.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_1080.mkv demuxes (0.06 s)
+PASS: hevc_1080.mkv has the PC's decode of its 1 streams
+PASS: hevc_1080.mkv video hevc 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_1080.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_1080.mkv video hevc 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_1080.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_fade_480.mkv demuxes (0.01 s)
+PASS: hevc_fade_480.mkv has the PC's decode of its 1 streams
+PASS: hevc_fade_480.mkv video hevc 854x480 C/1t: 90 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_fade_480.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_fade_480.mkv video hevc 854x480 AV/6t: 90 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_fade_480.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_small_360.mkv demuxes (0.01 s)
+PASS: hevc_small_360.mkv has the PC's decode of its 1 streams
+PASS: hevc_small_360.mkv video hevc 640x360 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_small_360.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_small_360.mkv video hevc 640x360 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_small_360.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+checks: 32 passed, 0 failed
+exit: status 0
+== hp
+PASS: flv_480.flv demuxes (0.40 s)
+PASS: flv_480.flv has the PC's decode of its 2 streams
+PASS: flv_480.flv video flv 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: flv_480.flv swscale yuv420p to bgra (C) as on the PC
+PASS: flv_480.flv video flv 854x480 AV/6t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: flv_480.flv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: flv_480.flv audio aac_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: flv_480.flv audio aac_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: h264_480.mp4 demuxes (0.12 s)
+PASS: h264_480.mp4 has the PC's decode of its 2 streams
+PASS: h264_480.mp4 video h264 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: h264_480.mp4 swscale yuv420p to bgra (C) as on the PC
+PASS: h264_480.mp4 video h264 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: h264_480.mp4 swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: h264_480.mp4 audio aac_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: h264_480.mp4 audio aac_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: hevc_480.mkv demuxes (0.06 s)
+PASS: hevc_480.mkv has the PC's decode of its 2 streams
+PASS: hevc_480.mkv video hevc 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: hevc_480.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: hevc_480.mkv video hevc 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: hevc_480.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: hevc_480.mkv audio ac3_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: hevc_480.mkv audio ac3_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: mpeg2_1080.ts demuxes (0.14 s)
+PASS: mpeg2_1080.ts has the PC's decode of its 1 streams
+PASS: mpeg2_1080.ts video mpeg2video 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_1080.ts swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_1080.ts video mpeg2video 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_1080.ts swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg2_480.mpg demuxes (0.07 s)
+PASS: mpeg2_480.mpg has the PC's decode of its 2 streams
+PASS: mpeg2_480.mpg video mpeg2video 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg2_480.mpg swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg2_480.mpg video mpeg2video 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, slice)
+PASS: mpeg2_480.mpg swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg2_480.mpg audio mp2 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: mpeg2_480.mpg audio mp2 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: mpeg4_1080.avi demuxes (0.13 s)
+PASS: mpeg4_1080.avi has the PC's decode of its 1 streams
+PASS: mpeg4_1080.avi video mpeg4 1920x1080 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_1080.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_1080.avi video mpeg4 1920x1080 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_1080.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg4_480.avi demuxes (0.05 s)
+PASS: mpeg4_480.avi has the PC's decode of its 2 streams
+PASS: mpeg4_480.avi video mpeg4 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: mpeg4_480.avi swscale yuv420p to bgra (C) as on the PC
+PASS: mpeg4_480.avi video mpeg4 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: mpeg4_480.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mpeg4_480.avi audio mp3 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: mpeg4_480.avi audio mp3 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: msmpeg4_480.avi demuxes (0.05 s)
+PASS: msmpeg4_480.avi has the PC's decode of its 2 streams
+PASS: msmpeg4_480.avi video msmpeg4 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: msmpeg4_480.avi swscale yuv420p to bgra (C) as on the PC
+PASS: msmpeg4_480.avi video msmpeg4 854x480 AV/6t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: msmpeg4_480.avi swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: msmpeg4_480.avi audio adpcm_ms 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: msmpeg4_480.avi audio adpcm_ms 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: theora_480.ogv demuxes (0.06 s)
+PASS: theora_480.ogv has the PC's decode of its 2 streams
+PASS: theora_480.ogv video theora 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: theora_480.ogv swscale yuv420p to bgra (C) as on the PC
+PASS: theora_480.ogv video theora 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: theora_480.ogv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: theora_480.ogv audio vorbis 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: theora_480.ogv audio vorbis 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: vp8_480.webm demuxes (0.02 s)
+PASS: vp8_480.webm has the PC's decode of its 2 streams
+PASS: vp8_480.webm video vp8 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: vp8_480.webm swscale yuv420p to bgra (C) as on the PC
+PASS: vp8_480.webm video vp8 854x480 AV/6t: 60 frames as the PC decodes them (threads: 6, frame)
+PASS: vp8_480.webm swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: vp8_480.webm audio vorbis 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: vp8_480.webm audio vorbis 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+PASS: wmv2_480.wmv demuxes (0.05 s)
+PASS: wmv2_480.wmv has the PC's decode of its 2 streams
+PASS: wmv2_480.wmv video wmv2 854x480 C/1t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: wmv2_480.wmv swscale yuv420p to bgra (C) as on the PC
+PASS: wmv2_480.wmv video wmv2 854x480 AV/6t: 60 frames as the PC decodes them (threads: 1, none)
+PASS: wmv2_480.wmv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: wmv2_480.wmv audio wmav2 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: wmv2_480.wmv audio wmav2 48000 Hz 2 ch (AltiVec): within the float tolerance of the PC
+checks: 84 passed, 0 failed
+exit: status 0
+== odd
+PASS: cavlc.mkv demuxes (0.29 s)
+PASS: cavlc.mkv has the PC's decode of its 1 streams
+PASS: cavlc.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: cavlc.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: cavlc.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: cavlc.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: cu265.mkv demuxes (0.39 s)
+PASS: cu265.mkv has the PC's decode of its 1 streams
+PASS: cu265.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: cu265.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: cu265.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: cu265.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: h422.mkv demuxes (0.33 s)
+PASS: h422.mkv has the PC's decode of its 1 streams
+PASS: h422.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: h422.mkv swscale yuv422p10be to bgra (C) as on the PC
+PASS: h422.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: h422.mkv swscale yuv422p10be to bgra (AltiVec) as on the PC
+PASS: h444.mkv demuxes (0.25 s)
+PASS: h444.mkv has the PC's decode of its 1 streams
+PASS: h444.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: h444.mkv swscale yuv444p to bgra (C) as on the PC
+PASS: h444.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: h444.mkv swscale yuv444p to bgra (AltiVec) as on the PC
+PASS: hi10.mkv demuxes (0.52 s)
+PASS: hi10.mkv has the PC's decode of its 1 streams
+PASS: hi10.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: hi10.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: hi10.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: hi10.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+PASS: intra.mkv demuxes (0.48 s)
+PASS: intra.mkv has the PC's decode of its 1 streams
+PASS: intra.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: intra.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: intra.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: intra.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: ll265.mkv demuxes (0.37 s)
+PASS: ll265.mkv has the PC's decode of its 1 streams
+PASS: ll265.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: ll265.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: ll265.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: ll265.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: lossless.mkv demuxes (0.43 s)
+PASS: lossless.mkv has the PC's decode of its 1 streams
+PASS: lossless.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: lossless.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: lossless.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: lossless.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: mbaff.mkv demuxes (0.18 s)
+PASS: mbaff.mkv has the PC's decode of its 1 streams
+PASS: mbaff.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: mbaff.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: mbaff.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: mbaff.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: nowpp.mkv demuxes (0.25 s)
+PASS: nowpp.mkv has the PC's decode of its 1 streams
+PASS: nowpp.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: nowpp.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: nowpp.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: nowpp.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+PASS: paff.mkv demuxes (0.12 s)
+PASS: paff.mkv has the PC's decode of its 1 streams
+PASS: paff.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: paff.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: paff.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: paff.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: pcm.mkv demuxes (0.76 s)
+PASS: pcm.mkv has the PC's decode of its 1 streams
+PASS: pcm.mkv video h264 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: pcm.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: pcm.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: pcm.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r422.mkv demuxes (0.27 s)
+PASS: r422.mkv has the PC's decode of its 1 streams
+PASS: r422.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: r422.mkv swscale yuv422p10be to bgra (C) as on the PC
+PASS: r422.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: r422.mkv swscale yuv422p10be to bgra (AltiVec) as on the PC
+PASS: r444.mkv demuxes (0.25 s)
+PASS: r444.mkv has the PC's decode of its 1 streams
+PASS: r444.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: r444.mkv swscale yuv444p to bgra (C) as on the PC
+PASS: r444.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: r444.mkv swscale yuv444p to bgra (AltiVec) as on the PC
+PASS: slices.mkv demuxes (0.28 s)
+PASS: slices.mkv has the PC's decode of its 1 streams
+PASS: slices.mkv video h264 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: slices.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: wpp.mkv demuxes (0.21 s)
+PASS: wpp.mkv has the PC's decode of its 1 streams
+PASS: wpp.mkv video hevc 640x352 C/1t: 40 frames as the PC decodes them (threads: 1, none)
+PASS: wpp.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: wpp.mkv video hevc 640x352 AV/6t: 40 frames as the PC decodes them (threads: 6, frame)
+PASS: wpp.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+checks: 96 passed, 0 failed
+exit: status 0
+== real
+PASS: r_h264_a.mkv demuxes (0.81 s)
+PASS: r_h264_a.mkv has the PC's decode of its 2 streams
+PASS: r_h264_a.mkv video h264 1920x800 C/1t: 73 frames as the PC decodes them (threads: 1, none)
+PASS: r_h264_a.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_h264_a.mkv video h264 1920x800 AV/6t: 73 frames as the PC decodes them (threads: 6, frame)
+PASS: r_h264_a.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_h264_a.mkv audio eac3 48000 Hz 6 ch (C): bit-exact with the PC
+PASS: r_h264_a.mkv audio eac3 48000 Hz 6 ch (AltiVec): bit-exact with the PC
+PASS: r_h264_b.mkv demuxes (0.50 s)
+PASS: r_h264_b.mkv has the PC's decode of its 2 streams
+PASS: r_h264_b.mkv video h264 1918x802 C/1t: 73 frames as the PC decodes them (threads: 1, none)
+PASS: r_h264_b.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_h264_b.mkv video h264 1918x802 AV/6t: 73 frames as the PC decodes them (threads: 6, frame)
+PASS: r_h264_b.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_h264_b.mkv audio eac3 48000 Hz 6 ch (C): bit-exact with the PC
+PASS: r_h264_b.mkv audio eac3 48000 Hz 6 ch (AltiVec): bit-exact with the PC
+PASS: r_hevc10_a.mkv demuxes (0.07 s)
+PASS: r_hevc10_a.mkv has the PC's decode of its 2 streams
+PASS: r_hevc10_a.mkv video hevc 1920x802 C/1t: 74 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc10_a.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: r_hevc10_a.mkv video hevc 1920x802 AV/6t: 74 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc10_a.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+PASS: r_hevc10_a.mkv audio eac3 48000 Hz 6 ch (C): bit-exact with the PC
+PASS: r_hevc10_a.mkv audio eac3 48000 Hz 6 ch (AltiVec): bit-exact with the PC
+PASS: r_hevc10_b.mkv demuxes (0.02 s)
+PASS: r_hevc10_b.mkv has the PC's decode of its 2 streams
+PASS: r_hevc10_b.mkv video hevc 1920x800 C/1t: 69 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc10_b.mkv swscale yuv420p10be to bgra (C) as on the PC
+PASS: r_hevc10_b.mkv video hevc 1920x800 AV/6t: 69 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc10_b.mkv swscale yuv420p10be to bgra (AltiVec) as on the PC
+PASS: r_hevc10_b.mkv audio ac3_fixed 48000 Hz 6 ch (C): bit-exact with the PC
+PASS: r_hevc10_b.mkv audio ac3_fixed 48000 Hz 6 ch (AltiVec): bit-exact with the PC
+PASS: r_hevc8_a.mkv demuxes (0.03 s)
+PASS: r_hevc8_a.mkv has the PC's decode of its 2 streams
+PASS: r_hevc8_a.mkv video hevc 1920x1080 C/1t: 76 frames as the PC decodes them (threads: 1, none)
+PASS: r_hevc8_a.mkv swscale yuv420p to bgra (C) as on the PC
+PASS: r_hevc8_a.mkv video hevc 1920x1080 AV/6t: 76 frames as the PC decodes them (threads: 6, frame)
+PASS: r_hevc8_a.mkv swscale yuv420p to bgra (AltiVec) as on the PC
+PASS: r_hevc8_a.mkv audio aac_fixed 48000 Hz 2 ch (C): bit-exact with the PC
+PASS: r_hevc8_a.mkv audio aac_fixed 48000 Hz 2 ch (AltiVec): bit-exact with the PC
+checks: 40 passed, 0 failed
+exit: status 0

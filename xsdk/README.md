@@ -413,6 +413,10 @@ rest must match exactly. `ffcheck.txt` beside the XEX picks clips and passes (it
 
 ### Results
 
+**At `042aa689a6`, 2026-12-31**, with H.264's and HEVC's recorders in the decoders and none in use: all 476 checks pass in Xenia
+(`results/2026-12-31-xenia/ffcheck-release.log`), and on the devkit nine 1080p clips decode as fast as at f9e14b5ecc, before the
+recorders, within 0.4 frames a second for H.264 and HEVC (`results/2026-12-31-devkit/codecbench-release.log`, `2026-12-30-devkit/benchnew.log`).
+
 **Xenia (xenia-edge `c48460b4b`), 2026-12-08:** 225 checks passed, none failed (`results/2026-12-08-xenia/ffcheck.log`).
 - Every video clip, all 18, decodes bit-exactly as on the PC, frame by frame, in all four ways (C or AltiVec, 1 or 6
   threads), and libswscale's BGRA conversion of its first frame matches the PC's with and without AltiVec.
