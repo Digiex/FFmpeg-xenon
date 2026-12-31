@@ -87,6 +87,14 @@ cd "$out"
 make -j"$(nproc)"
 make install-libs install-headers >/dev/null
 
+# Its shaders, h264_shaders.h, aren't in the repository: made (python3, some seconds) when missing or older than
+# their source.
+gpu=$src/xsdk/gpu
+if [ ! -f "$gpu/h264_shaders.h" ] || [ -n "$(find "$gpu" -name '*.py' -newer "$gpu/h264_shaders.h")" ]; then
+	python3 "$gpu/gen_shaders.py" "$xsdk" > "$gpu/h264_shaders.h.new" 2> "$gpu/h264_shaders.log" ||
+		{ tail -5 "$gpu/h264_shaders.log" >&2; exit 1; }
+	mv "$gpu/h264_shaders.h.new" "$gpu/h264_shaders.h"
+fi
 mkdir -p "$out/h264gpu" "$out/include/xsdk/gpu"
 for f in h264_gpu h264_queue; do
 	# shellcheck disable=SC2086
