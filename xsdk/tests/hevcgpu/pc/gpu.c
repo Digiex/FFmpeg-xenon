@@ -134,6 +134,16 @@ void pc_export(PcGpu *e, __m128 index, __m128 stream, int count, const __m128 *v
 	for (int i = 0; i < count; i++) {
 		float v[4];
 		_mm_storeu_ps(v, values[i]);
+		if ((s[2] >> 8 & 63) == 6) {
+			uint32_t bytes = 0;
+			for (int k = 0; k < 4; k++) {
+				if (v[k] < 0 || v[k] > 255)
+					pc_fault("a byte written", v[k], k);
+				bytes |= (whole(v[k], 0) & 255) << 8 * k;
+			}
+			pc_write(base + ((uint32_t)at + i) * 4, bytes);
+			continue;
+		}
 		for (uint32_t k = 0; k < dwords; k++)
 			pc_write(base + ((uint32_t)at + i) * dwords * 4 + 4 * k, whole(v[2 * k], 0) | whole(v[2 * k + 1], 1) << 16);
 	}

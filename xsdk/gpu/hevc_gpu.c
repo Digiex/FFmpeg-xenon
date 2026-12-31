@@ -88,6 +88,29 @@ static volatile uint32_t *border(volatile uint32_t *to, uint32_t first, uint32_t
 	return to;
 }
 
+// The 32x4 samples each point of show() makes of a plane, from a frame's element and to one of four bytes.
+static volatile uint32_t *grid(volatile uint32_t *to, uint32_t first, uint32_t pitch, uint32_t shown_first, uint32_t shown_pitch, int width, int rows)
+{
+	for (int y = 0; y < rows; y += 4)
+		for (int x = 0; x < width; x += 32, to += 2) {
+			to[0] = (first + y * pitch) / 8 + x / 4;
+			to[1] = (shown_first + y * shown_pitch + x) / 4;
+		}
+	return to;
+}
+
+static void lay_out_shown(HevcGpu *g)
+{
+	HevcGpuShown *const s = &g->shown;
+	s->luma_pitch = ALIGNED(g->width + 2 * HX_PAD, HEVC_GPU_ROW);
+	s->chroma_pitch = ALIGNED(g->width / 2 + 2 * HX_CHROMA_ROWS, HEVC_GPU_ROW);
+	s->luma_rows = g->height + 2 * HX_PAD;
+	s->chroma_rows = g->height / 2 + 2 * HX_CHROMA_ROWS;
+	s->planes[1] = ALIGNED(s->luma_pitch * s->luma_rows, HEVC_GPU_PLANE);
+	s->planes[2] = s->planes[1] + ALIGNED(s->chroma_pitch * s->chroma_rows, HEVC_GPU_PLANE);
+	s->bytes = 2 * s->planes[2] - s->planes[1];
+}
+
 static void make_taps(volatile uint32_t *to)
 {
 	static const int8_t rows[TAP_ROWS][8] = { { 0, 0, 0, 64 }, { -1, 4, -10, 58, 17, -5, 1, 0 }, { -1, 4, -11, 40, 40, -11, 4, -1 },
@@ -121,10 +144,13 @@ bool hevc_gpu_open(HevcGpu *g, int width, int height, int bits)
 	g->elements = g->blocks * 24 + 16 * g->across + 64;
 	const uint32_t most = 3 * ((height + 2 * HX_PAD) * 2 + 2 * HX_PAD * (width / 16 + 1)
 		+ 2 * ((height / 2 + 2 * HX_CHROMA_ROWS) * 2 + 2 * HX_CHROMA_ROWS * (width / 32 + 1)));
+	lay_out_shown(g);
+	const uint32_t blocks = (g->shown.luma_pitch / 32) * (g->shown.luma_rows / 4) + 2 * (g->shown.chroma_pitch / 32) * (g->shown.chroma_rows / 4);
 	g->shader_count = SH_COUNT;
 	const bool good = (g->shaders = calloc(SH_COUNT, sizeof(XsdkShader))) && (g->loaded = calloc(SH_COUNT, sizeof(bool)))
 		&& (g->residual = xsdk_gpu_alloc(g->elements * 8)) && (g->picture = xsdk_gpu_alloc(g->elements * 8))
 		&& (g->taps = xsdk_gpu_alloc(TAP_ROWS * 16)) && (g->borders = xsdk_gpu_alloc(most * 4))
+		&& (g->grid = xsdk_gpu_alloc(blocks * 8))
 		&& NT_SUCCESS(xsdk_shader_load(&g->pixel, sh_pixel, sizeof(sh_pixel)));
 	if (!good) {
 		hevc_gpu_close(g);
@@ -136,12 +162,20 @@ bool hevc_gpu_open(HevcGpu *g, int width, int height, int bits)
 	to = border(to, g->cb_first, g->chroma_pitch, width / 2, height / 2, HX_CHROMA_ROWS);
 	to = border(to, g->cr_first, g->chroma_pitch, width / 2, height / 2, HX_CHROMA_ROWS);
 	g->border_count = (to - g->borders) / 3;
+	const uint32_t chroma[2] = { g->cb_first, g->cr_first };
+	to = grid(g->grid, 0, g->luma_pitch, 0, g->shown.luma_pitch, width + 2 * HX_PAD, g->shown.luma_rows);
+	g->grid_counts[0] = (to - g->grid) / 2;
+	// Chroma's borders are narrower there.
+	for (int c = 0; c < 2; c++)
+		to = grid(to, chroma[c] - HX_CHROMA_ROWS * g->chroma_pitch - 2 * HX_CHROMA_ROWS, g->chroma_pitch, g->shown.planes[1 + c], g->shown.chroma_pitch,
+			width / 2 + 2 * HX_CHROMA_ROWS, g->shown.chroma_rows);
+	g->grid_counts[1] = (to - g->grid) / 2 - g->grid_counts[0];
 	return true;
 }
 
 void hevc_gpu_close(HevcGpu *g)
 {
-	volatile uint32_t *const memory[] = { g->residual, g->picture, g->taps, g->borders };
+	volatile uint32_t *const memory[] = { g->residual, g->picture, g->taps, g->borders, g->grid };
 	for (unsigned i = 0; i < sizeof(memory) / sizeof(memory[0]); i++)
 		if (memory[i])
 			xsdk_gpu_free(memory[i]);
@@ -335,6 +369,22 @@ static bool draw_place(HevcGpu *g)
 	return good;
 }
 
+static bool draw_shown(HevcGpu *g)
+{
+	const HevcGpuShown *const s = &g->shown;
+	bool good = true;
+	set_out_at(OUT, g->show, BYTES4, s->bytes / 4);
+	// The last blocks of a plane may reach a little past it.
+	set_stream(PICTURE, g->frames[g->records->lists.head.target], g->frame_bytes + HEVC_GPU_BEYOND);
+	for (int c = 0; c < 2; c++) {
+		const float planes[4] = { (c ? g->chroma_pitch : g->luma_pitch) / 8, (c ? s->chroma_pitch : s->luma_pitch) / 4, 0, 0 };
+		xsdk_gpu_set_vertex_constants(PLANES, planes, 1);
+		good = draw(g, SH_SHOW, g->grid + (c ? 2 * g->grid_counts[0] : 0), 2, g->grid_counts[c], 1) && good;
+	}
+	barrier(g, g->show, s->bytes);
+	return good;
+}
+
 static void set_constants(const HevcGpu *g)
 {
 	const int bits = g->bits;
@@ -362,6 +412,7 @@ bool hevc_gpu_draw(HevcGpu *g, HevcGpuWork *work, const HevcGpuRecords *records,
 	if (!g->drawn) {
 		xsdk_gpu_invalidate(address_of(g->borders), g->border_count * 12);
 		xsdk_gpu_invalidate(address_of(g->taps), TAP_ROWS * 16);
+		xsdk_gpu_invalidate(address_of(g->grid), (g->grid_counts[0] + g->grid_counts[1]) * 8);
 		g->drawn = true;
 	}
 	if (l->used)
@@ -419,6 +470,8 @@ bool hevc_gpu_draw(HevcGpu *g, HevcGpuWork *work, const HevcGpuRecords *records,
 	TIME();
 	if (stages & HEVC_GPU_PLACE)
 		good = draw_place(g) && good;
+	if (stages & HEVC_GPU_PLACE && g->show)
+		good = draw_shown(g) && good;
 	TIME();
 	if (!g->stopped)
 		share_registers(SHARE, XSDK_VERTEX_REGISTERS);

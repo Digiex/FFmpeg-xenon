@@ -53,7 +53,7 @@ static void free_frames(HevcQueue *q)
 {
 	enum { LONGEST_MS = 1000 };
 	const HevcQueueOptions options = q->options;
-	if (q->frames) {
+	if (q->frames[0]) {
 		lock_gpu(q);
 		const uint32_t fence = xsdk_gpu_fence();
 		unlock_gpu(q);
@@ -63,13 +63,10 @@ static void free_frames(HevcQueue *q)
 			xsdk_log_write("hevc_queue: the GPU doesn't finish: its frames' memory stays");
 			return;
 		}
-		xsdk_gpu_free(q->frames);
-		q->frames = NULL;
 	}
-	// Freeing shaders changes what xsdk takes to be loaded.
-	lock_gpu(q);
-	hevc_gpu_close(&q->gpu);
-	unlock_gpu(q);
+	for (int i = 0; i < HEVC_QUEUE_FRAMES; i++)
+		if (q->frames[i])
+			xsdk_gpu_free(q->frames[i]);
 	pthread_cond_destroy(&q->changed);
 	pthread_mutex_destroy(&q->mutex);
 	if (options.closed)
@@ -78,28 +75,38 @@ static void free_frames(HevcQueue *q)
 
 // With the mutex held. The GPU may still read or write the memory for earlier pictures: what takes it next comes after them in
 // its commands.
-static void let_go(HevcQueue *q, HevcSurface *s)
+static void let_go(HevcQueue *q, HevcSurface *s, int kind)
 {
-	if (--s->holds)
+	if (--s->holds[kind])
 		return;
-	if (s->slot >= 0)
-		q->slot_used[s->slot] = false;
-	s->slot = -1;
-	q->surfaces_used--;
+	if (s->memory[kind] >= 0)
+		q->used[kind][s->memory[kind]] = false;
+	s->memory[kind] = -1;
+	q->surfaces_used -= !s->holds[!kind];
 	pthread_cond_broadcast(&q->changed);
 }
 
-static void release(void *opaque, uint8_t *data)
+static void release(HevcSurface *s, int kind)
 {
-	HevcSurface *const s = opaque;
 	HevcQueue *const q = s->queue;
-	(void)data;
 	pthread_mutex_lock(&q->mutex);
-	let_go(q, s);
+	let_go(q, s, kind);
 	const bool last = !q->surfaces_used && q->orphaned;
 	pthread_mutex_unlock(&q->mutex);
 	if (last)
 		free_frames(q);
+}
+
+static void release_shown(void *opaque, uint8_t *data)
+{
+	(void)data;
+	release(opaque, HEVC_SHOWN);
+}
+
+static void release_reference(void *opaque, uint8_t *data)
+{
+	(void)data;
+	release(opaque, HEVC_REFERENCE);
 }
 
 static int refuse(HevcQueue *q, int error)
@@ -124,11 +131,11 @@ static int get_buffer(AVCodecContext *context, AVFrame *frame, int flags)
 		return refuse(q, AVERROR(ENOSYS));
 	pthread_mutex_lock(&q->mutex);
 	for (int i = 0; i < HEVC_QUEUE_SURFACES && !s; i++)
-		if (!q->surfaces[i].holds)
+		if (!q->surfaces[i].holds[0] && !q->surfaces[i].holds[1])
 			s = &q->surfaces[i];
 	if (s) {
-		s->holds = 1;
-		s->slot = -1;
+		s->holds[0] = s->holds[1] = 1;
+		s->memory[0] = s->memory[1] = -1;
 		s->done = true;
 		s->error = AVERROR_INVALIDDATA;     // until it has been drawn
 		q->surfaces_used++;
@@ -136,11 +143,14 @@ static int get_buffer(AVCodecContext *context, AVFrame *frame, int flags)
 	pthread_mutex_unlock(&q->mutex);
 	if (!s)
 		return refuse(q, AVERROR(ENOMEM));
-	frame->buf[0] = av_buffer_create(nowhere, sizeof(nowhere), release, s, 0);
-	if (!frame->buf[0]) {
-		release(s, NULL);
-		return AVERROR(ENOMEM);
-	}
+	frame->buf[0] = av_buffer_create(nowhere, sizeof(nowhere), release_shown, s, 0);
+	if (!frame->buf[0])
+		release(s, HEVC_SHOWN);
+	frame->buf[1] = av_buffer_create(nowhere, sizeof(nowhere), release_reference, s, 0);
+	if (!frame->buf[1])
+		release(s, HEVC_REFERENCE);
+	if (!frame->buf[0] || !frame->buf[1])
+		return AVERROR(ENOMEM);         // FFmpeg lets go of the other
 	for (int c = 0; c < 3; c++) {
 		frame->data[c] = nowhere;
 		frame->linesize[c] = hevc_gpu_pitch(c ? (frame->width + 1) / 2 : frame->width);
@@ -191,17 +201,17 @@ static int open_all(HevcQueue *q, const HEVCRecorderPicture *p)
 	unlock_gpu(q);
 	if (!good)
 		return AVERROR(ENOSYS);
-	int slots = HEVC_GPU_REACH / q->gpu.frame_bytes;
-	const int least = p->buffering + q->options.hold_least, wanted = p->buffering + q->options.hold;
+	// One more than the stream needs, for those FFmpeg has given out and the caller hasn't fetched.
+	const int least = p->buffering, reach = HEVC_GPU_REACH / q->gpu.frame_bytes;
+	int slots = least + 1 > reach ? reach : least + 1;
 	slots = slots > HEVC_QUEUE_SLOTS ? HEVC_QUEUE_SLOTS : slots;
-	slots = slots > wanted ? wanted : slots;
 	if (slots < least) {
 		xsdk_log_write("hevc_queue: %d frames of %ux%u needed, %d in reach", least, head->width, head->height, slots);
 		return AVERROR(ENOSYS);
 	}
-	while (slots >= least && !(q->frames = xsdk_gpu_alloc(slots * q->gpu.frame_bytes)))
+	while (slots >= least && !(q->references = xsdk_gpu_alloc(slots * q->gpu.frame_bytes + HEVC_GPU_BEYOND)))
 		slots--;
-	good = q->frames;
+	good = q->references;
 	for (int i = 0; good && i < HEVC_POOLS; i++)
 		good = open_pool(&q->pools[i], i, q->gpu.blocks, q->options.pictures);
 	for (int i = 0; good && i < q->options.pictures; i++)
@@ -214,7 +224,8 @@ static int open_all(HevcQueue *q, const HEVCRecorderPicture *p)
 	}
 	pthread_mutex_lock(&q->mutex);
 	q->slots = slots;
-	q->held = slots - p->buffering;
+	q->shown = q->gpu.shown;
+	q->bits = head->bits;
 	q->opened = true;
 	pthread_mutex_unlock(&q->mutex);
 	return 0;
@@ -233,7 +244,7 @@ static int begin(void *opaque, HEVCRecorderPicture *p)
 	// One call at a time, and the queue's thread has nothing before the first picture.
 	if (!q->opened && (error = open_all(q, p)))
 		return refuse(q, error);
-	if (head->width != q->gpu.width || head->height != q->gpu.height || head->bits != q->gpu.bits || p->buffering > q->slots - q->held
+	if (head->width != q->gpu.width || head->height != q->gpu.height || head->bits != q->gpu.bits || p->buffering > q->slots
 		|| head->log2_ctb < 4)
 		return refuse(q, AVERROR(ENOSYS));
 	pthread_mutex_lock(&q->mutex);
@@ -249,7 +260,8 @@ static int begin(void *opaque, HEVCRecorderPicture *p)
 	memset(job->span_counts, 0, sizeof(job->span_counts));
 	q->surfaces[p->number].done = false;
 	q->surfaces[p->number].error = 0;
-	q->surfaces[p->number].holds++;
+	q->surfaces[p->number].holds[0]++;
+	q->surfaces[p->number].holds[1]++;
 	q->begun++;
 	pthread_mutex_unlock(&q->mutex);
 	p->slices = job->slices;
@@ -348,7 +360,7 @@ static void end(void *opaque, int poc, const AVFrame *frame, const HEVCRecorderP
 		q->refused = p->error;
 	if (job) {
 		for (int i = 0; i < HEVC_QUEUE_SURFACES; i++)
-			q->surfaces[i].holds += references >> i & 1;
+			q->surfaces[i].holds[HEVC_REFERENCE] += references >> i & 1;
 		job->references = references;
 		job->error = p->error;
 		job->ended = true;
@@ -380,7 +392,8 @@ static void finish_pictures(HevcQueue *q)
 		q->errors += job->error != 0;
 		s->error = job->error;
 		s->done = true;
-		let_go(q, s);
+		let_go(q, s, HEVC_REFERENCE);
+		let_go(q, s, HEVC_SHOWN);
 		for (int i = 0; i < HEVC_POOLS; i++)
 			for (int k = 0; k < job->span_counts[i]; k++)
 				q->pools[i].free[q->pools[i].free_count++] = job->spans[i][k].first / CHUNK[i];
@@ -391,25 +404,51 @@ static void finish_pictures(HevcQueue *q)
 
 static volatile uint32_t *memory_of(const HevcQueue *q, int slot)
 {
-	return q->frames + slot * (q->gpu.frame_bytes / 4);
+	return q->references + slot * (q->gpu.frame_bytes / 4);
+}
+
+// With the mutex held: one that nobody uses, or -1. The 8-bit ones get their memory when they are first needed.
+static int find_free(HevcQueue *q, int kind)
+{
+	const int count = kind == HEVC_SHOWN ? q->frame_limit : q->slots;
+	for (int i = 0; i < count; i++) {
+		if (q->used[kind][i])
+			continue;
+		if (kind == HEVC_REFERENCE || q->frames[i] || (q->frames[i] = xsdk_gpu_alloc(q->shown.bytes)))
+			return i;
+		xsdk_log_write("hevc_queue: memory for %d frames, no more", i);
+		q->frame_limit = i;
+		if (!i)
+			q->refused = AVERROR(ENOMEM);
+	}
+	return -1;
+}
+
+static void take(HevcQueue *q, HevcSurface *s, int kind, int which)
+{
+	int used = 1;
+	for (int i = 0; i < HEVC_QUEUE_FRAMES; i++)
+		used += q->used[kind][i];
+	q->most_used[kind] = used > q->most_used[kind] ? used : q->most_used[kind];
+	q->used[kind][which] = true;
+	s->memory[kind] = which;
 }
 
 // With the mutex held: the picture's own frame, and the ones it is made from. A reference that was never made, after damage, has
 // another's in its place, or the picture fails.
 static bool find_frames(HevcQueue *q, HevcJob *job)
 {
-	int slot = 0, used = 1, stand_in = -1;
-	while (slot < q->slots && q->slot_used[slot])
-		slot++;
-	if (slot == q->slots)
+	const int slot = find_free(q, HEVC_REFERENCE), frame = slot < 0 ? -1 : find_free(q, HEVC_SHOWN);
+	int stand_in = -1;
+	if (frame < 0)
 		return false;
 	for (int i = 0; i < HEVC_QUEUE_SURFACES; i++)
-		if (job->references >> i & 1 && q->surfaces[i].slot >= 0)
-			stand_in = q->surfaces[i].slot;
+		if (job->references >> i & 1 && q->surfaces[i].memory[HEVC_REFERENCE] >= 0)
+			stand_in = q->surfaces[i].memory[HEVC_REFERENCE];
 	for (int i = 0; i < HEVC_QUEUE_SURFACES; i++) {
 		if (!(job->references >> i & 1))
 			continue;
-		const int own = q->surfaces[i].slot;
+		const int own = q->surfaces[i].memory[HEVC_REFERENCE];
 		q->substitutes += own < 0;
 		if (own < 0 && stand_in < 0)
 			job->error = AVERROR_INVALIDDATA;
@@ -418,12 +457,10 @@ static bool find_frames(HevcQueue *q, HevcJob *job)
 	}
 	if (job->error)
 		return true;
-	for (int i = 0; i < q->slots; i++)
-		used += q->slot_used[i];
-	q->most_slots = used > q->most_slots ? used : q->most_slots;
-	q->slot_used[slot] = true;
-	q->surfaces[job->surface].slot = slot;
+	take(q, &q->surfaces[job->surface], HEVC_REFERENCE, slot);
+	take(q, &q->surfaces[job->surface], HEVC_SHOWN, frame);
 	q->gpu.frames[job->surface] = memory_of(q, slot);
+	q->gpu.show = q->frames[frame];
 	return true;
 }
 
@@ -467,7 +504,7 @@ static void *run(void *opaque)
 			ready = false;
 			starved = starved ? starved : now_ms();
 			if (q->waiting && now_ms() - starved > STARVED_MS) {
-				xsdk_log_write("hevc_queue: the caller holds more than %d frames", q->held);
+				xsdk_log_write("hevc_queue: the caller holds all of %d frames", q->frame_limit);
 				q->refused = AVERROR(ENOMEM);
 				continue;
 			}
@@ -484,7 +521,7 @@ static void *run(void *opaque)
 			}
 			for (int i = 0; i < HEVC_QUEUE_SURFACES; i++)
 				if (job->references >> i & 1)
-					let_go(q, &q->surfaces[i]);
+					let_go(q, &q->surfaces[i], HEVC_REFERENCE);
 			q->sent++;
 			continue;
 		}
@@ -509,11 +546,11 @@ bool hevc_queue_open(HevcQueue *q, const HevcQueueOptions *options)
 {
 	memset(q, 0, sizeof(*q));
 	q->options = *options;
-	if (options->pictures < 2 || options->pictures > HEVC_QUEUE_PICTURES || options->hold_least < 1 || options->hold < options->hold_least)
+	if (options->pictures < 2 || options->pictures > HEVC_QUEUE_PICTURES || options->frames < 2 || options->frames > HEVC_QUEUE_FRAMES)
 		return false;
-	q->held = options->hold_least;
+	q->frame_limit = options->frames;
 	for (int i = 0; i < HEVC_QUEUE_SURFACES; i++)
-		q->surfaces[i] = (HevcSurface){ .queue = q, .number = i, .slot = -1 };
+		q->surfaces[i] = (HevcSurface){ .queue = q, .number = i, .memory = { -1, -1 } };
 	q->recorder = (HEVCRecorder){ .magic = HEVC_RECORDER_MAGIC, .begin = begin, .more = more, .number = number, .end = end, .opaque = q };
 	if (pthread_mutex_init(&q->mutex, NULL))
 		return false;
@@ -539,7 +576,13 @@ void hevc_queue_attach(HevcQueue *q, AVCodecContext *context)
 	context->thread_type = FF_THREAD_FRAME;
 }
 
-int hevc_queue_wait(HevcQueue *q, const AVFrame *frame)
+static uint8_t *plane_of(const HevcQueue *q, const HevcSurface *s, int c, uint32_t *pitch)
+{
+	*pitch = c ? q->shown.chroma_pitch : q->shown.luma_pitch;
+	return (uint8_t *)q->frames[s->memory[HEVC_SHOWN]] + q->shown.planes[c];
+}
+
+int hevc_queue_wait(HevcQueue *q, AVFrame *frame)
 {
 	const HevcSurface *const s = surface_of(q, frame);
 	if (!s)
@@ -551,38 +594,36 @@ int hevc_queue_wait(HevcQueue *q, const AVFrame *frame)
 	q->waiting--;
 	const int error = s->error;
 	pthread_mutex_unlock(&q->mutex);
-	return error;
+	const bool first = frame->buf[1];
+	av_buffer_unref(&frame->buf[1]);
+	if (error || !first)
+		return error;
+	for (int c = 0; c < 3; c++) {
+		// FFmpeg has moved the data by what it crops, in rows of linesize and samples of the stream's size.
+		const ptrdiff_t cropped = frame->data[c] - nowhere;
+		const int left = (int)(cropped % frame->linesize[c]) / (q->bits > 8 ? 2 : 1), above = (int)(cropped / frame->linesize[c]);
+		const int border = c ? HX_CHROMA_ROWS : HX_PAD;
+		uint32_t pitch;
+		uint8_t *const plane = plane_of(q, s, c, &pitch);
+		frame->data[c] = plane + (border + above) * pitch + border + left;
+		frame->linesize[c] = pitch;
+	}
+	frame->format = AV_PIX_FMT_YUV420P;
+	return 0;
 }
 
-bool hevc_queue_frame(HevcQueue *q, const AVFrame *frame, HevcQueuePlane planes[3])
+bool hevc_queue_owns(HevcQueue *q, const AVFrame *frame, HevcQueuePlane planes[3])
 {
 	const HevcSurface *const s = surface_of(q, frame);
-	if (!s)
+	if (!s || frame->buf[1] || s->memory[HEVC_SHOWN] < 0)
 		return false;
-	pthread_mutex_lock(&q->mutex);
-	const int slot = s->done && !s->error ? s->slot : -1;
-	pthread_mutex_unlock(&q->mutex);
-	if (slot < 0)
-		return false;
-	const HevcGpu *const g = &q->gpu;
-	const uint32_t starts[3] = { g->luma_first, g->cb_first, g->cr_first };
 	for (int c = 0; c < 3; c++) {
-		const int above = c ? HX_CHROMA_ROWS : HX_PAD, size = g->bits > 8 ? 2 : 1;
-		const uint32_t pitch = c ? g->chroma_pitch : g->luma_pitch;
-		// FFmpeg moves the data by what it crops, in rows of linesize and samples of its own size.
-		const ptrdiff_t cropped = frame->data[c] - nowhere;
-		planes[c] = (HevcQueuePlane){ memory_of(q, slot) + (starts[c] - above * pitch - 2 * HX_PAD) / 4, pitch, (g->height >> !!c) + 2 * above,
-			HX_PAD + (int)(cropped % frame->linesize[c]) / size, above + (int)(cropped / frame->linesize[c]) };
+		uint32_t pitch;
+		uint8_t *const plane = plane_of(q, s, c, &pitch);
+		const int at = (int)(frame->data[c] - plane);
+		planes[c] = (HevcQueuePlane){ (volatile uint32_t *)plane, pitch, c ? q->shown.chroma_rows : q->shown.luma_rows, at % (int)pitch, at / (int)pitch };
 	}
 	return true;
-}
-
-int hevc_queue_held(HevcQueue *q)
-{
-	pthread_mutex_lock(&q->mutex);
-	const int held = q->held;
-	pthread_mutex_unlock(&q->mutex);
-	return held;
 }
 
 int hevc_queue_refused(HevcQueue *q)
@@ -630,6 +671,13 @@ void hevc_queue_close(HevcQueue *q)
 		pool->data = NULL;
 		pool->free = NULL;
 	}
+	// The GPU is done with all of it. Freeing shaders changes what xsdk takes to be loaded.
+	if (q->references)
+		xsdk_gpu_free(q->references);
+	q->references = NULL;
+	lock_gpu(q);
+	hevc_gpu_close(&q->gpu);
+	unlock_gpu(q);
 	pthread_mutex_lock(&q->mutex);
 	q->orphaned = q->surfaces_used != 0;
 	const bool last = !q->orphaned;

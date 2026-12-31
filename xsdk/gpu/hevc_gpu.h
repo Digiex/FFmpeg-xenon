@@ -17,6 +17,7 @@ enum {
 	HEVC_GPU_ALL = 15,
 	HEVC_GPU_ROW = 256,      // what a linear texture needs, as h264_gpu.h has it
 	HEVC_GPU_PLANE = 4096,
+	HEVC_GPU_BEYOND = 64,    // bytes after a frame that a picture with show reads and doesn't use
 	HEVC_GPU_NUMBERS = 255,
 	HEVC_GPU_REACH = (1 << 26) - 4,  // a stream's most, its size having 24 bits, of dwords: a picture's references lie within
 	HEVC_GPU_CLOCKS = 7,     // start, then after the columns, prediction, residual, intra, filter, output
@@ -37,6 +38,13 @@ typedef struct {
 	int draws, barriers;
 } HevcGpuWork;
 
+// A picture for the screen, of 8 bits: three planes with borders of HX_PAD samples for luma and HX_CHROMA_ROWS for chroma on all
+// sides, each a linear texture. Bytes from its start.
+typedef struct {
+	uint32_t bytes, luma_pitch, chroma_pitch, planes[3];
+	int luma_rows, chroma_rows;
+} HevcGpuShown;
+
 // What pictures share. Several can be on their way at once, each with its records and its work.
 typedef struct {
 	int width, height, bits;             // samples, whole blocks of 8x8
@@ -46,6 +54,10 @@ typedef struct {
 	volatile uint32_t *frames[HEVC_GPU_NUMBERS];    // the caller's: frame_bytes each, at a multiple of HEVC_GPU_PLANE
 	volatile uint32_t *residual, *picture, *taps, *borders;
 	uint32_t border_count;
+	HevcGpuShown shown;
+	volatile uint32_t *show;             // the caller's: where the next picture drawn goes with 8 bits too, shown.bytes, or NULL
+	volatile uint32_t *grid;
+	uint32_t grid_counts[2];             // of luma, of chroma
 	HevcGpuWork *work;
 	const HevcGpuRecords *records;
 	XsdkShader *shaders, pixel;

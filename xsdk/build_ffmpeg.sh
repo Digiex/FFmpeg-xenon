@@ -9,8 +9,8 @@
 # ffmpeg-xenon.commit: the commit the libraries were built from, and COPYING.LGPLv2.1: their licence, which a title
 # that links them ships (README.md, "Licence").
 #
-# lib/libh264gpu.a is H.264 decoded on the graphics chip (xsdk/gpu, README.md), with its headers in include/xsdk/gpu; it's
-# apart, as it needs xsdk's GPU layer open.
+# lib/libh264gpu.a and lib/libhevcgpu.a are H.264 and HEVC decoded on the graphics chip (xsdk/gpu, README.md, HEVC.md), with
+# their headers in include/xsdk/gpu; they're apart, as they need xsdk's GPU layer open.
 #
 # One external library, zlib (its own licence, permissive), which Matroska's compressed subtitle tracks need: built here
 # from its source in ZLIB_SRC (default ~/build/zlib-1.3.1; https://zlib.net or GCC's source tree, which has a copy) into
@@ -87,24 +87,29 @@ cd "$out"
 make -j"$(nproc)"
 make install-libs install-headers >/dev/null
 
-# Its shaders, h264_shaders.h, aren't in the repository: made (python3, some seconds) when missing or older than
-# their source.
+# Their shaders, h264_shaders.h and hevc_shaders.h, aren't in the repository: made (python3, some seconds) when missing or
+# older than their source.
 gpu=$src/xsdk/gpu
-if [ ! -f "$gpu/h264_shaders.h" ] || [ -n "$(find "$gpu" -name '*.py' -newer "$gpu/h264_shaders.h")" ]; then
-	python3 "$gpu/gen_shaders.py" "$xsdk" > "$gpu/h264_shaders.h.new" 2> "$gpu/h264_shaders.log" ||
-		{ tail -5 "$gpu/h264_shaders.log" >&2; exit 1; }
-	mv "$gpu/h264_shaders.h.new" "$gpu/h264_shaders.h"
-fi
-mkdir -p "$out/h264gpu" "$out/include/xsdk/gpu"
-for f in h264_gpu h264_queue; do
-	# shellcheck disable=SC2086
-	"$gcc/powerpc-xsdk-elf-gcc" $cflags -O2 -std=gnu17 -ffunction-sections -fdata-sections -I"$src" -I"$out" \
-		-c "$src/xsdk/gpu/$f.c" -o "$out/h264gpu/$f.o"
+mkdir -p "$out/include/xsdk/gpu"
+for codec in h264 hevc; do
+	header=$gpu/${codec}_shaders.h
+	generator=$gpu/gen_shaders.py
+	[ "$codec" = h264 ] || generator=$gpu/gen_hevc_shaders.py
+	if [ ! -f "$header" ] || [ -n "$(find "$gpu" -name '*.py' -newer "$header")" ]; then
+		python3 "$generator" "$xsdk" > "$header.new" 2> "$gpu/${codec}_shaders.log" || { tail -5 "$gpu/${codec}_shaders.log" >&2; exit 1; }
+		mv "$header.new" "$header"
+	fi
+	mkdir -p "$out/${codec}gpu"
+	for f in ${codec}_gpu ${codec}_queue; do
+		# shellcheck disable=SC2086
+		"$gcc/powerpc-xsdk-elf-gcc" $cflags -O2 -std=gnu17 -ffunction-sections -fdata-sections -I"$src" -I"$out" \
+			-c "$gpu/$f.c" -o "$out/${codec}gpu/$f.o"
+	done
+	rm -f "$out/lib/lib${codec}gpu.a"
+	"$gcc/powerpc-xsdk-elf-ar" rcs "$out/lib/lib${codec}gpu.a" "$out/${codec}gpu/${codec}_gpu.o" "$out/${codec}gpu/${codec}_queue.o"
+	cp "$gpu/${codec}_"{queue,gpu,lists,records}.h "$out/include/xsdk/gpu/"
+	cp "$src/libavcodec/${codec}_recorder.h" "$out/include/libavcodec/"
 done
-rm -f "$out/lib/libh264gpu.a"
-"$gcc/powerpc-xsdk-elf-ar" rcs "$out/lib/libh264gpu.a" "$out/h264gpu/h264_gpu.o" "$out/h264gpu/h264_queue.o"
-cp "$src/xsdk/gpu/"{h264_queue,h264_gpu,h264_lists,h264_records}.h "$out/include/xsdk/gpu/"
-cp "$src/libavcodec/h264_recorder.h" "$out/include/libavcodec/"
 
 # The gate: an instruction VMX128 dropped would be an illegal instruction on the console. GCC emits them for any
 # multiply of integer vectors, and FFmpeg's AltiVec code asks for them by name (vec_mladd, vec_msum, vec_mule,

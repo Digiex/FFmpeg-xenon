@@ -4,14 +4,14 @@
 //   HevcQueue q;
 //   hevc_queue_open(&q, &options);
 //   hevc_queue_attach(&q, context);              // before avcodec_open2(), with thread_count set
-//   ... avcodec_receive_frame(context, frame); hevc_queue_wait(&q, frame); hevc_queue_frame(&q, frame, &planes);
-//       use it; av_frame_unref(frame); ...
+//   ... avcodec_receive_frame(context, frame); hevc_queue_wait(&q, frame); use it; av_frame_unref(frame); ...
 //   avcodec_free_context(&context); hevc_queue_close(&q);   // frames may be left: options.closed
 //
-// A picture has a frame's memory from when it is drawn until FFmpeg, the caller and the pictures made from it are done with it,
-// so those still being parsed have none. All frames lie in one piece no longer than a stream reaches. What FFmpeg keeps of
-// drawn pictures is what the stream says a decoder has to; the rest is the caller's to hold: hevc_queue_held. A caller that
-// holds more and waits for another gets AVERROR(ENOMEM) after a while, and the stream is refused.
+// A picture is made twice: as others are predicted from it, in samples of 16 bits, and with 8 bits for the screen. It has the
+// memory from when it is drawn, so those still being parsed have none. The first kind lie in one piece no longer than a stream
+// reaches, as many as the stream says a decoder has to keep; FFmpeg and the pictures made from them hold those, and
+// hevc_queue_wait takes the caller's hold of one away. The second are the caller's to hold, up to options.frames. A caller that
+// holds them all and waits for another gets AVERROR(ENOMEM) after a while, and the stream is refused.
 #ifndef HEVC_QUEUE_H
 #define HEVC_QUEUE_H
 #include <pthread.h>
@@ -20,12 +20,12 @@
 #include "libavcodec/hevc_recorder.h"
 #include "hevc_gpu.h"
 
-enum { HEVC_QUEUE_PICTURES = 16, HEVC_QUEUE_WORKS = 2, HEVC_QUEUE_SURFACES = 64, HEVC_QUEUE_SLOTS = 32 };
+enum { HEVC_QUEUE_PICTURES = 16, HEVC_QUEUE_WORKS = 2, HEVC_QUEUE_SURFACES = 64, HEVC_QUEUE_SLOTS = 17, HEVC_QUEUE_FRAMES = 32 };
 
 typedef struct {
 	int pictures;         // whose records there is memory for, 2 to HEVC_QUEUE_PICTURES; more than the decoder has threads
 	int hardware_thread;  // the queue's thread's, or -1
-	int hold, hold_least; // frames the caller would hold at once, and with how few it still works, 1 or more
+	int frames;           // the most of 8 bits, taken as they are needed: the caller's and what the stream shows later. Up to HEVC_QUEUE_FRAMES
 	// Held while the GPU's commands are written, for a program that draws from another thread. May be NULL.
 	void (*lock)(void *opaque);
 	void (*unlock)(void *opaque);
@@ -37,12 +37,14 @@ typedef struct {
 
 typedef struct HevcQueue HevcQueue;
 
+enum { HEVC_REFERENCE, HEVC_SHOWN };
+
 // A picture's number in the records.
 typedef struct {
 	HevcQueue *queue;
 	int number, error;
-	int holds;            // FFmpeg's or the caller's, and one for each picture not yet drawn that is it or is made from it
-	int slot;             // of the frames' memory, or -1
+	int holds[2];         // of the reference, of the shown: FFmpeg's or the caller's, and pictures' not yet drawn
+	int memory[2];        // which slot and which frame it has, or -1
 	bool done;
 } HevcSurface;
 
@@ -74,9 +76,12 @@ struct HevcQueue {
 	HevcGpuWork works[HEVC_QUEUE_WORKS];
 	HevcQueuePool pools[HEVC_POOLS];
 	HevcSurface surfaces[HEVC_QUEUE_SURFACES];
-	volatile uint32_t *frames;    // slots * gpu.frame_bytes
-	int slots, held;
-	bool slot_used[HEVC_QUEUE_SLOTS];
+	volatile uint32_t *references;        // slots * gpu.frame_bytes
+	volatile uint32_t *frames[HEVC_QUEUE_FRAMES];
+	HevcGpuShown shown;
+	int bits;
+	int slots, frame_limit;
+	bool used[2][HEVC_QUEUE_FRAMES];      // slots and frames
 	bool skip_filter, opened;     // opened: the first picture has said how large it all is
 	bool parse_alone;             // to measure that: pictures are parsed and not made
 	// In decoding order: pictures begun, handed to the GPU, and finished. Picture n has job n % pictures and work n % 2.
@@ -89,29 +94,27 @@ struct HevcQueue {
 	pthread_mutex_t mutex;
 	pthread_cond_t changed;
 	// Sums over the finished pictures; most of a picture's.
-	double list_ms, send_ms, gpu_ms, wait_ms, slot_ms;  // wait: the thread had nothing to do; slot: every frame was held
+	double list_ms, send_ms, gpu_ms, wait_ms, slot_ms;  // wait: the thread had nothing to do; slot: all memory was held
 	double most_list_ms, most_gpu_ms;
 	// What FFmpeg's threads waited, all together, to begin a picture and for memory for records.
 	double begin_ms, chunk_ms;
-	int most_slots, substitutes;  // substitutes: references never made, for which another picture stood in
+	int most_used[2], substitutes;  // substitutes: references never made, for which another picture stood in
 };
 
 typedef struct {
-	volatile uint32_t *memory;    // the start of a plane with its borders, a linear texture (HEVC_GPU_ROW, HEVC_GPU_PLANE)
+	volatile uint32_t *memory;    // the start of a plane with its borders, a byte a sample, a linear texture (HEVC_GPU_ROW, HEVC_GPU_PLANE)
 	uint32_t pitch;               // bytes
-	int rows, border_x, border_y; // the borders with the rows; samples to the first of the picture as FFmpeg crops it
+	int rows, left, above;        // rows: with the borders; samples and rows to the first of the picture as FFmpeg crops it
 } HevcQueuePlane;
 
 bool hevc_queue_open(HevcQueue *q, const HevcQueueOptions *options);
 void hevc_queue_attach(HevcQueue *q, AVCodecContext *context);
-// Until the frame is whole: 0, or an AVERROR if it has not been made.
-int hevc_queue_wait(HevcQueue *q, const AVFrame *frame);
-// Whether the frame is the queue's and has been made; its planes then, for as long as the caller holds it. The frame's own data
-// isn't where the samples are.
-bool hevc_queue_frame(HevcQueue *q, const AVFrame *frame, HevcQueuePlane planes[3]);
-// How many frames the caller can hold without stopping the decoder, one it waits for not among them. Before the first
-// picture options.hold_least.
-int hevc_queue_held(HevcQueue *q);
+// Until the frame is whole: 0, or an AVERROR if it has not been made. Before that a frame's data point nowhere; after 0 they are the
+// picture of 8 bits, and so is its format.
+int hevc_queue_wait(HevcQueue *q, AVFrame *frame);
+// Whether the frame is the queue's and has been waited for; its planes then, for as long as the caller holds it. Also after
+// hevc_queue_close.
+bool hevc_queue_owns(HevcQueue *q, const AVFrame *frame, HevcQueuePlane planes[3]);
 // The pictures handed to the GPU from now on go without the loop filter, or with it again. They aren't the standard's then.
 void hevc_queue_skip_filter(HevcQueue *q, bool skip);
 // Why the stream can't be decoded this way, an AVERROR, or 0: its pictures are of a kind the records or the lists don't take,

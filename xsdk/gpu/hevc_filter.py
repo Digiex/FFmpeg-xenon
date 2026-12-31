@@ -7,8 +7,8 @@ picture and writes the frame, so it has no order.
 Entries of the place shaders: x | y << 16, of an 8x8 block of luma, or of two 4x4 cells side by side of a chroma plane in cells,
 with 1 << 15 for Cr. SAO's: hevc_records.h's HevcSao, three a block.
 """
-from compute import Shader, above, absolute, choose, clamp, equal, floor, high, pack, transpose
-from hevc_common import DEPTH, EXTENT, PLANES, SHIFTS, SIZE, element, put, sample, split
+from compute import Shader, above, absolute, choose, clamp, equal, floor, high, low, pack, transpose
+from hevc_common import DEPTH, EXTENT, OUT, PLANES, SHIFTS, SIZE, element, put, sample, split
 
 UNITS, OFFSETS, _, PICTURE = range(4)
 
@@ -183,6 +183,18 @@ def border():
     return s
 
 
+def show():
+    """32x4 samples of a frame's plane as 8 bits, rounded. Entries: the frame's element | the element of four bytes. PLANES: the two
+    planes' elements a row."""
+    s = Shader()
+    entry = s.fetch(UNITS, s.index, "32_32", 2)
+    for r in range(4):
+        for half in (0, 4):
+            v = [element(s, PICTURE, entry.x + r * PLANES.x, half + k) for k in range(4)]
+            s.export4(entry.y + r * PLANES.y + half, OUT, [low(floor(n * DEPTH.zzzz + 0.5), 255).wzyx for n in v])
+    return s
+
+
 CLASSES = ((1, 0), (0, 1), (1, 1), (-1, 1))
 
 
@@ -198,3 +210,4 @@ def shaders():
         for k, step in enumerate(CLASSES):
             yield f"{name}_edges{k}", place(c, step)
     yield "border", border()
+    yield "show", show()

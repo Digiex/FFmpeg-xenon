@@ -20,13 +20,13 @@
 
 enum { MOST_PACKETS = 2000, WANTED = 256 };
 
-int play_hold = 4, play_more;
+int play_hold = 4, play_frames = HEVC_QUEUE_FRAMES;
 static bool parse_only, expect_refusal;
 
 static HevcQueue queue;
 static AVPacket *packets[MOST_PACKETS];
 static int packet_count, closed_count;
-static AVFrame *held[HEVC_QUEUE_SLOTS];
+static AVFrame *held[HEVC_QUEUE_FRAMES];
 static unsigned held_first, held_last;
 
 static double now_ms(void)
@@ -42,9 +42,9 @@ static void closed(void *opaque)
 	__atomic_add_fetch(&closed_count, 1, __ATOMIC_SEQ_CST);
 }
 
-static bool open_queue(int threads, int hold)
+static bool open_queue(int threads)
 {
-	const HevcQueueOptions options = { .pictures = threads + 2, .hardware_thread = 5, .hold = hold, .hold_least = 2, .closed = closed };
+	const HevcQueueOptions options = { .pictures = threads + 2, .hardware_thread = 5, .frames = play_frames, .closed = closed };
 	return hevc_queue_open(&queue, &options);
 }
 
@@ -62,22 +62,23 @@ static int shown_wrong;
 
 static int rows_wrong(const AVFrame *a, const AVFrame *b)
 {
-	static uint16_t line[4096 + 64], own[4096 + 64];
+	static uint8_t line[4096 + 64], own[4096 + 64];
+	const int bits = queue.bits, half = bits > 8 ? 1 << (bits - 9) : 0;
 	HevcQueuePlane planes[3];
 	int wrong = 0;
-	if (!hevc_queue_frame(&queue, a, planes))
+	if (!hevc_queue_owns(&queue, a, planes))
 		return -2;
 	for (int c = 0; c < 3; c++) {
 		const int width = c ? (b->width + 1) / 2 : b->width, height = c ? (b->height + 1) / 2 : b->height;
 		for (int y = 0; y < height; y++) {
-			const volatile uint32_t *const from = planes[c].memory + (planes[c].border_y + y) * (planes[c].pitch / 4) + planes[c].border_x / 2;
-			const int odd = planes[c].border_x & 1;
+			const volatile uint32_t *const from = planes[c].memory + (planes[c].above + y) * (planes[c].pitch / 4);
 			const uint8_t *const row = b->data[c] + y * b->linesize[c];
 			for (int x = 0; x < width; x++) {
-				own[x] = from[(x + odd) / 2] >> ((x + odd) & 1 ? 0 : 16);
-				line[x] = queue.gpu.bits > 8 ? ((const uint16_t *)row)[x] : row[x];
+				const int at = planes[c].left + x, v = bits > 8 ? (((const uint16_t *)row)[x] + half) >> (bits - 8) : row[x];
+				own[x] = from[at / 4] >> 8 * (3 - at % 4);
+				line[x] = v > 255 ? 255 : v;
 			}
-			if (!memcmp(line, own, width * 2))
+			if (!memcmp(line, own, width))
 				continue;
 			if (!wrong++ && shown_wrong++ < 4) {
 				int x = 0;
@@ -93,11 +94,11 @@ static int rows_wrong(const AVFrame *a, const AVFrame *b)
 static void let_go(unsigned keep)
 {
 	while (held_last - held_first > keep)
-		av_frame_free(&held[held_first++ % HEVC_QUEUE_SLOTS]);
+		av_frame_free(&held[held_first++ % HEVC_QUEUE_FRAMES]);
 }
 
 typedef struct {
-	int shown, wrong, failed;
+	int shown, wrong, failed, own;      // own: FFmpeg's, which leaves some out where a clip starts within a stream
 } Result;
 
 // Decodes packets first to last. With the queue each frame is waited for, held as long as may be, and compared with own's.
@@ -117,6 +118,7 @@ static double decode(AVCodecContext *c, AVCodecContext *own, int first_packet, i
 				break;
 			}
 			wanted[last++ % WANTED] = more;
+			r->own++;
 		}
 		for (AVFrame *frame; (frame = av_frame_alloc());) {
 			if (avcodec_receive_frame(c, frame) < 0) {
@@ -140,8 +142,8 @@ static double decode(AVCodecContext *c, AVCodecContext *own, int first_packet, i
 				av_frame_free(&next);
 			}
 			r->shown++;
-			held[held_last++ % HEVC_QUEUE_SLOTS] = frame;
-			let_go(hevc_queue_held(&queue) - 1 + play_more);    // the next one waited for makes it all
+			held[held_last++ % HEVC_QUEUE_FRAMES] = frame;
+			let_go(play_hold - 1);  // the next one waited for makes it all
 		}
 	}
 	if (drain)
@@ -181,8 +183,8 @@ static void unload(AVFormatContext **format)
 static void report(const char *name, int threads, int shown)
 {
 	const double n = shown ? shown : 1;
-	xsdk_log_write("  %d frames of %.1f MB, %d at most in use, %d for the caller; waited: %.2f ms for one, FFmpeg's threads %.2f to begin, %.2f for records",
-		queue.slots, queue.gpu.frame_bytes / 1048576.0, queue.most_slots, queue.held, queue.slot_ms / n, queue.begin_ms / n, queue.chunk_ms / n);
+	xsdk_log_write("  %d references of %.1f MB, %d at most in use, and %d of %.1f MB to show; waited: %.2f ms for one, FFmpeg's threads %.2f to begin,"
+		" %.2f for records", queue.slots, queue.gpu.frame_bytes / 1048576.0, queue.most_used[0], queue.most_used[1], queue.shown.bytes / 1048576.0, queue.slot_ms / n, queue.begin_ms / n, queue.chunk_ms / n);
 	xsdk_log_write("  chunks used of units, transforms, cells, intra: %d of %d, %d of %d, %d of %d, %d of %d; %s, %d threads",
 		queue.pools[0].chunks - queue.pools[0].least_free, queue.pools[0].chunks, queue.pools[1].chunks - queue.pools[1].least_free, queue.pools[1].chunks,
 		queue.pools[2].chunks - queue.pools[2].least_free, queue.pools[2].chunks, queue.pools[3].chunks - queue.pools[3].least_free, queue.pools[3].chunks, name, threads);
@@ -200,7 +202,7 @@ bool play(const char *path, int limit, int threads, bool verify, char *text, int
 	int refused = 0, errors = 0;
 	bool opened = load(path, limit, &format, &p);
 	if (opened && !verify) {
-		opened = open_queue(threads, play_hold) && (c = context_for(p, threads));
+		opened = open_queue(threads) && (c = context_for(p, threads));
 		if (opened) {
 			queue.parse_alone = true;
 			hevc_queue_attach(&queue, c);
@@ -220,7 +222,7 @@ bool play(const char *path, int limit, int threads, bool verify, char *text, int
 			own_ms = decode(c, NULL, 0, packet_count < 120 ? packet_count : 120, false, true, &alone);
 		avcodec_free_context(&c);
 	}
-	if (opened && (opened = open_queue(threads, play_hold))) {
+	if (opened && (opened = open_queue(threads))) {
 		opened = (c = context_for(p, threads));
 		if (opened) {
 			hevc_queue_attach(&queue, c);
@@ -243,8 +245,9 @@ bool play(const char *path, int limit, int threads, bool verify, char *text, int
 		hevc_queue_close(&queue);
 	}
 	snprintf(text, text_bytes, "%.60s, %d threads%s: %d frames of %d, %d wrong, %d failed, %d errors, refused %d", name, threads,
-		verify ? ", against FFmpeg" : " at once", r.shown, packet_count, r.wrong, r.failed, errors, refused);
-	const bool good = expect_refusal ? opened && refused && !r.wrong : opened && !refused && r.shown == packet_count && !r.wrong && !r.failed && !errors;
+		verify ? ", against FFmpeg" : " at once", r.shown, verify ? r.own : parsed.shown, r.wrong, r.failed, errors, refused);
+	const int expected = verify ? r.own : parsed.shown;
+	const bool good = expect_refusal ? opened && refused && !r.wrong : opened && !refused && r.shown && r.shown == expected && !r.wrong && !r.failed && !errors;
 	unload(&format);
 	return good;
 }
@@ -268,7 +271,7 @@ bool abuse(const char *path, int limit, int threads, char *text, int text_bytes)
 	Result sought = { 0 }, damaged = { 0 };
 	const int before = closed_count;
 	int substitutes = 0, refused = 0, left = 0;
-	bool opened = load(path, limit, &format, &p) && open_queue(threads, play_hold) && (c = context_for(p, threads)) && (own = context_for(p, 1));
+	bool opened = load(path, limit, &format, &p) && open_queue(threads) && (c = context_for(p, threads)) && (own = context_for(p, 1));
 	if (opened) {
 		hevc_queue_attach(&queue, c);
 		opened = avcodec_open2(c, decoder, NULL) >= 0 && avcodec_open2(own, decoder, NULL) >= 0;
@@ -308,7 +311,7 @@ bool abuse(const char *path, int limit, int threads, char *text, int text_bytes)
 }
 
 #ifdef PLAY_MAIN
-// play <play|parse|verify|refuse|abuse> <pictures> <threads> <clip>; HOLD: frames held at once, MORE: beyond what the queue allows
+// play <play|parse|verify|refuse|abuse> <pictures> <threads> <clip>; HOLD: frames held at once, FRAMES: the most the queue may have
 int main(int count, char **args)
 {
 	static char text[400];
@@ -320,8 +323,8 @@ int main(int count, char **args)
 		play_hold = atoi(getenv("HOLD"));
 	parse_only = args[1][1] == 'a';
 	expect_refusal = args[1][0] == 'r';
-	if (getenv("MORE"))
-		play_more = atoi(getenv("MORE"));
+	if (getenv("FRAMES"))
+		play_frames = atoi(getenv("FRAMES"));
 	const bool good = args[1][0] == 'a' ? abuse(args[4], limit, threads, text, sizeof(text)) : play(args[4], limit, threads, args[1][0] != 'p', text, sizeof(text));
 	xsdk_log_write("%s: %s; %d faults", good && !pc_gpu.faults ? "PASS" : "FAIL", text, pc_gpu.faults);
 	return !good || pc_gpu.faults;
