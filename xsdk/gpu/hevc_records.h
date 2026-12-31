@@ -49,14 +49,17 @@ typedef struct HevcUnit {
 #define HEVC_WHERE_LOG2(where) (((where) >> 20 & 3) + 2)
 
 enum { HEVC_DCT, HEVC_DST, HEVC_SKIP };     /* bits 24-25 of HevcTransform.where: the transform; SKIP: none */
-#define HEVC_DC_ONLY (1u << 26)
+#define HEVC_DC_ONLY (1u << 26)            /* with HEVC_DCT alone */
+#define HEVC_OF_INTRA (1u << 27)            /* of a block with intra prediction */
 
 /* A transform block with coefficients other than 0. */
 typedef struct HevcTransform {
-    uint32_t where;     /* and bits 22-23 the plane, 24-26 above */
+    uint32_t where;     /* and bits 22-23 the plane, 24-27 above */
     uint32_t cell;      /* number of its first HevcCell; with HEVC_DC_ONLY the one coefficient, an int32_t */
-    uint32_t mask[2];   /* its 4x4 groups with coefficients, bit row * (size / 4) + column of the 64: their cells follow
-                           each other in the order of the bits, [0] the first 32 */
+    uint32_t rows;      /* for each column of 4x4 groups, four bits from the lowest on: how many of its groups have
+                           cells, from the top on. Column after column, the cells follow each other. 1, 2, 4 or 8, and so is
+                           the number of columns that have any: what is empty among them has cells of zeros. In a block of
+                           8x8 it is one cell or all four */
 } HevcTransform;
 
 /* 4x4 coefficients, scaled (8.6.4.2), row * 4 + column. */
@@ -71,7 +74,7 @@ typedef struct HevcIntra {
                            luma or 2 chroma samples */
     uint16_t level;     /* from 1. What it needs is there once the blocks of lower levels are whole, with their residuals,
                            and everything that isn't intra */
-    uint16_t pad;
+    uint16_t residual;  /* 1: a transform block belongs to it; for Cr 2 */
 } HevcIntra;
 
 /* An edge's 4 lines to filter. Bits 0-18 are its place, luma (or the chroma plane, for chroma) x and y of its first
@@ -102,7 +105,7 @@ typedef struct HevcSlice {
 } HevcSlice;
 
 typedef char hevc_check_unit[sizeof(HevcUnit) == 16 ? 1 : -1];
-typedef char hevc_check_transform[sizeof(HevcTransform) == 16 ? 1 : -1];
+typedef char hevc_check_transform[sizeof(HevcTransform) == 12 ? 1 : -1];
 typedef char hevc_check_intra[sizeof(HevcIntra) == 12 ? 1 : -1];
 typedef char hevc_check_sao[sizeof(HevcSao) == 8 ? 1 : -1];
 #endif

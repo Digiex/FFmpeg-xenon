@@ -165,7 +165,7 @@ class Shader:
 
     def __init__(self):
         self.index = Value(Node("index", ())).x
-        self.exports = []
+        self.asked = []          # exports and what want() has, in order
 
     def fetch(self, stream, index, layout, stride, offset=0, signed=False, swizzle=None):
         """The element of a stream at dword index * stride + offset; whole numbers unless the layout is a FLOAT one."""
@@ -176,7 +176,12 @@ class Shader:
     def export4(self, index, stream, values, groups=1):
         """Writes elements index to index + 3. groups: how many groups of four elements from an even one they touch."""
         assert 1 <= len(values) <= 4
-        self.exports.append(Node("export", [as_value(index), stream] + [as_value(v) for v in values], groups=groups))
+        self.asked.append(Node("export", [as_value(index), stream] + [as_value(v) for v in values], groups=groups))
+
+    def want(self, v):
+        """Has v made here, in the order of these calls and of the exports: sums as their terms come in, say, so that
+        those don't all wait in registers."""
+        self.asked.append(v.node)
 
     # Compiling, step by step.
 
@@ -191,7 +196,7 @@ class Shader:
             for v in node.sources:
                 visit(v.node)
             order.append(node)
-        for node in self.exports:
+        for node in self.asked:
             visit(node)
         return order
 
@@ -225,6 +230,37 @@ class Shader:
                     a, b = (Value(f.node, [f.swizzle[k] for k in v.swizzle], f.negate) for f in v.node.sources)
                     node.name, node.sources = "mad", [-a if v.negate else a, b, node.sources[1 - i]]
                     break
+
+    def as_c(self, name):
+        """The shader as a C function for tests/hevcgpu/pc's stand-in of the graphics chip. After compile()."""
+        lines, names = [], {}
+
+        def text(v):
+            node, s = v.node, v.swizzle
+            if node.name == "literal":
+                n = [node.more["numbers"][k] * (-1 if v.negate else 1) for k in s]
+                return "_mm_setr_ps(" + ", ".join(f"{float(x)!r}f" for x in n) + ")"
+            t = f"_mm_loadu_ps(e->constants[{node.more['register']}])" if node.name == "constant" else names[id(node)]
+            if tuple(s) != (0, 1, 2, 3):
+                t = f"_mm_shuffle_ps({t}, {t}, _MM_SHUFFLE({s[3]}, {s[2]}, {s[1]}, {s[0]}))"
+            return f"pc_negate({t})" if v.negate else t
+        for node in self._order():
+            if node.name in ("literal", "constant"):
+                continue
+            t = [text(v) for v in node.sources]
+            if node.name == "export":
+                lines.append(f"\tpc_export(e, {t[0]}, {t[1]}, {len(t) - 2}, (__m128[]){{ {', '.join(t[2:])} }});")
+                continue
+            names[id(node)] = f"v{len(names)}"
+            more = node.more
+            if node.name == "index":
+                value = "_mm_set1_ps(index)"
+            elif node.name == "fetch":
+                value = f"pc_fetch_{more['layout']}(e, {more['stream']}, {t[0]}, {more['stride']}, {more['offset']}, {int(more['signed'])})"
+            else:
+                value = f"pc_{node.name}({', '.join(t)})"
+            lines.append(f"\tconst __m128 {names[id(node)]} = {value};")
+        return f"static void {name}(PcGpu *e, float index)\n{{\n" + "\n".join(lines) + "\n}\n"
 
     def compile(self, literals):
         order = self._order()

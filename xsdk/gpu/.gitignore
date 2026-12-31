@@ -2,3 +2,6 @@ __pycache__/
 h264_shaders.h
 h264_shaders.h.new
 h264_shaders.log
+hevc_shaders.h
+hevc_shaders.h.new
+hevc_shaders.log

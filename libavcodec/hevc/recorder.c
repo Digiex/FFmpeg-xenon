@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include "libavutil/error.h"
+#include "libavutil/intreadwrite.h"
 #include "libavutil/macros.h"
 #include "libavutil/mem.h"
 
@@ -361,53 +362,72 @@ void ff_hevc_recorder_intra(const HEVCLocalContext *lc, const HEVCPPS *pps, int 
     out->left  = left;
     out->up    = up;
     out->level = level;
-    out->pad   = 0;
+    out->residual = 0;
+    g->intra[chroma] = out;
 }
 
-void ff_hevc_recorder_transform(const HEVCContext *s, const int16_t *coeffs, int x0, int y0, int log2_size, int plane,
+void ff_hevc_recorder_transform(const HEVCLocalContext *lc, const int16_t *coeffs, int x0, int y0, int log2_size, int plane,
                                 int kind, int last)
 {
-    HEVCRecording *const g = s->recording;
+    HEVCRecording *const g = lc->parent->recording;
     HEVCRecorderPicture *const p = &g->picture;
-    const int size = 1 << log2_size, groups = last + 1;
-    HevcTransform t = { HEVC_WHERE(x0 >> !!plane, y0 >> !!plane, log2_size) | plane << 22 | kind << 24 };
-    HEVCRecorderPool *const cells = &p->pools[HEVC_POOL_CELLS];
+    const int size = 1 << log2_size, groups = last + 1, intra = lc->cu.pred_mode == MODE_INTRA;
+    HevcTransform t = { HEVC_WHERE(x0 >> !!plane, y0 >> !!plane, log2_size) | plane << 22 | kind << 24 | (intra ? HEVC_OF_INTRA : 0) };
     int64_t n;
 
-    if (last < 0) {
-        if (!coeffs[0])
-            return;
-        t.where |= HEVC_DC_ONLY;
-        t.cell   = coeffs[0];
-    } else {
-        HevcCell *out;
-        int count = 0;
-
-        n = room(g, HEVC_POOL_CELLS, groups * groups);
+    if (last < 0 && !coeffs[0])
+        return;
+    if (last < 0 && kind != HEVC_DCT) {     // a block of 4x4, with a cell as any
+        n = room(g, HEVC_POOL_CELLS, 1);
         if (n < 0)
             return;
         t.cell = n;
-        out = (HevcCell *)cells->data + n;
-        for (int y = 0; y < groups; y++)
-            for (int x = 0; x < groups; x++) {
-                const int16_t *const in = coeffs + (y * size + x) * 4;
-                const int bit = y * (size >> 2) + x;
-                uint64_t rows[4];
+        t.rows = 1;
+        ((HevcCell *)p->pools[HEVC_POOL_CELLS].data)[n] = (HevcCell){ { coeffs[0] } };
+    } else if (last < 0) {
+        t.where |= HEVC_DC_ONLY;
+        t.cell   = coeffs[0];
+    } else {
+        uint8_t rows[8] = { 0 };    // of each column, up to its last with a coefficient
+        int columns = 0, count = 0;
+        HevcCell *out;
 
-                for (int i = 0; i < 4; i++)
-                    memcpy(&rows[i], in + i * size, 8);
-                if (!(rows[0] | rows[1] | rows[2] | rows[3]))
-                    continue;
-                memcpy(out[count++].v, rows, 32);
-                t.mask[bit >> 5] |= 1u << (bit & 31);
+        for (int x = 0; x < groups; x++) {
+            for (int y = groups - 1; y >= 0 && !rows[x]; y--) {
+                const int16_t *const in = coeffs + (y * size + x) * 4;
+
+                if (AV_RN64(in) | AV_RN64(in + size) | AV_RN64(in + 2 * size) | AV_RN64(in + 3 * size))
+                    rows[x] = y + 1;
             }
-        cells->count = n + count;       // the rest is the next one's
-        if (!count)
+            if (rows[x])
+                columns = x + 1;
+        }
+        if (!columns)
             return;
+        if (size == 8 && (columns > 1 || rows[0] > 1))
+            columns = rows[0] = rows[1] = 2;
+        columns = columns > 4 ? 8 : columns > 2 ? 4 : columns;
+        for (int x = 0; x < columns; x++) {
+            rows[x] = rows[x] > 4 ? 8 : rows[x] > 2 ? 4 : FFMAX(rows[x], 1);
+            count  += rows[x];
+            t.rows |= (uint32_t)rows[x] << 4 * x;
+        }
+        n = room(g, HEVC_POOL_CELLS, count);
+        if (n < 0)
+            return;
+        t.cell = n;
+        out = (HevcCell *)p->pools[HEVC_POOL_CELLS].data + n;
+        for (int x = 0; x < columns; x++)
+            for (int y = 0; y < rows[x]; y++, out++)
+                for (int i = 0; i < 4; i++)
+                    AV_COPY64U(out->v + 4 * i, coeffs + (y * size + x) * 4 + i * size);
     }
     n = room(g, HEVC_POOL_TRANSFORMS, 1);
-    if (n >= 0)
-        ((HevcTransform *)p->pools[HEVC_POOL_TRANSFORMS].data)[n] = t;
+    if (n < 0)
+        return;
+    ((HevcTransform *)p->pools[HEVC_POOL_TRANSFORMS].data)[n] = t;
+    if (intra)
+        g->intra[!!plane]->residual |= plane == 2 ? 2 : 1;
 }
 
 void ff_hevc_recorder_end(HEVCContext *s, const HEVCLayerContext *l)

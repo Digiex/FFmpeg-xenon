@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.25)
+project(hevcgpu C)
+set(FFMPEG_XSDK "$ENV{HOME}/build/ffmpeg-xsdk" CACHE PATH "build_ffmpeg.sh's out folder")
+add_executable(hevcgpu main.c rebuild.c ../../gpu/hevc_gpu.c)
+set_target_properties(hevcgpu PROPERTIES C_STANDARD 17 C_EXTENSIONS ON)
+# -mstrict-align: the lists lie in uncached memory, where the console faults on a doubleword that isn't aligned.
+target_compile_options(hevcgpu PRIVATE -O2 -Wall -mstrict-align -fno-strict-aliasing -fno-tree-vectorize -fno-tree-slp-vectorize)
+target_include_directories(hevcgpu PRIVATE ../../.. "${FFMPEG_XSDK}")
+foreach(library avformat avcodec swresample avutil)
+	target_link_libraries(hevcgpu PRIVATE "${FFMPEG_XSDK}/lib${library}/lib${library}.a")
+endforeach()
+target_link_libraries(hevcgpu PRIVATE "${FFMPEG_XSDK}/lib/libz.a")
+xsdk_add_xex(hevcgpu TITLE_ID 0x48354750 NAME "HEVC on the GPU")

@@ -34,6 +34,7 @@ typedef struct HEVCRecording {
     uint16_t *levels[2];     ///< of what has been predicted, luma and chroma, for each 4x4 luma samples: 0 for inter
     int width, height;       ///< of those, in 4 luma samples
     int leveled;             ///< they're this picture's
+    HevcIntra *intra[2];     ///< the last one, luma and chroma
 } HEVCRecording;
 
 /** Whether the picture is recorded. */
@@ -61,7 +62,7 @@ void ff_hevc_recorder_unit(const HEVCContext *s, const MvField *mv, int x, int y
 void ff_hevc_recorder_intra(const HEVCLocalContext *lc, const HEVCPPS *pps, int x0, int y0, int log2_size, int chroma);
 /** kind: HEVC_DCT and so on. last: the highest row or column of 4x4 groups that can have a coefficient, or -1 if coeffs[0]
  *  is the only one there is, and the only one set. */
-void ff_hevc_recorder_transform(const HEVCContext *s, const int16_t *coeffs, int x0, int y0, int log2_size, int plane,
+void ff_hevc_recorder_transform(const HEVCLocalContext *lc, const int16_t *coeffs, int x0, int y0, int log2_size, int plane,
                                 int kind, int last);
 /** The picture's edges to filter, in filter.c. */
 void ff_hevc_recorder_edges(const HEVCContext *s, const HEVCLayerContext *l, HevcEdge *edges, uint32_t *counts);

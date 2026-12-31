@@ -127,12 +127,10 @@ static void residual(const HevcPicture *in, const HevcTransform *t, int16_t *pla
 	if (t->where & HEVC_DC_ONLY)
 		coeffs[0][0] = (int32_t)t->cell;
 	else
-		for (int bit = 0; bit < 64; bit++)
-			if (t->mask[bit >> 5] >> (bit & 31) & 1) {
+		for (int column = 0; column < size / 4; column++)
+			for (uint32_t row = 0; row < (t->rows >> 4 * column & 15); row++, cell++)
 				for (int i = 0; i < 16; i++)
-					coeffs[bit / (size / 4) * 4 + i / 4][bit % (size / 4) * 4 + i % 4] = cell->v[i];
-				cell++;
-			}
+					coeffs[row * 4 + i / 4][column * 4 + i % 4] = cell->v[i];
 	plane += HEVC_WHERE_Y(t->where) * stride + HEVC_WHERE_X(t->where);
 	if (kind == HEVC_SKIP) {
 		for (int y = 0; y < size; y++)
@@ -367,6 +365,14 @@ static int offsets(const HevcPicture *in, HevcPlanes *out)
 	return 0;
 }
 
+void (*hevc_rebuild_after)(int stage, const HevcPlanes *now, int16_t *const *residual);
+
+static void after(int stage, const HevcPlanes *now, int16_t *const *residual)
+{
+	if (hevc_rebuild_after)
+		hevc_rebuild_after(stage, now, residual);
+}
+
 int hevc_rebuild(const HevcPicture *in, HevcPlanes *out, const HevcPlanes *const *references)
 {
 	const int width = out->width, most = (1 << in->head->bits) - 1;
@@ -388,6 +394,8 @@ int hevc_rebuild(const HevcPicture *in, HevcPlanes *out, const HevcPlanes *const
 		error = predict(in, out, references);
 	for (int c = 0; c < 3 && !error; c++)
 		add(out->plane[c], rest[c], width >> !!c, width >> !!c, out->height >> !!c, most);
+	if (!error)
+		after(HEVC_AFTER_MOTION, out, rest);
 	// The blocks of a level in any order, here the other way round.
 	for (int level = 1; level <= in->head->levels && !error; level++)
 		for (int i = in->intra_count - 1; i >= 0; i--)
@@ -395,7 +403,9 @@ int hevc_rebuild(const HevcPicture *in, HevcPlanes *out, const HevcPlanes *const
 				for (int c = in->intras[i].where >> 22 & 1, k = c ? 2 : 1; k > 0; k--, c++)
 					intra(in->head, &in->intras[i], out->plane[c], width >> !!c, rest[c]);
 	if (!error) {
+		after(HEVC_AFTER_INTRA, out, rest);
 		filter(in, out);
+		after(HEVC_AFTER_FILTER, out, rest);
 		if (in->head->flags & HEVC_HEAD_SAO)
 			error = offsets(in, out);
 	}

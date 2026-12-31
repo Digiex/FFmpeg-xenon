@@ -1,0 +1,366 @@
+// Whole pictures: each clip of samples/list.txt is decoded by FFmpeg on one thread, which writes the records beside its own
+// pictures, and the graphics chip's frame, made from the records and from its own frames before, has to be FFmpeg's, with its
+// borders. A frame that isn't is made once more a pass at a time, against rebuild.c, to say which one it was.
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+
+#include <xsdk/gpu.h>
+#include <xsdk/kernel.h>
+#include <xsdk/log.h>
+
+#include "../../../libavcodec/hevc_recorder.h"
+#include "../../gpu/hevc_gpu.h"
+#include "rebuild.h"
+
+enum { NUMBERS = 24, SHOWN = 8 };
+
+static const size_t SIZES[HEVC_POOLS] = { sizeof(HevcUnit), sizeof(HevcTransform), sizeof(HevcCell), sizeof(HevcIntra) };
+
+static HevcGpu gpu;
+static HevcGpuWork work;
+static HevcGpuRecords records;
+static struct {
+	HevcSlice *slices;
+	HevcSao (*saos)[3];
+	void *pools[HEVC_POOLS];
+	uint32_t limits[HEVC_POOLS];
+} memory;
+static bool taken[NUMBERS], stopped, opened;
+static int checks, failures, pictures, wrong, refused, reasons, errors, shown;
+static double stage_ms[HEVC_GPU_CLOCKS], lists_ms, draws, barriers, list_kb;
+
+static double now_ms(void)
+{
+	struct timespec now;
+	(void)clock_gettime(CLOCK_MONOTONIC, &now);
+	return now.tv_sec * 1000.0 + now.tv_nsec / 1e6;
+}
+
+static void check(bool good, const char *what)
+{
+	checks++;
+	failures += !good;
+	xsdk_log_write("%s: %s", good ? "PASS" : "FAIL", what);
+}
+
+static void give_back(void *opaque, uint8_t *data)
+{
+	(void)opaque;
+	taken[*data] = false;
+	free(data);
+}
+
+static int get_buffer(AVCodecContext *c, AVFrame *frame, int flags)
+{
+	const int error = avcodec_default_get_buffer2(c, frame, flags);
+	uint8_t *const number = malloc(1);
+	for (*number = 0; *number < NUMBERS - 1 && taken[*number]; ++*number)
+		;
+	taken[*number] = true;
+	frame->opaque_ref = av_buffer_create(number, 1, give_back, NULL, 0);
+	return error;
+}
+
+static int number_of(void *opaque, const AVFrame *frame)
+{
+	(void)opaque;
+	return frame->opaque_ref ? *frame->opaque_ref->data : -1;
+}
+
+static bool open_all(const HevcHead *head)
+{
+	const int width = head->width, height = head->height, cells = width * height / 16;
+	const uint32_t limits[HEVC_POOLS] = { cells, cells * 3 / 2, cells * 3 / 2 + 64, cells * 5 / 4 };
+	if (!hevc_gpu_open(&gpu, width, height, head->bits) || !hevc_gpu_open_work(&gpu, &work, gpu.blocks * 54))
+		return false;
+	memcpy(memory.limits, limits, sizeof(limits));
+	records.cell_bytes = limits[HEVC_POOL_CELLS] * 32;
+	records.edge_bytes = hevc_recorder_edges(width, height) * 4;
+	records.cells = xsdk_gpu_alloc(records.cell_bytes);
+	records.edges = xsdk_gpu_alloc(records.edge_bytes);
+	bool good = records.cells && records.edges;
+	for (int i = 0; i < HEVC_POOLS; i++)
+		good = (memory.pools[i] = i == HEVC_POOL_CELLS ? (void *)records.cells : malloc(limits[i] * SIZES[i])) && good;
+	memory.slices = malloc(HEVC_RECORD_SLICES * sizeof(HevcSlice));
+	memory.saos = malloc((width / 16 + 1) * (height / 16 + 1) * sizeof(*memory.saos));
+	return good && memory.slices && memory.saos;
+}
+
+static void close_all(void)
+{
+	for (int i = 0; i < HEVC_POOLS; i++)
+		if (i != HEVC_POOL_CELLS)
+			free(memory.pools[i]);
+	free(memory.slices);
+	free(memory.saos);
+	if (records.cells)
+		xsdk_gpu_free(records.cells);
+	if (records.edges)
+		xsdk_gpu_free(records.edges);
+	for (int i = 0; i < NUMBERS; i++)
+		if (gpu.frames[i])
+			xsdk_gpu_free(gpu.frames[i]);
+	hevc_gpu_close_work(&work);
+	hevc_gpu_close(&gpu);
+	memset(&memory, 0, sizeof(memory));
+	memset(&records, 0, sizeof(records));
+}
+
+static int begin(void *opaque, HEVCRecorderPicture *p)
+{
+	(void)opaque;
+	if (stopped || (!opened && !(opened = open_all(&p->head)))) {
+		stopped = true;
+		return AVERROR(ENOMEM);
+	}
+	p->slices = memory.slices;
+	p->saos = memory.saos;
+	p->edges = (HevcEdge *)records.edges;
+	for (int i = 0; i < HEVC_POOLS; i++)
+		p->pools[i] = (HEVCRecorderPool){ memory.pools[i], 0, memory.limits[i] };
+	return 0;
+}
+
+static int width_of(int c) { return gpu.width >> !!c; }
+static int height_of(int c) { return gpu.height >> !!c; }
+static int rows_of(int c) { return c ? HX_CHROMA_ROWS : HX_PAD; }
+
+static volatile uint32_t *row_of(int number, int c, int y)
+{
+	const uint32_t first = c == 0 ? gpu.luma_first : c == 1 ? gpu.cb_first : gpu.cr_first;
+	return gpu.frames[number] + ((int)first + y * (int)(c ? gpu.chroma_pitch : gpu.luma_pitch) - 2 * HX_PAD) / 4;
+}
+
+static uint16_t line[4096 + 64], own[4096 + 64];
+
+// A row of FFmpeg's with what lies beside it.
+static int make_line(const AVFrame *frame, int c, int y)
+{
+	const int width = width_of(c), at = hx_clamp(y, 0, height_of(c) - 1);
+	const uint8_t *const row = frame->data[c] + at * frame->linesize[c];
+	if (gpu.bits > 8)
+		memcpy(line + HX_PAD, row, width * 2);
+	else
+		for (int x = 0; x < width; x++)
+			line[HX_PAD + x] = row[x];
+	for (int x = 0; x < HX_PAD; x++) {
+		line[x] = line[HX_PAD];
+		line[HX_PAD + width + x] = line[HX_PAD + width - 1];
+	}
+	return width + 2 * HX_PAD;
+}
+
+static bool compare(const AVFrame *frame, int number)
+{
+	int rows = 0;
+	for (int c = 0; c < 3; c++)
+		for (int y = -rows_of(c); y < height_of(c) + rows_of(c); y++) {
+			const int n = make_line(frame, c, y);
+			volatile const uint32_t *const from = row_of(number, c, y);
+			for (int i = 0; i < n / 2; i++)
+				((uint32_t *)own)[i] = from[i];
+			if (!memcmp(own, line, n * 2))
+				continue;
+			if (!rows++ && shown < SHOWN) {
+				int x = 0;
+				while (own[x] == line[x])
+					x++;
+				xsdk_log_write("  picture %d, plane %d, %d,%d: %d, not %d", pictures, c, x - HX_PAD, y, own[x], line[x]);
+			}
+		}
+	if (rows && shown++ < SHOWN)
+		xsdk_log_write("  picture %d: %d rows wrong", pictures, rows);
+	return !rows;
+}
+
+static void store(const AVFrame *frame, int number)
+{
+	for (int c = 0; c < 3; c++)
+		for (int y = -rows_of(c); y < height_of(c) + rows_of(c); y++) {
+			const int n = make_line(frame, c, y);
+			volatile uint32_t *const to = row_of(number, c, y);
+			for (int i = 0; i < n / 2; i++)
+				to[i] = ((const uint32_t *)line)[i];
+		}
+	xsdk_gpu_invalidate(xsdk_gpu_address(gpu.frames[number]), gpu.frame_bytes);
+}
+
+static bool finish(int stages)
+{
+	return hevc_gpu_draw(&gpu, &work, &records, stages) && NT_SUCCESS(xsdk_gpu_wait(xsdk_gpu_fence(), 600000));
+}
+
+static bool found;
+
+static void after(int stage, const HevcPlanes *now, int16_t *const *residual)
+{
+	static const char *const names[] = { "prediction", "intra", "the loop filter" };
+	int count = 0;
+	(void)residual;
+	if (found || !finish(HEVC_GPU_PREDICT << stage))
+		return;
+	if (stage == HEVC_AFTER_MOTION && records.lists.intra_count)
+		return;     // where there is intra nothing is right yet: see the next
+	for (int c = 0; c < 3; c++)
+		for (int y = 0; y < height_of(c); y++)
+			for (int x = 0; x < width_of(c); x++) {
+				const uint32_t at = ((hx_cell(&work.lists, c, x / 4, y / 4) & 0xFFFFFF) + y % 4) * 4 + x % 4;
+				const int got = gpu.picture[at / 2] >> (at & 1 ? 0 : 16) & 0xFFFF, want = now->plane[c][y * width_of(c) + x];
+				if (got != want && count++ < 6)
+					xsdk_log_write("    after %s: plane %d, %d,%d: %d, not %d", names[stage], c, x, y, got, want);
+			}
+	xsdk_log_write("    after %s: %d samples wrong", names[stage], count);
+	found = count;
+}
+
+static void diagnose(const HEVCRecorderPicture *p)
+{
+	const HxRecords *const r = &records.lists;
+	HevcPlanes made[NUMBERS] = { { 0 } }, out;
+	const HevcPlanes *references[256] = { 0 };
+	HevcEdge *const edges = malloc(records.edge_bytes);
+	HevcCell *const cells = malloc(p->pools[HEVC_POOL_CELLS].count * 32 + 32);
+	hevc_planes_open(&out, gpu.width, gpu.height);
+	for (uint32_t i = 0; i < r->unit_count; i++)
+		for (int list = 0; list < 2; list++) {
+			const int n = r->units[i].ref[list];
+			if (n >= NUMBERS || made[n].plane[0] || hevc_planes_open(&made[n], gpu.width, gpu.height))
+				continue;
+			references[n] = &made[n];
+			for (int c = 0; c < 3; c++)
+				for (int y = 0; y < height_of(c); y++) {
+					volatile const uint32_t *const from = row_of(n, c, y) + HX_PAD / 2;
+					for (int x = 0; x < width_of(c); x++)
+						made[n].plane[c][y * width_of(c) + x] = from[x / 2] >> (x & 1 ? 0 : 16);
+				}
+		}
+	for (uint32_t i = 0; i < records.edge_bytes / 4; i++)
+		edges[i] = records.edges[i];
+	for (uint32_t i = 0; i < p->pools[HEVC_POOL_CELLS].count * 8; i++)
+		((uint32_t *)cells)[i] = records.cells[i];
+	const HevcPicture in = { &r->head, r->slices, r->saos, edges, r->units, r->transforms, cells, r->intras, r->unit_count, r->transform_count, r->intra_count };
+	found = false;
+	hevc_rebuild_after = after;
+	(void)hevc_rebuild(&in, &out, references);
+	hevc_rebuild_after = NULL;
+	if (!found)
+		xsdk_log_write("    on its way into the frame, then");
+	for (int i = 0; i < NUMBERS; i++)
+		hevc_planes_close(&made[i]);
+	hevc_planes_close(&out);
+	free(edges);
+	free(cells);
+}
+
+static void end(void *opaque, int poc, const AVFrame *frame, const HEVCRecorderPicture *p)
+{
+	(void)opaque;
+	(void)poc;
+	if (stopped)
+		return;
+	if (p->error) {
+		errors++;
+		return;
+	}
+	if (!gpu.frames[p->number] && !(gpu.frames[p->number] = xsdk_gpu_alloc(gpu.frame_bytes))) {
+		xsdk_log_write("  no memory for frame %d", p->number);
+		stopped = true;
+		return;
+	}
+	records.lists = (HxRecords){ p->head, memory.slices, (const HevcSao (*)[3])memory.saos, memory.pools[HEVC_POOL_UNITS], memory.pools[HEVC_POOL_TRANSFORMS],
+		memory.pools[HEVC_POOL_INTRAS], p->pools[HEVC_POOL_UNITS].count, p->pools[HEVC_POOL_TRANSFORMS].count, p->pools[HEVC_POOL_INTRAS].count };
+	const double start = now_ms();
+	const int reason = hevc_gpu_prepare(&gpu, &work, &records);
+	lists_ms += now_ms() - start;
+	if (reason) {
+		refused++;
+		reasons |= 1 << reason;
+		store(frame, p->number);
+	} else if (!finish(HEVC_GPU_ALL)) {
+		xsdk_log_write("  picture %d: the GPU failed", pictures);
+		stopped = true;
+	} else {
+		for (int i = 0; i + 1 < HEVC_GPU_CLOCKS; i++)
+			stage_ms[i] += (xsdk_gpu_clock_value(work.clocks + 4 * i + 4) - xsdk_gpu_clock_value(work.clocks + 4 * i)) / 498750.0;
+		draws += work.draws;
+		barriers += work.barriers;
+		list_kb += work.lists.used / 256.0;
+		if (!compare(frame, p->number)) {
+			if (!wrong++)
+				diagnose(p);
+			store(frame, p->number);        // so that it doesn't spoil those after it
+		}
+	}
+	pictures++;
+}
+
+static void clip(const char *name, int limit)
+{
+	static char path[256], text[260];
+	HEVCRecorder recorder = { .magic = HEVC_RECORDER_MAGIC, .samples = 1, .begin = begin, .number = number_of, .end = end };
+	AVFormatContext *format = NULL;
+	AVCodecContext *c = NULL;
+	AVPacket *packet = av_packet_alloc();
+	AVFrame *frame = av_frame_alloc();
+	int stream = -1;
+	snprintf(path, sizeof(path), "samples/%s", name);
+	memset(stage_ms, 0, sizeof(stage_ms));
+	lists_ms = draws = barriers = list_kb = 0;
+	pictures = wrong = refused = reasons = errors = shown = 0;
+	stopped = opened = false;
+	bool good = packet && frame && avformat_open_input(&format, path, NULL, NULL) >= 0 && avformat_find_stream_info(format, NULL) >= 0
+		&& (stream = av_find_best_stream(format, AVMEDIA_TYPE_VIDEO, -1, -1, NULL, 0)) >= 0 && (c = avcodec_alloc_context3(NULL))
+		&& avcodec_parameters_to_context(c, format->streams[stream]->codecpar) >= 0;
+	if (good) {
+		c->thread_count = 1;
+		c->hwaccel_context = &recorder;
+		c->get_buffer2 = get_buffer;
+		good = avcodec_open2(c, avcodec_find_decoder(AV_CODEC_ID_HEVC), NULL) >= 0;
+	}
+	for (int sent = 0; good && !stopped && sent < limit && av_read_frame(format, packet) >= 0;) {
+		if (packet->stream_index == stream) {
+			sent++;
+			(void)avcodec_send_packet(c, packet);
+			while (avcodec_receive_frame(c, frame) >= 0)
+				av_frame_unref(frame);
+		}
+		av_packet_unref(packet);
+	}
+	if (good) {
+		(void)avcodec_send_packet(c, NULL);
+		while (avcodec_receive_frame(c, frame) >= 0)
+			av_frame_unref(frame);
+	}
+	const int n = pictures > refused ? pictures - refused : 1;
+	snprintf(text, sizeof(text), "%.60s: %d pictures of %dx%d, %d bits, %d wrong, %d refused (reasons %X), %d errors%s", name, pictures, gpu.width, gpu.height,
+		gpu.bits, wrong, refused, reasons, errors, good ? stopped ? ", stopped" : "" : ", not opened");
+	check(good && !stopped && pictures && !wrong && !errors, text);
+	xsdk_log_write("| %s | GPU ms: columns %.2f, prediction %.2f, residual %.2f, intra %.2f, filter %.2f, output %.2f | lists %.2f ms, %.0f KB, %.0f draws, %.0f barriers |",
+		name, stage_ms[0] / n, stage_ms[1] / n, stage_ms[2] / n, stage_ms[3] / n, stage_ms[4] / n, stage_ms[5] / n, lists_ms / (pictures ? pictures : 1), list_kb / n,
+		draws / n, barriers / n);
+	avcodec_free_context(&c);
+	avformat_close_input(&format);
+	av_packet_free(&packet);
+	av_frame_free(&frame);
+	close_all();
+}
+
+int main(void)
+{
+	char name[128];
+	int limit;
+	if (!NT_SUCCESS(xsdk_gpu_open())) {
+		check(false, "the GPU");
+		return 1;
+	}
+	FILE *const list = fopen("samples/list.txt", "r");
+	while (list && fscanf(list, "%127s %d", name, &limit) == 2)
+		clip(name, limit);
+	xsdk_log_write("hevcgpu: %d checks, %d failures", checks, failures);
+	(void)xsdk_gpu_close();
+	return failures || !checks;
+}

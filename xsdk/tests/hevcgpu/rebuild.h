@@ -23,6 +23,10 @@ typedef struct {
 
 int hevc_planes_open(HevcPlanes *p, int width, int height);
 void hevc_planes_close(HevcPlanes *p);
+// Called, if set, with the picture as it is after a pass: predicted from others with the residual added, then with the
+// intra blocks, then filtered. residual: all of it, rows without gaps.
+enum { HEVC_AFTER_MOTION, HEVC_AFTER_INTRA, HEVC_AFTER_FILTER };
+extern void (*hevc_rebuild_after)(int stage, const HevcPlanes *now, int16_t *const *residual);
 // references: by their numbers in the records. 0, or -1 if one isn't there or there is no memory.
 int hevc_rebuild(const HevcPicture *in, HevcPlanes *out, const HevcPlanes *const *references);
 #endif
