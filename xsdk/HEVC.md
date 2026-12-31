@@ -177,7 +177,7 @@ at 8 bits.
 ## HEVC Main 10 on the graphics chip: what it would have to do (2026-12-31)
 
 The processor alone decodes 1080p Main 10 at 16 to 20 frames a second (README.md). H.264's way, with the bitstream on the
-processor and the samples on the graphics chip (`gpu/`), would leave it the parsing. The passes are written and exact on the devkit, 13 to 19 ms a picture of two films' cuts, but no player uses them yet (below).
+processor and the samples on the graphics chip (`gpu/`), would leave it the parsing. The passes are written and exact on the devkit, 13 to 19 ms a picture of two films' cuts, and the ADK's player uses them ("Several pictures at once", below).
 
 **What files use:** 24 cuts of 26 pictures from 24 films and episodes, 1920 wide, 10 bits, counted by a changed decoder on
 the PC. All have 64x64 or 32x32 CTBs, 8x8 or 16x16 coding blocks at least, transforms of 4 to 32, wavefronts, at most 6
@@ -318,16 +318,37 @@ checks its own output. And the borders' shader had room for one group of four el
 no multiple of 16. That the address is read late is what the fix suggests; the logs only show the blocks and the hang. `tests/hevcgpu`'s `step 1` finds a
 draw that never ends; `step 2`'s hashes, to compare runs draw by draw, have not been compared since their buffers are cleared first.
 
-**Not known yet:** the time beside the parser and the player's own drawing, and for the heaviest pictures.
-Next come a queue for several pictures with the lists made in FFmpeg's threads, showing 16-bit planes, and the player.
+**Several pictures at once** (`gpu/hevc_queue.c`): as H.264's queue, FFmpeg's frame threads parse, a thread of the queue's makes the
+lists and hands them over in decoding order, and FFmpeg's frames are whole once `hevc_queue_wait` returns.
 
-**For the queue to settle first:**
+- **Each picture is made twice:** in 16 bits for the pictures predicted from it, and by a last pass in 8 bits, rounded, for the screen,
+  laid out as H.264's frames are. A player shows Main 10 with what it has for H.264.
+- **Memory only when drawn.** A 16-bit frame is taken as its picture is drawn, not when FFmpeg asks for one, so the frames that threads are
+  still parsing cost nothing. As many as the stream says a decoder keeps, and one, lie in one piece within the 64 MB. The 8-bit ones are the caller's to hold, up to 32,
+  allocated as they are needed.
+- **Records come from pools** that all pictures share, a chunk at a time: one picture and a half at their largest, and a chunk for each
+  picture.
+- **Refused as a whole:** a picture that can't be made has no samples from FFmpeg either, so the stream is refused
+  (`hevc_queue_refused`) and the player starts the processor's decoder. Constrained intra is refused at the first picture; slices whose filters stop
+  at their borders only when they come. A reference that was never decoded gets another picture in its place.
 
-- **A refused picture can't be the processor's in the middle of a stream:** without samples from FFmpeg there is no picture, and later ones
-  need it. What the stream's headers show has to be refused at the start; room for lists and weights has to be enough always; intra
-  neighbours in pieces, which slices can bring as well as constrained intra, need an answer of their own.
-- **More frames than the 64 MB reach:** nine frames fit at 1080p. With five frame threads FFmpeg held 10 or 11 at once in 20 films' cuts,
-  before any that wait to be shown. A picture's own references are fewer, but can lie further apart than that.
+`tests/hevcgpu/play_check.sh` runs it on the PC: every picture against FFmpeg's, then seeks and damaged packets, over the small clips; the
+address, undefined behaviour and thread sanitizers find nothing. The same modes are in the console's test (`verify`, `abuse`, `play` in its `list.txt`).
+
+**On the devkit** (`results/2026-12-31-devkit/hevcgpu-queue.log`) all 8 checks pass and every picture is FFmpeg's to the bit. How fast it goes, in
+the mean a picture; the lists' and the GPU's longest in brackets:
+
+| | FFmpeg's threads | Pictures a second | Bitstream alone | Lists | GPU | FFmpeg without the GPU |
+|---|---|---|---|---|---|---|
+| Main 10, 1920x800, 443 pictures of a film's heavy opening | 5 | 29.9 | 28.5 ms | 16.7 ms (41) | 24.7 ms (138) | 71.1 ms |
+| the same | 4 | 28.1 | 32.1 ms | 17.3 ms (40) | 24.2 ms (135) | 79.4 ms |
+| the same | 3 | 22.1 | 34.8 ms | 16.5 ms (37) | 23.0 ms (135) | 100.3 ms |
+| Main 10, 1920x800, 236 pictures of another film | 5 | 55.2 | 8.2 ms | 12.2 ms (15) | 16.6 ms (98) | 40.7 ms |
+| 1080p clip, 60 pictures | 5 | 42.1 | 17.4 ms | 18.1 ms (26) | 16.9 ms (109) | 33.8 ms |
+
+The bitstream is the most of the heavy one, then; one picture may take the GPU three times its share of a second, which frames ready ahead have to cover.
+The ADK's VideoApp played 45 seconds of that opening, sound and drawing included, with 1024 frames shown and 19 late; it still fell behind in
+its heaviest seconds (`hevcgpu-queue-player.log`), with 8 frames ahead. With the processor's decoder it had shown 581, 82 of them late.
 
 ## Files
 

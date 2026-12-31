@@ -1,0 +1,75 @@
+verify:b_hevc10_b.mkv
+  6 references of 4.9 MB, 6 at most in use, and 15 of 2.4 MB to show; waited: 537.69 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 8 of 83, 13 of 233, 12 of 118, 14 of 196; b_hevc10_b.mkv, 5 threads
+PASS: b_hevc10_b.mkv, 5 threads, against FFmpeg: 44 frames of 44, 0 wrong, 0 failed, 0 errors, refused 0
+verify:b_ep.mkv
+  6 references of 4.9 MB, 6 at most in use, and 15 of 2.4 MB to show; waited: 623.46 ms for one, FFmpeg's threads 0.00 to begin, 0.02 for records
+  chunks used of units, transforms, cells, intra: 27 of 83, 56 of 233, 38 of 118, 64 of 196; b_ep.mkv, 5 threads
+PASS: b_ep.mkv, 5 threads, against FFmpeg: 48 frames of 48, 0 wrong, 0 failed, 0 errors, refused 0
+abuse:weights.mkv
+[hevc @ 0x9b230] Skipping invalid undecodable NALU: 0
+[hevc @ 0xc2cb0] Skipping invalid undecodable NALU: 1
+[hevc @ 0xd2490] Skipping invalid undecodable NALU: 0
+[hevc @ 0xb3730] Skipping invalid undecodable NALU: 1
+[hevc @ 0x9b230] Skipping invalid undecodable NALU: 0
+[hevc @ 0xb3730] Skipping invalid undecodable NALU: 1
+[hevc @ 0xc2cb0] CABAC_MAX_BIN : 7
+[hevc @ 0xc2cb0] The cu_qp_delta -1094995529 is outside the valid range [-32, 31].
+[hevc @ 0xc2cb0] Skipping invalid undecodable NALU: 1
+[hevc @ 0xd2490] Skipping invalid undecodable NALU: 0
+[hevc @ 0xb3730] Skipping invalid undecodable NALU: 1
+[hevc @ 0x9b230] Skipping invalid undecodable NALU: 0
+[hevc @ 0xb3730] Skipping invalid undecodable NALU: 1
+[hevc @ 0xc2cb0] CABAC_MAX_BIN : 7
+[hevc @ 0xc2cb0] The cu_qp_delta -1094995529 is outside the valid range [-32, 31].
+[hevc @ 0xc2cb0] Skipping invalid undecodable NALU: 1
+[hevc @ 0x9b230] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd2490] Skipping invalid undecodable NALU: 0
+[hevc @ 0xb3730] Skipping invalid undecodable NALU: 1
+[hevc @ 0xc2cb0] The cu_qp_delta -38 is outside the valid range [-32, 31].
+[hevc @ 0xc2cb0] Skipping invalid undecodable NALU: 0
+[hevc @ 0x724a0] Skipping invalid undecodable NALU: 21
+[hevc @ 0xb3730] Skipping invalid undecodable NALU: 1
+[hevc @ 0x9b230] Skipping invalid undecodable NALU: 0
+[hevc @ 0xc2cb0] CABAC_MAX_BIN : 7
+[hevc @ 0xc2cb0] The cu_qp_delta -1094995529 is outside the valid range [-32, 31].
+[hevc @ 0xc2cb0] Skipping invalid undecodable NALU: 1
+PASS: weights.mkv, 5 threads: 69 frames over seeks, 0 wrong, 0 failed; damaged: 80 frames, 44 failed, 84 substitutes, refused 0; 3 held past the end
+play:b_ep.mkv
+  6 references of 4.9 MB, 0 at most in use, and 0 of 2.4 MB to show; waited: 0.00 ms for one, FFmpeg's threads 0.00 to begin, 0.01 for records
+  chunks used of units, transforms, cells, intra: 41 of 83, 89 of 233, 69 of 118, 70 of 196; b_ep.mkv, 5 threads
+  6 references of 4.9 MB, 6 at most in use, and 16 of 2.4 MB to show; waited: 0.91 ms for one, FFmpeg's threads 0.00 to begin, 0.02 for records
+  chunks used of units, transforms, cells, intra: 50 of 83, 119 of 233, 105 of 118, 83 of 196; b_ep.mkv, 5 threads
+| b_ep.mkv | 5 threads | 29.9 pictures a second, 33.39 ms each | the bitstream alone 28.54 ms | lists 16.70 (most 41.10), commands 0.43, the GPU 24.65 (most 138.19), the queue's thread idle 16.25 ms | FFmpeg's own decoding 71.06 ms |
+PASS: b_ep.mkv, 5 threads at once: 443 frames of 443, 0 wrong, 0 failed, 0 errors, refused 0
+play:b_hevc10_b.mkv
+  6 references of 4.9 MB, 0 at most in use, and 0 of 2.4 MB to show; waited: 0.00 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 11 of 83, 12 of 233, 10 of 118, 13 of 196; b_hevc10_b.mkv, 5 threads
+  6 references of 4.9 MB, 6 at most in use, and 15 of 2.4 MB to show; waited: 0.94 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 15 of 83, 25 of 233, 23 of 118, 18 of 196; b_hevc10_b.mkv, 5 threads
+| b_hevc10_b.mkv | 5 threads | 55.2 pictures a second, 18.13 ms each | the bitstream alone 8.21 ms | lists 12.23 (most 15.04), commands 0.26, the GPU 16.58 (most 97.74), the queue's thread idle 5.63 ms | FFmpeg's own decoding 40.65 ms |
+PASS: b_hevc10_b.mkv, 5 threads at once: 236 frames of 236, 0 wrong, 0 failed, 0 errors, refused 0
+play:hevc_1080.mkv
+  6 references of 6.5 MB, 0 at most in use, and 0 of 3.3 MB to show; waited: 0.00 ms for one, FFmpeg's threads 0.00 to begin, 0.01 for records
+  chunks used of units, transforms, cells, intra: 19 of 110, 26 of 313, 23 of 155, 26 of 262; hevc_1080.mkv, 5 threads
+  6 references of 6.5 MB, 6 at most in use, and 15 of 3.3 MB to show; waited: 0.89 ms for one, FFmpeg's threads 0.00 to begin, 0.01 for records
+  chunks used of units, transforms, cells, intra: 23 of 110, 35 of 313, 28 of 155, 27 of 262; hevc_1080.mkv, 5 threads
+| hevc_1080.mkv | 5 threads | 42.1 pictures a second, 23.74 ms each | the bitstream alone 17.41 ms | lists 18.12 (most 26.15), commands 0.25, the GPU 16.94 (most 108.60), the queue's thread idle 5.30 ms | FFmpeg's own decoding 33.76 ms |
+PASS: hevc_1080.mkv, 5 threads at once: 60 frames of 60, 0 wrong, 0 failed, 0 errors, refused 0
+play:b_ep.mkv
+  6 references of 4.9 MB, 0 at most in use, and 0 of 2.4 MB to show; waited: 0.00 ms for one, FFmpeg's threads 0.00 to begin, 0.02 for records
+  chunks used of units, transforms, cells, intra: 34 of 82, 86 of 232, 65 of 117, 70 of 195; b_ep.mkv, 4 threads
+  6 references of 4.9 MB, 6 at most in use, and 16 of 2.4 MB to show; waited: 0.54 ms for one, FFmpeg's threads 0.00 to begin, 0.01 for records
+  chunks used of units, transforms, cells, intra: 46 of 82, 99 of 232, 81 of 117, 72 of 195; b_ep.mkv, 4 threads
+| b_ep.mkv | 4 threads | 28.1 pictures a second, 35.55 ms each | the bitstream alone 32.06 ms | lists 17.30 (most 40.18), commands 0.51, the GPU 24.18 (most 134.92), the queue's thread idle 17.72 ms | FFmpeg's own decoding 79.39 ms |
+PASS: b_ep.mkv, 4 threads at once: 443 frames of 443, 0 wrong, 0 failed, 0 errors, refused 0
+play:b_ep.mkv
+  6 references of 4.9 MB, 0 at most in use, and 0 of 2.4 MB to show; waited: 0.00 ms for one, FFmpeg's threads 0.00 to begin, 0.01 for records
+  chunks used of units, transforms, cells, intra: 27 of 81, 83 of 231, 62 of 116, 70 of 194; b_ep.mkv, 3 threads
+  6 references of 4.9 MB, 6 at most in use, and 16 of 2.4 MB to show; waited: 0.36 ms for one, FFmpeg's threads 0.00 to begin, 0.01 for records
+  chunks used of units, transforms, cells, intra: 42 of 81, 95 of 231, 75 of 116, 72 of 194; b_ep.mkv, 3 threads
+| b_ep.mkv | 3 threads | 22.1 pictures a second, 45.23 ms each | the bitstream alone 34.83 ms | lists 16.50 (most 37.09), commands 0.52, the GPU 22.95 (most 134.67), the queue's thread idle 28.20 ms | FFmpeg's own decoding 100.34 ms |
+PASS: b_ep.mkv, 3 threads at once: 443 frames of 443, 0 wrong, 0 failed, 0 errors, refused 0
+0 of 0 shaders never run:
+hevcgpu: 8 checks, 0 failures
+exit: status 0

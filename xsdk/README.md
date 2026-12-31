@@ -188,7 +188,7 @@ is where most of its lead at 1080p comes from.
 ## Decoding on the graphics chip: what it would take (2026-12-30)
 
 GOffrier-DEV's fork has the CPU read the stream into lists, and vertex shaders do the rest, writing to memory (memory
-export) for each point drawn. `gpu/` now does that for H.264 ("Whole pictures", below), and the ADK's player uses it.
+export) for each point drawn. `gpu/` now does that for H.264 ("Whole pictures", below) and HEVC of up to 12 bits (HEVC.md), and the ADK's player uses both.
 `tests/memexport` asked whether it can, without its code, and
 `tests/mcgpu` did one step of H.264 that way ("Motion compensation", below):
 
