@@ -203,7 +203,8 @@ each 8x8 block; the files aren't in the repository) and made-up references, agai
 One shader does every fraction of its kind, with the taps read from a table: a kind is whether a reference is filtered
 across, down or both, so there are 4 for one reference and 16 for two, and blocks stay in the picture's order. On the
 devkit four pictures came out right to the bit (`results/2026-12-31-devkit/hevcmc.log`), but for one check of the 800 rows' picture,
-where the test drew the order of blocks of the one before, with 808 rows; put right since, and checked in Xenia.
+where the test drew the order of blocks of the one before, with 808 rows; put right since: all 16 checks
+pass on the devkit, at the same speeds (`hevcmc-again.log`).
 
 | 1920x800 or 808, on the devkit, luma and chroma | P, 18528 blocks from one | B, 7717 of 24240 from two | B, 15423 of 24000 from two |
 |---|---|---|---|

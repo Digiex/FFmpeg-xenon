@@ -267,6 +267,13 @@ These are `h264gpu-play-six-passes.log`'s; `h264gpu-play.log` has the first ones
 With all five threads busy FFmpeg alone comes to 24 pictures a second, a film's rate with nothing to spare. The logs' "idle"
 counts the runs before it too, when the queue had nothing to do.
 
+**In a player** (2026-12-31): the queue is a library now, and pictures' coefficients share memory in chunks. With five threads the film ran
+at 37.0 pictures a second and the 25 Mbit/s cut at 26.9 (`2026-12-31-devkit/h264gpu-player.log`). Pictures parsed ahead may since
+take more of the chunks, and it is 36.5 and 29.9 (`h264gpu-player-chunks.log`); FFmpeg's threads still wait 5.2 ms a picture for
+chunks at 25 Mbit/s, and use all 282 of them. The ADK's VideoApp played 40 seconds of each at 24 frames a second, with the interface drawn
+beside it: at 10 Mbit/s every frame in time; at 25, 958 of 960 shown, 2 late, with the loop filter left out twice for some
+seconds to catch up (`videoapp-10mbit.log`, `videoapp-25mbit.log`).
+
 **The loop filter goes over the whole picture six times**, in place (`h264_filter.py` says why that gives what the standard's order
 gives; the idea is that of GOffrier-DEV's `gpu/fast`). Before, it went by diagonals of macroblocks, x + y, 374 passes at 1080p, 14.0 ms.
 Waiting wasn't what cost: the same work in two passes, with wrong pictures, still took 10.7 ms with the macroblocks by diagonals, but
