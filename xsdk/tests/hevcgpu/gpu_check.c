@@ -243,6 +243,13 @@ int main(int argc, char **argv)
 	while (avcodec_receive_frame(c, frame) >= 0)
 		av_frame_unref(frame);
 	avcodec_free_context(&c);
+	if (getenv("SHADERS")) {        // those that ran, by number
+		printf("shaders");
+		for (int i = 0; i < t.gpu.shader_count; i++)
+			if (t.gpu.loaded[i])
+				printf(" %d", i);
+		printf("\n");
+	}
 	const int n = t.pictures ? t.pictures : 1;
 	bad = t.wrong || t.errors || !t.pictures;
 	printf("%s: %s: %d pictures, %d refused (reasons %X), %d errors; a picture: %d draws, %d barriers, %u KB of lists\n", bad ? "FAIL" : "PASS",

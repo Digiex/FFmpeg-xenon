@@ -1,6 +1,6 @@
 // Whole pictures: each clip of samples/list.txt is decoded by FFmpeg on one thread, which writes the records beside its own
 // pictures, and the graphics chip's frame, made from the records and from its own frames before, has to be FFmpeg's, with its
-// borders. A frame that isn't is made once more a pass at a time, against rebuild.c, to say which one it was.
+// borders. A line "extremes 60" runs extremes.c. A frame that isn't is made once more a pass at a time, against rebuild.c, to say which one it was.
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -90,8 +90,24 @@ static bool open_all(const HevcHead *head)
 	return good && memory.slices && memory.saos;
 }
 
+int extremes(int rounds, int *blocks, void (*ran)(const HevcGpu *gpu));
+
+static bool ran[256];
+static int shader_count;
+
+// Which shaders have run, over the clips.
+static void count_shaders(const HevcGpu *g)
+{
+	shader_count = g->shader_count;
+	for (int i = 0; i < shader_count && i < 256; i++)
+		ran[i] = ran[i] || g->loaded[i];
+}
+
 static void close_all(void)
 {
+	if (gpu.loaded) {
+		count_shaders(&gpu);
+	}
 	for (int i = 0; i < HEVC_POOLS; i++)
 		if (i != HEVC_POOL_CELLS)
 			free(memory.pools[i]);
@@ -196,6 +212,38 @@ static bool finish(int stages)
 
 static bool found;
 
+static bool block_right(const HevcPlanes *now, int c, int x0, int y0, int side)
+{
+	for (int y = y0; y < y0 + side; y++)
+		for (int x = x0; x < x0 + side; x++) {
+			const uint32_t at = ((hx_cell(&work.lists, c, x / 4, y / 4) & 0xFFFFFF) + y % 4) * 4 + x % 4;
+			if ((gpu.picture[at / 2] >> (at & 1 ? 0 : 16) & 0xFFFF) != now->plane[c][y * width_of(c) + x])
+				return false;
+		}
+	return true;
+}
+
+// Which of the motion shaders are wrong: of 8x8 blocks alone, by hevc_lists.h's kinds.
+static void kinds(const HevcPlanes *now)
+{
+	static int count[2][2 * HX_MOTION][2];
+	const HxLists *const l = &work.lists;
+	memset(count, 0, sizeof(count));
+	for (int b = 0; b < l->across * l->down; b++) {
+		if (!l->owner[b])
+			continue;
+		const HevcUnit *const u = &records.lists.units[l->owner[b] - 1];
+		const int x = b % l->across, y = b / l->across, weighted = hx_rows(l, u) ? HX_MOTION : 0;
+		count[0][weighted + hx_motion_kind(u, 0)][block_right(now, 0, 8 * x, 8 * y, 8)]++;
+		count[1][weighted + hx_motion_kind(u, 1)][block_right(now, 1, 4 * x, 4 * y, 4) && block_right(now, 2, 4 * x, 4 * y, 4)]++;
+	}
+	for (int c = 0; c < 2; c++)
+		for (int k = 0; k < 2 * HX_MOTION; k++)
+			if (count[c][k][0])
+				xsdk_log_write("    %s%d%s: %d blocks wrong, %d right", c ? "chroma" : "luma", k % HX_MOTION, k >= HX_MOTION ? "_w" : "", count[c][k][0],
+					count[c][k][1]);
+}
+
 static void after(int stage, const HevcPlanes *now, int16_t *const *residual)
 {
 	static const char *const names[] = { "prediction", "intra", "the loop filter" };
@@ -203,11 +251,19 @@ static void after(int stage, const HevcPlanes *now, int16_t *const *residual)
 	(void)residual;
 	if (found || !finish(HEVC_GPU_PREDICT << stage))
 		return;
-	if (stage == HEVC_AFTER_MOTION && records.lists.intra_count)
-		return;     // where there is intra nothing is right yet: see the next
+	// Where there is intra nothing is right before that pass, but the units are.
+	const int across = gpu.width / 4;
+	uint8_t *const by_unit = calloc(across * (gpu.height / 4), 1);
+	for (uint32_t i = 0; i < records.lists.unit_count; i++) {
+		const uint32_t w = records.lists.units[i].where;
+		for (uint32_t y = 0; y <= (w >> 24 & 15); y++)
+			memset(by_unit + ((w >> 10 & 1023) + y) * across + (w & 1023), 1, (w >> 20 & 15) + 1);
+	}
 	for (int c = 0; c < 3; c++)
 		for (int y = 0; y < height_of(c); y++)
 			for (int x = 0; x < width_of(c); x++) {
+				if (stage == HEVC_AFTER_MOTION && !by_unit[(y << !!c >> 2) * across + (x << !!c >> 2)])
+					continue;
 				const uint32_t at = ((hx_cell(&work.lists, c, x / 4, y / 4) & 0xFFFFFF) + y % 4) * 4 + x % 4;
 				const int got = gpu.picture[at / 2] >> (at & 1 ? 0 : 16) & 0xFFFF, want = now->plane[c][y * width_of(c) + x];
 				if (got != want && count++ < 6)
@@ -215,6 +271,9 @@ static void after(int stage, const HevcPlanes *now, int16_t *const *residual)
 			}
 	xsdk_log_write("    after %s: %d samples wrong", names[stage], count);
 	found = count;
+	if (stage == HEVC_AFTER_MOTION && count)
+		kinds(now);
+	free(by_unit);
 }
 
 static void diagnose(const HEVCRecorderPicture *p)
@@ -358,8 +417,23 @@ int main(void)
 		return 1;
 	}
 	FILE *const list = fopen("samples/list.txt", "r");
-	while (list && fscanf(list, "%127s %d", name, &limit) == 2)
-		clip(name, limit);
+	while (list && fscanf(list, "%127s %d", name, &limit) == 2) {
+		if (strcmp(name, "extremes")) {
+			clip(name, limit);
+			continue;
+		}
+		char text[128];
+		int blocks;
+		const int bad = extremes(limit, &blocks, count_shaders);
+		snprintf(text, sizeof(text), "extremes: %d rounds, %d blocks, %d samples wrong", limit, blocks, bad);
+		check(!bad, text);
+	}
+	int never = 0, at = 0;
+	static char text[1024];
+	for (int i = 0; i < shader_count; i++)
+		if (!ran[i] && ++never)
+			at += snprintf(text + at, sizeof(text) - at, " %d", i);
+	xsdk_log_write("%d of %d shaders never run:%s", never, shader_count, text);
 	xsdk_log_write("hevcgpu: %d checks, %d failures", checks, failures);
 	(void)xsdk_gpu_close();
 	return failures || !checks;

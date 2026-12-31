@@ -38,6 +38,8 @@ static inline void xsdk_gpu_set_target(int width, int height) { (void)width; (vo
 static inline void xsdk_gpu_blend_state(XsdkBlendState *state, const XsdkBlend *blend) { (void)state; (void)blend; }
 static inline void xsdk_gpu_set_blend(const XsdkBlendState *state) { (void)state; }
 static inline void xsdk_gpu_write_clock(uint32_t address, bool after) { (void)address; (void)after; }
+static inline uint32_t xsdk_gpu_fence(void) { return 0; }
+static inline int xsdk_gpu_wait(uint32_t fence, uint32_t ms) { (void)fence; (void)ms; return 0; }
 static inline void xsdk_shader_free(XsdkShader *shader) { (void)shader; }
 #define xsdk_shader_load(shader, code, bytes) ((shader)->microcode = (PcShader)(code), (void)(bytes), 0)
 
@@ -70,9 +72,26 @@ PC_FETCH(8_8_8_8, 1, PC_BYTE(w[0]), PC_BYTE(w[0] >> 8), PC_BYTE(w[0] >> 16), PC_
 
 #define PC_ONE(test) _mm_and_ps(test, _mm_set1_ps(1))
 static inline __m128 pc_negate(__m128 a) { return _mm_xor_ps(a, _mm_set1_ps(-0.0f)); }
-static inline __m128 pc_add(__m128 a, __m128 b) { return _mm_add_ps(a, b); }
-static inline __m128 pc_mul(__m128 a, __m128 b) { return _mm_mul_ps(a, b); }
-static inline __m128 pc_mad(__m128 a, __m128 b, __m128 c) { return _mm_add_ps(_mm_mul_ps(a, b), c); }
+// Every result has to be the exact one, so that none depends on how the console's chip rounds, or on what a mad does between its two
+// steps. A double holds the exact one of whole numbers and of halves and so on.
+static __attribute__((noinline)) __m128 pc_exact(__m128 is, __m128d low, __m128d high)
+{
+	const __m128d a = _mm_cmpneq_pd(_mm_cvtps_pd(is), low), b = _mm_cmpneq_pd(_mm_cvtps_pd(_mm_movehl_ps(is, is)), high);
+	if (_mm_movemask_pd(_mm_or_pd(a, b)))
+		pc_fault("a rounded result", _mm_cvtsd_f64(low), _mm_cvtsd_f64(high));
+	return is;
+}
+#define PC_LOW(v) _mm_cvtps_pd(v)
+#define PC_HIGH(v) _mm_cvtps_pd(_mm_movehl_ps(v, v))
+static __attribute__((noinline)) __m128 pc_add(__m128 a, __m128 b)
+{
+	return pc_exact(_mm_add_ps(a, b), _mm_add_pd(PC_LOW(a), PC_LOW(b)), _mm_add_pd(PC_HIGH(a), PC_HIGH(b)));
+}
+static __attribute__((noinline)) __m128 pc_mul(__m128 a, __m128 b)
+{
+	return pc_exact(_mm_mul_ps(a, b), _mm_mul_pd(PC_LOW(a), PC_LOW(b)), _mm_mul_pd(PC_HIGH(a), PC_HIGH(b)));
+}
+static __attribute__((noinline)) __m128 pc_mad(__m128 a, __m128 b, __m128 c) { return pc_add(pc_mul(a, b), c); }
 static inline __m128 pc_floor(__m128 a) { return _mm_floor_ps(a); }
 static inline __m128 pc_frc(__m128 a) { return _mm_sub_ps(a, _mm_floor_ps(a)); }
 static inline __m128 pc_min(__m128 a, __m128 b) { return _mm_min_ps(a, b); }

@@ -32,7 +32,7 @@ typedef struct {
 typedef struct {
 	HxLists lists;
 	volatile uint32_t *memory, *weights, *saos, *clocks;
-	uint32_t memory_dwords, sao_bytes, references;  // references: the address their stream begins at
+	uint32_t memory_dwords, sao_bytes, references, reference_bytes;  // where their stream begins
 	int draws, barriers;
 } HevcGpuWork;
 
@@ -48,7 +48,8 @@ typedef struct {
 	HevcGpuWork *work;
 	const HevcGpuRecords *records;
 	XsdkShader *shaders, pixel;
-	bool *loaded, drawn;
+	bool *loaded, drawn;                 // loaded: the shaders that have been needed
+	int shader_count;
 } HevcGpu;
 
 bool hevc_gpu_open(HevcGpu *gpu, int width, int height, int bits);

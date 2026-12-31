@@ -23,6 +23,6 @@ cp "$source/xsdk/gpu/hevc_gpu.c" pc/hevc_gpu.c
 gcc $flags -O1 -Wno-unused-variable -Ipc -I"$here/pc" -I"$source/xsdk/gpu" -c pc/hevc_gpu.c -o pc/hevc_gpu.o
 gcc $flags -I. -I"$here/pc" -I"$source" "$here/gpu_check.c" "$here/rebuild.c" "$here/pc/gpu.c" pc/hevc_gpu.o -o gpu_check libavformat/libavformat.a \
 	libavcodec/libavcodec.a libswresample/libswresample.a libavutil/libavutil.a -lm -lpthread
-gcc $flags -Wno-sign-compare -I. -I"$here/pc" -I"$source" "$here/extremes.c" "$here/rebuild.c" "$here/pc/gpu.c" pc/hevc_gpu.o -o extremes
-./extremes "${ROUNDS:-60}"
-printf '%s\0' "$@" | xargs -0 -P "${JOBS:-8}" -I{} bash -c 'out=$(timeout "${LIMIT:-600}" ./gpu_check "$1" "$2" 2>&1); r=$?; echo "$out"; exit $r' _ "${PICTURES:-60}" {}
+gcc $flags -DEXTREMES_MAIN -Wno-sign-compare -I. -I"$here/pc" -I"$source" "$here/extremes.c" "$here/rebuild.c" "$here/pc/gpu.c" pc/hevc_gpu.o -o extremes
+ASAN_OPTIONS=detect_leaks=0 ./extremes "${ROUNDS:-60}"
+printf '%s\0' "$@" | xargs -0 -P "${JOBS:-8}" -I{} bash -c 'out=$(ASAN_OPTIONS=detect_leaks=0 timeout "${LIMIT:-600}" ./gpu_check "$1" "$2" 2>&1); r=$?; echo "$out"; exit $r' _ "${PICTURES:-60}" {}

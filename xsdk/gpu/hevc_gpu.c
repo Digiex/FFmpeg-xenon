@@ -4,7 +4,8 @@
 #include "hevc_shaders.h"
 
 enum {
-	REGISTERS = 64,          // compute.py's
+	SHARE = 96,              // of the 128 registers: a shader of more than half as many runs half as fast (tests/hevcmc)
+	REFERENCE_BYTES = (1 << 26) - 4,        // a stream's most: its size has 24 bits, of dwords
 	// Constants, as hevc_common.py has them.
 	OUT = 0,
 	SIZE = 1,
@@ -107,6 +108,7 @@ bool hevc_gpu_open(HevcGpu *g, int width, int height, int bits)
 	g->elements = g->blocks * 24 + 16 * g->across + 64;
 	const uint32_t most = 3 * ((height + 2 * HX_PAD) * 2 + 2 * HX_PAD * (width / 16 + 1)
 		+ 2 * ((height / 2 + 2 * HX_CHROMA_ROWS) * 2 + 2 * HX_CHROMA_ROWS * (width / 32 + 1)));
+	g->shader_count = SH_COUNT;
 	const bool good = (g->shaders = calloc(SH_COUNT, sizeof(XsdkShader))) && (g->loaded = calloc(SH_COUNT, sizeof(bool)))
 		&& (g->residual = xsdk_gpu_alloc(g->elements * 8)) && (g->picture = xsdk_gpu_alloc(g->elements * 8))
 		&& (g->taps = xsdk_gpu_alloc(TAP_ROWS * 16)) && (g->borders = xsdk_gpu_alloc(most * 4))
@@ -172,7 +174,7 @@ void hevc_gpu_close_work(HevcGpuWork *w)
 int hevc_gpu_prepare(const HevcGpu *g, HevcGpuWork *w, const HevcGpuRecords *records)
 {
 	const HxRecords *const r = &records->lists;
-	uint32_t frame_at[256], lowest = UINT32_MAX;
+	uint32_t frame_at[256], lowest = UINT32_MAX, end = 0;
 	bool used[256] = { false };
 	if (r->head.width != g->width || r->head.height != g->height || r->head.bits != g->bits || !g->frames[r->head.target])
 		return HX_REFERENCE;
@@ -183,11 +185,15 @@ int hevc_gpu_prepare(const HevcGpu *g, HevcGpuWork *w, const HevcGpuRecords *rec
 		if (used[i] && g->frames[i] && address_of(g->frames[i]) < lowest)
 			lowest = address_of(g->frames[i]);
 	for (int i = 0; i < 256; i++) {
-		// A float holds whole numbers up to 2^24, so what a picture is made from has to lie within 64 MB.
+		// A float holds whole numbers up to 2^24, so what a picture is made from has to lie within 64 MB, which is also a stream's most.
 		const uint32_t at = i < HEVC_GPU_NUMBERS && used[i] && g->frames[i] ? (address_of(g->frames[i]) - lowest) / 4 : UINT32_MAX;
-		frame_at[i] = at == UINT32_MAX || at + g->frame_bytes / 4 > 1 << 24 ? UINT32_MAX : at;
+		frame_at[i] = at == UINT32_MAX || at + g->frame_bytes / 4 > REFERENCE_BYTES / 4 ? UINT32_MAX : at;
+		if (frame_at[i] != UINT32_MAX && (frame_at[i] * 4 + g->frame_bytes) > end)
+			end = frame_at[i] * 4 + g->frame_bytes;
 	}
+	// No further than they go: Xenia leaves draws out whose streams run past the memory's end.
 	w->references = lowest;
+	w->reference_bytes = end;
 	const int error = hx_build(&w->lists, r, frame_at);
 	if (error)
 		return error;
@@ -241,7 +247,7 @@ static bool draw_motion(HevcGpu *g)
 	bool good = true;
 	set_out_at(NARROW, g->picture, SHORTS2, g->elements * 2);
 	set_stream(TAPS, g->taps, TAP_ROWS * 16);
-	xsdk_gpu_set_vertices(REFERENCE, g->work->references, 1 << 26);
+	xsdk_gpu_set_vertices(REFERENCE, g->work->references, g->work->reference_bytes);
 	set_stream(WEIGHTS, g->work->weights, HX_WEIGHT_ROWS * 32);
 	for (int chroma = 0; chroma < 2; chroma++) {
 		set_rows(chroma ? g->chroma_pitch : g->luma_pitch, g->cr_first - g->cb_first);
@@ -355,7 +361,7 @@ bool hevc_gpu_draw(HevcGpu *g, HevcGpuWork *work, const HevcGpuRecords *records,
 	XsdkBlendState nowhere;
 	xsdk_gpu_blend_state(&nowhere, &(XsdkBlend){ .color_source = XSDK_BLEND_ONE, .alpha_source = XSDK_BLEND_ONE });
 	xsdk_gpu_set_blend(&nowhere);
-	share_registers(XSDK_VERTEX_REGISTERS, REGISTERS);
+	share_registers(XSDK_VERTEX_REGISTERS, SHARE);
 	set_constants(g);
 	TIME();
 	if (stages & HEVC_GPU_PREDICT) {
@@ -400,7 +406,7 @@ bool hevc_gpu_draw(HevcGpu *g, HevcGpuWork *work, const HevcGpuRecords *records,
 	if (stages & HEVC_GPU_PLACE)
 		good = draw_place(g) && good;
 	TIME();
-	share_registers(REGISTERS, XSDK_VERTEX_REGISTERS);
+	share_registers(SHARE, XSDK_VERTEX_REGISTERS);
 #undef TIME
 	return good;
 }

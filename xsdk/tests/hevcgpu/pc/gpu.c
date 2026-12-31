@@ -91,8 +91,13 @@ void xsdk_gpu_set_vertex_constants(uint32_t first, const float *values, uint32_t
 
 void xsdk_gpu_set_vertices(uint32_t stream, uint32_t address, uint32_t bytes)
 {
+	bytes &= (1 << 26) - 4;         // a stream's size has 24 bits, of dwords
 	pc_gpu.streams[stream].words = arena + address / 4;
-	pc_gpu.streams[stream].count = (address + (uint64_t)bytes > used ? used - address : bytes) / 4;
+	pc_gpu.streams[stream].count = bytes / 4;
+	if (address + (uint64_t)bytes > used) {
+		pc_fault("a stream's end", stream, bytes);
+		pc_gpu.streams[stream].count = 0;
+	}
 }
 
 void xsdk_gpu_set_shaders(const XsdkShader *vertex, const XsdkShader *pixel)
