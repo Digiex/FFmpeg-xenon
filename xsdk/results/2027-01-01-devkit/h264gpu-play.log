@@ -1,0 +1,24 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\XzzN\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+free: 462736 KB
+memory: 88892 KB for the queue, 66284 more decoding; 282 of 282 chunks of cells used
+a picture: 33.7 chunks; FFmpeg's threads waited 0.00 ms to begin it, 2.74 ms for chunks
+PASS: dense.mkv, 5 threads at once: 150 frames of 150, 0 wrong, 0 errors
+| dense.mkv | 5 threads | 31.0 pictures a second, 32.26 ms each | the bitstream alone 22.25 ms | lists 23.37, commands 0.73, the GPU 24.31, the queue's thread idle 72.98 ms | FFmpeg's own decoding 42.31 ms |
+free: 443132 KB
+memory: 78080 KB for the queue, 64368 more decoding; 222 of 282 chunks of cells used
+a picture: 18.8 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.02 ms for chunks
+PASS: film.mkv, 5 threads at once: 150 frames of 150, 0 wrong, 0 errors
+| film.mkv | 5 threads | 37.1 pictures a second, 26.98 ms each | the bitstream alone 14.93 ms | lists 24.05, commands 0.64, the GPU 21.80, the queue's thread idle 58.79 ms | FFmpeg's own decoding 41.29 ms |
+  never run: 320 of 320 luma shaders of 8x8 blocks, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  never run: 20 of 20 chroma shaders of 8x8 blocks, 0 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 8 of 8 kinds of residual, 0 first
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 6 of 6 kinds of intra blocks, 0 first
+h264gpu: 2 checks, 0 failures
+exit: status 0

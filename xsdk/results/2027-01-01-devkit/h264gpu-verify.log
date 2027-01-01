@@ -1,0 +1,71 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\XzzV\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+log: to DbgPrint too, as dbgprint.txt asks
+free: 462736 KB
+memory: 85864 KB for the queue, 81916 more decoding; 72 of 281 chunks of cells used
+a picture: 17.8 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.01 ms for chunks
+PASS: film.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+free: 452992 KB
+memory: 84744 KB for the queue, 87224 more decoding; 103 of 281 chunks of cells used
+a picture: 32.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.02 ms for chunks
+PASS: dense.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+free: 452996 KB
+memory: 5248 KB for the queue, 6608 more decoding; 4 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: ip.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 452996 KB
+memory: 5248 KB for the queue, 5740 more decoding; 6 of 21 chunks of cells used
+a picture: 2.1 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: i4.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 453000 KB
+memory: 5252 KB for the queue, 9064 more decoding; 3 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: bframes.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 453000 KB
+memory: 5252 KB for the queue, 9384 more decoding; 2 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: temporal.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 452996 KB
+memory: 5184 KB for the queue, 7500 more decoding; 2 of 20 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: parts.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 453000 KB
+memory: 5188 KB for the queue, 6604 more decoding; 4 of 20 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: slices.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 453000 KB
+memory: 5124 KB for the queue, 5448 more decoding; 5 of 19 chunks of cells used
+a picture: 1.1 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: jvt.mp4, 2 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 453000 KB
+memory: 5252 KB for the queue, 10952 more decoding; 10 of 21 chunks of cells used
+a picture: 5.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: cavlc.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 453000 KB
+memory: 5252 KB for the queue, 9320 more decoding; 3 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: fade.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 452872 KB
+memory: 5252 KB for the queue, 7196 more decoding; 4 of 21 chunks of cells used
+a picture: 1.3 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: pcm.mp4, 4 threads, against FFmpeg: 6 frames of 6, 0 wrong, 0 errors
+free: 452996 KB
+memory: 4416 KB for the queue, 8080 more decoding; 3 of 16 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: odd.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+free: 452868 KB
+memory: 3392 KB for the queue, 6740 more decoding; 4 of 12 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+PASS: move.mp4, 5 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+  never run: 320 of 320 luma shaders of 8x8 blocks, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  never run: 20 of 20 chroma shaders of 8x8 blocks, 0 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 8 of 8 kinds of residual, 0 first
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 6 of 6 kinds of intra blocks, 0 first
+h264gpu: 14 checks, 0 failures
+exit: status 0

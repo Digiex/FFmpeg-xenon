@@ -274,6 +274,11 @@ chunks at 25 Mbit/s, and use all 282 of them. The ADK's VideoApp played 40 secon
 beside it: at 10 Mbit/s every frame in time; at 25, 958 of 960 shown, 2 late, with the loop filter left out twice for some
 seconds to catch up (`videoapp-10mbit.log`, `videoapp-25mbit.log`).
 
+**2027-01-01:** the recorder looked at coefficients one by one and copied each cell twice through the stack; it goes by 64 bits now, straight
+to the cells. The bitstream alone takes 22.3 ms a picture at 25 Mbit/s, not 24.5, and 14.9 at 10, not 15.8: 31.0 and 37.1 pictures a second, before
+29.4 and 36.5 (`2027-01-01-devkit/h264gpu-play.log`, `-play-before.log`). All 14 clips are FFmpeg's to the bit (`h264gpu-verify.log`), and
+VideoApp showed all 960 pictures at 25 Mbit/s, none late (`videoapp-25mbit.log`).
+
 **The loop filter goes over the whole picture six times**, in place (`h264_filter.py` says why that gives what the standard's order
 gives; the idea is that of GOffrier-DEV's `gpu/fast`). Before, it went by diagonals of macroblocks, x + y, 374 passes at 1080p, 14.0 ms.
 Waiting wasn't what cost: the same work in two passes, with wrong pictures, still took 10.7 ms with the macroblocks by diagonals, but

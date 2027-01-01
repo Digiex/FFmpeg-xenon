@@ -200,14 +200,31 @@ static void record_vectors(const H264SliceContext *sl, int type, H264Mb *m, H264
     }
 }
 
-static void put_cell(H264RecorderPicture *p, const int16_t *v)
+/* All but the first of four coefficients in a word of 64 bits. */
+#define NOT_FIRST (HAVE_BIGENDIAN ? UINT64_MAX >> 16 : UINT64_MAX << 16)
+
+/* v is aligned; keep: of its first word, NOT_FIRST without the DC. Words of 64 bits, each loaded and stored once: the cells may lie in
+ * write-combined memory, and a copy on the way would be stored and loaded straight back, for which Xenon waits. */
+static av_always_inline void put_cell(H264RecorderPicture *p, const int16_t *v, uint64_t keep)
 {
-    // The cells may lie in write-combined memory: whole words, once.
-    volatile uint32_t *const to = (volatile uint32_t *)&p->cells[p->cell_count++];
-    uint32_t words[8];
-    memcpy(words, v, 32);
-    for (int i = 0; i < 8; i++)
-        to[i] = words[i];
+    volatile uint64_t *const to = (volatile uint64_t *)&p->cells[p->cell_count++];
+    const av_alias64 *const from = (const av_alias64 *)v;
+
+    to[0] = from[0].u64 & keep;
+    to[1] = from[1].u64;
+    to[2] = from[2].u64;
+    to[3] = from[3].u64;
+}
+
+/* Whether any of n coefficients isn't 0, the first left out. */
+static av_always_inline int others_of(const int16_t *v, int n)
+{
+    const av_alias64 *const from = (const av_alias64 *)v;
+    uint64_t any = from[0].u64 & NOT_FIRST;
+
+    for (int i = 1; i < n / 4; i++)
+        any |= from[i].u64;
+    return any != 0;
 }
 
 int ff_h264_recorder_mb(const H264Context *h, H264SliceContext *sl)
@@ -243,8 +260,10 @@ int ff_h264_recorder_mb(const H264Context *h, H264SliceContext *sl)
     if (IS_INTRA_PCM(type)) {
         m->kind = JX_PCM;
         m->qp   = 0;    // the loop filter's
-        for (int i = 0; i < 12; i++)
-            put_cell(p, (const int16_t *)(sl->intra_pcm_ptr + 32 * i));
+        for (int i = 0; i < 12; i++) {
+            memcpy(cell, sl->intra_pcm_ptr + 32 * i, 32);
+            put_cell(p, cell, UINT64_MAX);
+        }
         return 0;
     }
     m->kind  = IS_INTRA16x16(type) ? JX_I16x16 : IS_INTRA(type) ? (IS_8x8DCT(type) ? JX_I8x8 : JX_I4x4) : JX_INTER;
@@ -276,27 +295,23 @@ int ff_h264_recorder_mb(const H264Context *h, H264SliceContext *sl)
         h->h264dsp.luma_dc_dequant_idct(dc, in, dc_factor(h->ps.pps, 0, sl->qscale));
         for (int b = 0; b < 16; b++)
             cell[b] = dc[16 * b];
-        put_cell(p, cell);
+        put_cell(p, cell, UINT64_MAX);
     }
     if (sl->cbp & 15)
         for (int b = 0; b < 16; b++) {
             const int whole = !!(m->flags & JX_T8x8), n = whole ? 64 : 16;
             const int16_t *const s = sl->mb + 16 * b;
-            int first = s[0], others = 0;
+            int others;
+            uint64_t keep = UINT64_MAX;
             if ((whole && b & 3) || !(sl->cbp >> (b >> 2) & 1))
                 continue;
-            for (int i = 1; i < n; i++)
-                others |= s[i];
+            others = others_of(s, n);
             if (m->kind == JX_I16x16)
-                first = 0;
-            if (!(first | others))
+                keep = NOT_FIRST;
+            if (!others && (m->kind == JX_I16x16 || !s[0]))
                 continue;
-            for (int i = 0; i < n; i += 16) {
-                memcpy(cell, s + i, 32);
-                if (!i)
-                    cell[0] = first;
-                put_cell(p, cell);
-            }
+            for (int i = 0; i < n; i += 16)
+                put_cell(p, s + i, i ? UINT64_MAX : keep);
             m->coded |= (whole ? 15 : 1) << b;
             if (!whole && !others)
                 m->dconly |= 1 << b;
@@ -313,20 +328,15 @@ int ff_h264_recorder_mb(const H264Context *h, H264SliceContext *sl)
             }
         if (any) {
             m->flags |= JX_CHROMA_DC;
-            put_cell(p, cell);
+            put_cell(p, cell, UINT64_MAX);
         }
     }
     if (sl->cbp & 0x20)
         for (int b = 0; b < 8; b++) {
             const int16_t *const s = sl->mb + 256 * (1 + (b >> 2)) + 16 * (b & 3);
-            int others = 0;
-            for (int i = 1; i < 16; i++)
-                others |= s[i];
-            if (!others)
+            if (!others_of(s, 16))
                 continue;
-            memcpy(cell, s, 32);
-            cell[0] = 0;
-            put_cell(p, cell);
+            put_cell(p, s, NOT_FIRST);
             m->coded_c |= 1 << b;
         }
     memset(sl->mb, 0, 768 * sizeof(*sl->mb));    // the transforms would have
