@@ -417,10 +417,6 @@ bool streams(void)
 			xsdk_log_write("another thread draws: %s", sharing ? "yes" : "no");
 			continue;
 		}
-		if (sscanf(line, "registers %d", &h264_gpu_vertex_registers) == 1) {
-			xsdk_log_write("vertex shaders' registers: %d", h264_gpu_vertex_registers);
-			continue;
-		}
 		if (!strncmp(line, "spoil", 5)) {
 			spoil = true;
 			continue;

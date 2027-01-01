@@ -14,8 +14,6 @@ enum {
 	SCRATCH_OUT = ROWS,           // the filter's
 };
 
-int h264_gpu_vertex_registers = 64;
-
 static void set_out(const volatile void *memory, uint32_t format, uint32_t elements)
 {
 	set_out_at(OUT, memory, format, elements);
@@ -409,9 +407,6 @@ bool h264_gpu_draw(H264Gpu *g, H264Work *work, const H264Records *records, int s
 	XsdkBlendState nowhere;
 	xsdk_gpu_blend_state(&nowhere, &(XsdkBlend){ .color_source = XSDK_BLEND_ONE, .alpha_source = XSDK_BLEND_ONE });
 	xsdk_gpu_set_blend(&nowhere);
-	const int registers = h264_gpu_vertex_registers;
-	if (registers != XSDK_VERTEX_REGISTERS)
-		share_registers(XSDK_VERTEX_REGISTERS, registers);
 	xsdk_gpu_set_vertex_constants(SIZE, size, 1);
 	xsdk_gpu_set_vertex_constants(SH_LITERALS, sh_literals[0], SH_LITERAL_COUNT);
 	TIME();
@@ -437,8 +432,6 @@ bool h264_gpu_draw(H264Gpu *g, H264Work *work, const H264Records *records, int s
 	if (stages & H264_GPU_PLACE)
 		good = draw_place(g) && good;
 	TIME();
-	if (registers != XSDK_VERTEX_REGISTERS)
-		share_registers(registers, XSDK_VERTEX_REGISTERS);
 #undef TIME
 	return good;
 }

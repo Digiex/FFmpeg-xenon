@@ -215,7 +215,8 @@ pass on the devkit, at the same speeds (`hevcmc-again.log`).
 | the lists, one thread, one block at a time | 13 ms | 21 ms | 25 ms |
 | plain C, one thread | 292 ms | 492 ms | 562 ms |
 
-Blocks go in rows, then, and 96 of the 128 registers to the vertex shaders is worth its cost for B pictures; points of 4 across haven't
+Blocks go in rows, then, and 96 of the 128 registers to the vertex shaders looked worth its cost for B pictures (not any more: "Registers are left
+alone", below); points of 4 across haven't
 been timed with 96. A picture may take 41 ms at 24 a second, and motion compensation is most of what B pictures need.
 
 **The bitstream alone,** with the samples' work left out of FFmpeg's decoder and nothing recorded
@@ -373,6 +374,22 @@ VideoApp now shows all 1081 frames of the opening, none late (`hevcgpu-player.lo
 the devkit nine clips are FFmpeg's to the bit, scaling lists and transform skip among them, and seeks and damage pass (`hevcgpu-verify.log`); so do VideoApp's checks
 with an HEVC clip, but for the one that names the codec (`hevcgpu-player-checks.log`). FFmpeg's own decoding on the processor is no
 faster for it.
+
+**Registers are left alone (2027-01-01).** The passes took 96 of the 128 registers for vertex shaders at each picture's start and gave xsdk's 64
+back at its end, a register at a time with the GPU idle, as xsdk's set-up does. The pictures were right, but what the title drew after them wasn't:
+in VideoApp whole groups of 64 vertices went missing, 16 letters of a line, and coloured marks stood in rows 975 to 991. Screenshots
+of the 1920x800 film on the devkit (`results/2027-01-01-registers/screens.txt`):
+
+| | with marks | with letters missing from the title |
+|---|---|---|
+| 96 registers and back | 5 of 5 | 4 of 5 |
+| 64 throughout | 0 of 5, and 0 of 8 with the final build | none |
+| decoded on the CPU | 0 of 5 | none |
+| H.264 on the GPU, 64 throughout | 0 of 4, and 0 of 6 with the final build | none |
+
+So the split stays xsdk's. Why the chip loses them once the split is back isn't known. The 96 had saved 0.4 ms a picture (the table of passes above), and the film's 1081
+frames are all shown in time without them (`player.log`); the nine clips are still FFmpeg's to the bit (`hevcgpu-verify.log`). The decoder's own checks look at its pictures
+alone, and so never saw this: look at the screen too after a change to what the decoder sets.
 
 ## Files
 

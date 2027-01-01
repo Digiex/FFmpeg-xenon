@@ -368,7 +368,8 @@ same 0.6 to 0.7 in the first two and 0.1 in the hub.
 - **One command stream.** Whatever writes to it does so under one lock: the queue takes `options.lock` around each picture's commands,
   and a title's own drawing has to take the same. Opening the decoder writes no commands (it did at first, and that raced
   with an interface being drawn). The decoder draws with a write mask of zero, so nothing the interface keeps in eDRAM changes;
-  every other register it sets has to be set again by who draws next, as vulkan4xenon does at each submission.
+  every other register it sets has to be set again by who draws next, as vulkan4xenon does at each submission. It doesn't touch how
+  the chip's registers are shared, which spoils the title's drawing even when put back (HEVC.md, "Registers are left alone").
 - **Frames are textures.** Each plane with its borders starts at a multiple of 4 KB (`H264_GPU_PLANE`), its rows a multiple of
   256 bytes apart (`H264_GPU_ROW`): linear 8-bit textures as they lie. A frame let go is written again only by commands after
   those that drew it, so it's enough that these are in the stream by then.

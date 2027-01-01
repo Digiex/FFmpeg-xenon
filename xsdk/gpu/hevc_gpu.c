@@ -4,7 +4,6 @@
 #include "hevc_shaders.h"
 
 enum {
-	SHARE = 96,              // of the 128 registers: a shader of more than half as many runs half as fast (tests/hevcmc)
 	// Constants, as hevc_common.py has them.
 	OUT = 0,
 	SIZE = 1,
@@ -426,7 +425,6 @@ bool hevc_gpu_draw(HevcGpu *g, HevcGpuWork *work, const HevcGpuRecords *records,
 	XsdkBlendState nowhere;
 	xsdk_gpu_blend_state(&nowhere, &(XsdkBlend){ .color_source = XSDK_BLEND_ONE, .alpha_source = XSDK_BLEND_ONE });
 	xsdk_gpu_set_blend(&nowhere);
-	share_registers(XSDK_VERTEX_REGISTERS, SHARE);
 	set_constants(g);
 	TIME();
 	if (stages & HEVC_GPU_PREDICT) {
@@ -473,8 +471,6 @@ bool hevc_gpu_draw(HevcGpu *g, HevcGpuWork *work, const HevcGpuRecords *records,
 	if (stages & HEVC_GPU_PLACE && g->show)
 		good = draw_shown(g) && good;
 	TIME();
-	if (!g->stopped)
-		share_registers(SHARE, XSDK_VERTEX_REGISTERS);
 #undef TIME
 	return good && !g->stopped;
 }

@@ -1,0 +1,35 @@
+Front buffers read over the debug monitor while VideoApp played, 3 s apart; marks: bright pixels in rows 988 to 991, and 975 to 984 right of x 1595.
+XzzQ 96 registers and back; XzzR 64 throughout; XzzU on the CPU; XzzJ H.264; XzfQ and XzfD the final build, HEVC and H.264
+XzzQ-0 title 503 .. 1784 gaps [(1312, 1424)] marks 1883 right 478
+XzzQ-1 title 1601 .. 1784 gaps [] marks 2379 right 632
+XzzQ-2 title 1502 .. 1784 gaps [] marks 2663 right 572
+XzzQ-3 title 130 .. 1784 gaps [(894, 1315)] marks 2749 right 584
+XzzQ-4 title 130 .. 1784 gaps [] marks 2890 right 664
+XzzR-0 title 130 .. 1784 gaps [] marks 0 right 0
+XzzR-1 title 130 .. 1784 gaps [] marks 0 right 0
+XzzR-2 title 130 .. 1784 gaps [] marks 0 right 0
+XzzR-3 title 130 .. 1784 gaps [] marks 0 right 0
+XzzR-4 title 130 .. 1784 gaps [] marks 0 right 0
+XzzU-0 title 130 .. 1784 gaps [] marks 0 right 0
+XzzU-1 title 130 .. 1784 gaps [] marks 0 right 0
+XzzU-2 title 130 .. 1784 gaps [] marks 0 right 0
+XzzU-3 title 130 .. 1784 gaps [] marks 0 right 0
+XzzU-4 title 130 .. 1784 gaps [] marks 0 right 0
+XzzJ-0 title 5 .. 1909 gaps [] marks 0 right 0
+XzzJ-1 title 5 .. 1909 gaps [] marks 0 right 0
+XzzJ-2 title 5 .. 1909 gaps [] marks 0 right 0
+XzzJ-3 title 5 .. 1909 gaps [] marks 0 right 0
+XzfQ-0 title 130 .. 1784 gaps [] marks 0 right 0
+XzfQ-1 title 130 .. 1784 gaps [] marks 0 right 0
+XzfQ-2 title 130 .. 1784 gaps [] marks 0 right 0
+XzfQ-3 title 130 .. 1784 gaps [] marks 0 right 0
+XzfQ-4 title 130 .. 1784 gaps [] marks 0 right 0
+XzfQ-5 title 130 .. 1784 gaps [] marks 0 right 0
+XzfQ-6 title 130 .. 1784 gaps [] marks 0 right 0
+XzfQ-7 title 130 .. 1784 gaps [] marks 0 right 0
+XzfD-0 title 5 .. 1909 gaps [] marks 0 right 0
+XzfD-1 title 5 .. 1909 gaps [] marks 0 right 0
+XzfD-2 title 5 .. 1909 gaps [] marks 0 right 0
+XzfD-3 title 5 .. 1909 gaps [] marks 0 right 0
+XzfD-4 title 5 .. 1909 gaps [] marks 0 right 0
+XzfD-5 title 5 .. 1909 gaps [] marks 0 right 0

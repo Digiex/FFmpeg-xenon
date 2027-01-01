@@ -14,7 +14,6 @@ enum {
 	PM4_EVENT_WRITE = 0x46,
 	CACHE_FLUSH = 6,
 	WAIT_UNTIL = 0x05C8,
-	SQ_GPR_MANAGEMENT = 0x0D00,
 	COHER_SIZE_HOST = 0x0A2F,
 	COHER_BASE_HOST = 0x0A30,
 	COHER_STATUS_HOST = 0x0A31,
@@ -27,7 +26,6 @@ enum {
 	SHORTS4 = 3 << 16 | 26 << 8,  // four s16
 	SHORTS2 = 2 << 16 | 25 << 8,  // two
 	SWAP_WORDS = 2,
-	XSDK_VERTEX_REGISTERS = 64,
 	MOST_POINTS = 65532,          // a draw has 16 bits for them; a multiple of four
 };
 
@@ -56,25 +54,9 @@ static inline void flush(const volatile void *memory, uint32_t bytes)
 	xsdk_gpu_invalidate(address, bytes);
 }
 
-// How the GPU's 128 registers a shader unit's lane are shared: vertex shaders' in bits 12 to 19, pixel shaders' in 4 to 11. xsdk
-// gives each 64, and then a shader with more than 32 runs half as fast. Written once it changes nothing on the devkit
-// (tests/gpucost), so it is changed a register at a time, as xsdk's set-up does, which took 0.7 ms more a film's picture. What else
-// draws needs xsdk's own share back.
-static inline void share_registers(int from, int to)
-{
-	for (int i = from; i != to;) {
-		i += to > from ? 1 : -1;
-		const uint32_t split = i << 12 | (128 - i) << 4;
-		volatile uint32_t *const packets = xsdk_gpu_reserve(13);
-		packets[0] = WAIT_UNTIL;
-		packets[1] = WAIT_3D_IDLE_CLEAN;
-		packets[2] = 7 << 16 | 1 << 15 | SQ_GPR_MANAGEMENT;
-		for (int k = 0; k < 8; k++)
-			packets[3 + k] = split | 1;
-		packets[11] = SQ_GPR_MANAGEMENT;
-		packets[12] = split;
-	}
-}
+// The GPU's 128 registers a lane stay shared as xsdk shares them, 64 to vertex shaders and 64 to pixel shaders. HEVC's passes took 96
+// for each picture and gave them back, which saved 0.4 ms a picture; what the title drew after that lost whole groups of 64
+// vertices on the devkit, and left coloured marks (HEVC.md, "Registers are left alone").
 
 // The memory the shaders write through this constant.
 static inline void set_out_at(uint32_t constant, const volatile void *memory, uint32_t format, uint32_t elements)
