@@ -221,10 +221,10 @@ static int temporal_luma_motion_vector(const HEVCContext *s, const HEVCSPS *sps,
                                        int nPbW, int nPbH, int refIdxLx,
                                        Mv *mvLXCol, int X)
 {
-    const MvField *tab_mvf;
+    const MvField *col_mvf;
     MvField temp_col;
-    int x, y, x_pu, y_pu;
-    int min_pu_width = sps->min_pu_width;
+    int x, y;
+    const int col_mvf_width = (sps->width + 15) >> 4;
     int availableFlagLXCol = 0;
     int colPic;
 
@@ -235,14 +235,14 @@ static int temporal_luma_motion_vector(const HEVCContext *s, const HEVCSPS *sps,
         return 0;
     }
 
-    tab_mvf = ref->tab_mvf;
+    col_mvf = ref->col_mvf;
     colPic  = ref->poc;
 
     //bottom right collocated motion vector
     x = x0 + nPbW;
     y = y0 + nPbH;
 
-    if (tab_mvf &&
+    if (col_mvf &&
         (y0 >> sps->log2_ctb_size) == (y >> sps->log2_ctb_size) &&
         y < sps->height &&
         x < sps->width) {
@@ -250,23 +250,19 @@ static int temporal_luma_motion_vector(const HEVCContext *s, const HEVCSPS *sps,
         y                 &= ~15;
         if (s->avctx->active_thread_type == FF_THREAD_FRAME)
             ff_progress_frame_await(&ref->tf, y);
-        x_pu               = x >> sps->log2_min_pu_size;
-        y_pu               = y >> sps->log2_min_pu_size;
-        temp_col           = TAB_MVF(x_pu, y_pu);
+        temp_col           = col_mvf[(y >> 4) * col_mvf_width + (x >> 4)];
         availableFlagLXCol = DERIVE_TEMPORAL_COLOCATED_MVS;
     }
 
     // derive center collocated motion vector
-    if (tab_mvf && !availableFlagLXCol) {
+    if (col_mvf && !availableFlagLXCol) {
         x                  = x0 + (nPbW >> 1);
         y                  = y0 + (nPbH >> 1);
         x                 &= ~15;
         y                 &= ~15;
         if (s->avctx->active_thread_type == FF_THREAD_FRAME)
             ff_progress_frame_await(&ref->tf, y);
-        x_pu               = x >> sps->log2_min_pu_size;
-        y_pu               = y >> sps->log2_min_pu_size;
-        temp_col           = TAB_MVF(x_pu, y_pu);
+        temp_col           = col_mvf[(y >> 4) * col_mvf_width + (x >> 4)];
         availableFlagLXCol = DERIVE_TEMPORAL_COLOCATED_MVS;
     }
     return availableFlagLXCol;

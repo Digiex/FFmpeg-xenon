@@ -415,6 +415,16 @@ No list of those films grows, so a build whose lists begin with 12 dwords a bloc
 2.3 in the cut: all 1081 and 1057 shown, none late, 117 and 80 MB free at the lowest, and exact in the decoder's own check. Once a clip is closed the title has as
 much memory free as after the one before it (`hevcgpu-final.log`). Eight screenshots of the film have no marks and no letters missing (`screens.txt`).
 
+**Motion kept small** (2027-01-01, `results/2027-01-01-hevc-motion`). FFmpeg keeps each picture's motion, 12 bytes for every 4x4 samples, as long as
+any thread may refer to the picture: 1.1 MB each at 1920x800, 1.5 at 1920x1080. The film had 10 of them at first and 20 after some seeks. Other
+pictures read only the field at the top left of each 16x16 block, so that is copied out as each CTB is done (`store_col_mvf`, 70 KB a picture at
+1920x800), and the whole table stays with the thread that decodes the picture, one a thread. This is in the decoder itself, so on the CPU too.
+
+VideoApp on the devkit with the film, the lowest memory free: 129 MB, before 119, all 1081 frames shown, none late. Through 46 seeks, 2.5 s apart, it was
+133 MB, before 120; part of that is the ADK player's, which now keeps its packets out of the heap. The speed is as it was, 37.4 and 46.1 pictures a
+second (`hevcgpu.log`, all 7 checks pass). On the PC the pictures are as before in 48 runs, 5800 pictures of 15 test clips and 17 films, and
+neither the address nor the thread sanitizer says anything.
+
 ## Files
 
 - `results/2026-12-08-devkit/hevcbench-*.log`: the devkit's logs (baseline, steps 1-3, `-mc` and `-mc-newgcc` with

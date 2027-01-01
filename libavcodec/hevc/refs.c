@@ -47,6 +47,7 @@ void ff_hevc_unref_frame(HEVCFrame *frame, int flags)
 
         av_refstruct_unref(&frame->pps);
         av_refstruct_unref(&frame->tab_mvf);
+        av_refstruct_unref(&frame->col_mvf);
 
         av_refstruct_unref(&frame->rpl);
         frame->nb_rpl_elems = 0;
@@ -170,8 +171,8 @@ static HEVCFrame *alloc_frame(HEVCContext *s, HEVCLayerContext *l)
             goto fail;
         frame->nb_rpl_elems = s->pkt.nb_nals;
 
-        frame->tab_mvf = av_refstruct_pool_get(l->tab_mvf_pool);
-        if (!frame->tab_mvf)
+        frame->col_mvf = av_refstruct_pool_get(l->col_mvf_pool);
+        if (!frame->col_mvf)
             goto fail;
 
         frame->rpl_tab = av_refstruct_pool_get(l->rpl_tab_pool);
@@ -229,6 +230,15 @@ int ff_hevc_set_new_ref(HEVCContext *s, HEVCLayerContext *l, int poc)
     ref = alloc_frame(s, l);
     if (!ref)
         return AVERROR(ENOMEM);
+
+    // the pictures decoded before are only referred to now, by their col_mvf
+    for (i = 0; i < FF_ARRAY_ELEMS(l->DPB); i++)
+        av_refstruct_unref(&l->DPB[i].tab_mvf);
+    ref->tab_mvf = av_refstruct_pool_get(l->tab_mvf_pool);
+    if (!ref->tab_mvf) {
+        ff_hevc_unref_frame(ref, ~0);
+        return AVERROR(ENOMEM);
+    }
 
     s->cur_frame = ref;
     l->cur_frame = ref;
@@ -487,6 +497,10 @@ static HEVCFrame *generate_missing_ref(HEVCContext *s, HEVCLayerContext *l, int 
                 }
         }
     }
+
+    // no motion to predict from: PF_INTRA is 0
+    memset(frame->col_mvf, 0, l->col_mvf_width * ((l->sps->height + 15) >> 4) *
+                              sizeof(*frame->col_mvf));
 
     frame->poc      = poc;
     frame->flags    = HEVC_FRAME_FLAG_UNAVAILABLE;

@@ -1,0 +1,668 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\XzpA\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+host: 100 files in default.xex's bundle, 0 of them beside it too (the bundle's are used)
+open: NtCreateFile(game:\ni-file.txt) failed: 0xC0000034
+display: 1280x720 scaled to the 1920x1080 output
+splash: fading from the surface at 0x1FC59000
+host: splash 509x170: 0x00000000
+host: main at 19499 ms; starting .NET at 19672 ms (/game:/VideoApp.dll;/game:/VideoApp.ni.dll;/game:/adkmedia.dll;/game:/Adk360.Controls.dll;/game:/Adk360.NativeImages.dll;/game:/Adk360.Platform.dll;/game:/Avalonia.Base.dll;/game:/Avalonia.Controls.dll;/game:/Avalonia.DesignerSupport.dll;/game:/Avalonia.Dialogs.dll;/game:/Avalonia.dll;/game:/Avalonia.Fonts.Inter.dll;/game:/Avalonia.HarfBuzz.dll;/game:/Avalonia.Headless.dll;/game:/Avalonia.Markup.dll;/game:/Avalonia.Markup.Xaml.dll;/game:/Avalonia.Metal.dll;/game:/Avalonia.MicroCom.dll;/game:/Avalonia.OpenGL.dll;/game:/Avalonia.Remote.Protocol.dll;/game:/Avalonia.Skia.dll;/game:/Avalonia.Themes.Simple.dll;/game:/Avalonia.Vulkan.dll;/game:/HarfBuzzSharp.dll;/game:/MicroCom.Runtime.dll;/game:/Microsoft.Win32.Primitives.dll;/game:/SkiaSharp.dll;/game:/System.Collections.Concurrent.dll;/game:/System.Collections.dll;/game:/System.Collections.Immutable.dll;/game:/System.Collections.NonGeneric.dll;/game:/System.Collections.Specialized.dll;/game:/System.ComponentModel.Annotations.dll;/game:/System.ComponentModel.dll;/game:/System.ComponentModel.Primitives.dll;/game:/System.ComponentModel.TypeConver~1.dll*System.ComponentModel.TypeConverter.dll;/game:/System.Console.dll;/game:/System.Diagnostics.DiagnosticSou~1.dll*System.Diagnostics.DiagnosticSource.dll;/game:/System.Diagnostics.FileVersionInfo.dll;/game:/System.Diagnostics.Process.dll;/game:/System.Diagnostics.TraceSource.dll;/game:/System.Diagnostics.Tracing.dll;/game:/System.Drawing.Primitives.dll;/game:/System.Formats.Asn1.dll;/game:/System.IO.Compression.Brotli.dll;/game:/System.IO.Compression.dll;/game:/System.IO.Compression.ZipFile.dll;/game:/System.IO.FileSystem.DriveInfo.dll;/game:/System.IO.MemoryMappedFiles.dll;/game:/System.IO.Pipelines.dll;/game:/System.IO.Pipes.dll;/game:/System.Linq.dll;/game:/System.Linq.Expressions.dll;/game:/System.Memory.dll;/game:/System.Net.Http.dll;/game:/System.Net.NameResolution.dll;/game:/System.Net.NetworkInformation.dll;/game:/System.Net.Primitives.dll;/game:/System.Net.Quic.dll;/game:/System.Net.Security.dll;/game:/System.Net.Sockets.dll;/game:/System.Numerics.Vectors.dll;/game:/System.ObjectModel.dll;/game:/System.Private.CoreLib.dll;/game:/System.Private.Uri.dll;/game:/System.Private.Xml.dll;/game:/System.Private.Xml.Linq.dll;/game:/System.Reflection.Emit.dll;/game:/System.Reflection.Emit.ILGenerat~1.dll*System.Reflection.Emit.ILGeneration.dll;/game:/System.Reflection.Emit.Lightweight.dll;/game:/System.Reflection.Metadata.dll;/game:/System.Reflection.Primitives.dll;/game:/System.Resources.Writer.dll;/game:/System.Runtime.dll;/game:/System.Runtime.InteropServices.dll;/game:/System.Runtime.Intrinsics.dll;/game:/System.Runtime.Loader.dll;/game:/System.Runtime.Numerics.dll;/game:/System.Runtime.Serialization.For~1.dll*System.Runtime.Serialization.Formatters.dll;/game:/System.Security.Claims.dll;/game:/System.Security.Cryptography.dll;/game:/System.Text.Encoding.Extensions.dll;/game:/System.Text.Encodings.Web.dll;/game:/System.Text.Json.dll;/game:/System.Text.RegularExpressions.dll;/game:/System.Threading.Channels.dll;/game:/System.Threading.dll;/game:/System.Threading.Thread.dll;/game:/System.Threading.ThreadPool.dll;/game:/System.Xml.ReaderWriter.dll;/game:/System.Xml.XDocument.dll)
+host: .NET initialized at 19675 ms
+display: the kernel's scaler setup for 1280x720 to 1920x1080: taps 0x504
+display: the line counter reached 748 after 0 us
+open: NtCreateFile(game:\ahead.txt) failed: 0xC0000034
+host: 12 AOT images from ni.txt's DLLs, loaded in 1388 ms; the main thread waited 836 ms for those it wanted sooner, others 0 ms; 12 read ahead in 430 ms and loaded from memory in 1275 ms, the rest from their files in 0 ms
+host: 160 ms of that unpacking what is packed (images, a bundle's assemblies)
+host: /game:/VideoApp.dll opened at 20919 ms
+startup: XboxApp.Run at 20954 ms
+startup: console written at 21273 ms
+ConsoleClock: 2005-11-22 12:00:15Z is older than the app (2026-12-30 21:35:07Z); asking time.windows.com
+xenon_gpu: the device made in 0 ms
+xenon_display: Xbox 360 video output, 1920x1080 at 60000 mHz
+xenon_gpu: the swapchain made in 11 ms
+xenon_gpu_open: 0
+xenon_gpu: drawing at 1920x1080
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+startup: GPU open at 21437 ms
+startup: Avalonia configured at 21484 ms
+startup: Avalonia's platform services set up at 21656 ms
+ConsoleClock: set to 2027-01-01 13:50:23Z from time.windows.com
+startup: Avalonia set up at 22340 ms
+startup: content made at 22529 ms
+startup: window made at 22954 ms
+adkmedia: started, a heap of up to 64 MB at 0x234A0000
+MediaPlayer: adkmedia.dll loaded and started in 645 ms
+open: NtCreateFile(game:\test.srt) failed: 0xC0000034
+ffmpeg: adk_media: the subtitles in /game:/test.srt don't open (-2)
+startup: window shown at 23927 ms
+startup: first frame begun at 24164 ms
+VideoApp: test.mkv: 1920x800, 23.98 fps, 6 channels at 48000 Hz (hevc ac3 matroska,webm)
+VideoApp: Paused  0:00.0 of 0:45.1    frames 1 shown, 0 late    audio 0 played, 0 silent; 14 decoded, skipping level 0, 8458229 bytes of video queued, 0 ms on the clock and 0 shown, decoded on the GPU, 155365376 bytes free; 1 frames drawn, 0 presented
+display: the kernel's record now 1920x1080 on 1920x1080
+vulkan4xenon: compiled SPIR-V 39BA24964A8A2BC4, 1660 bytes, in 1138 us
+vulkan4xenon: compiled SPIR-V FB82A40801EFEF81, 1228 bytes, in 420 us
+vulkan4xenon: compiled SPIR-V 83CDE98F99942D79, 1420 bytes, in 829 us
+vulkan4xenon: compiled SPIR-V 04E09C85A8A9A850, 932 bytes, in 299 us
+startup: first frame presented at 24294 ms
+SplashScreen: fading out at 3.0 s over 400 ms
+vulkan4xenon: compiled SPIR-V 340DE4D093DEF058, 2112 bytes, in 1340 us
+vulkan4xenon: compiled SPIR-V 39BD6CE9900E1E58, 4188 bytes, in 4881 us
+vulkan4xenon: compiled SPIR-V BD8203B9DBE6C10D, 1448 bytes, in 858 us
+vulkan4xenon: compiled SPIR-V 85CDE64AA695D6C5, 588 bytes, in 152 us
+vulkan4xenon: compiled SPIR-V D1CE7FDC1FA2DC87, 2064 bytes, in 1228 us
+vulkan4xenon: compiled SPIR-V 24D77B215C981B90, 1564 bytes, in 899 us
+vulkan4xenon: compiled SPIR-V C63CA771A53241B2, 1608 bytes, in 1029 us
+vulkan4xenon: compiled SPIR-V 7C7265883F500EC2, 1032 bytes, in 341 us
+SplashScreen: faded out, 26 frames shown
+VideoApp: Playing  0:01.8 of 0:45.1    frames 44 shown, 0 late    audio 340 played, 0 silent; 57 decoded, skipping level 0, 8437877 bytes of video queued, 1812 ms on the clock and 1793 shown, decoded on the GPU, 143650816 bytes free; 107 frames drawn, 106 presented
+VideoApp: Playing  0:03.8 of 0:45.1    frames 92 shown, 0 late    audio 715 played, 0 silent; 105 decoded, skipping level 0, 8427350 bytes of video queued, 3813 ms on the clock and 3795 shown, decoded on the GPU, 143446016 bytes free; 227 frames drawn, 226 presented
+VideoApp: Playing  0:05.8 of 0:45.1    frames 140 shown, 0 late    audio 1092 played, 0 silent; 153 decoded, skipping level 0, 8434367 bytes of video queued, 5804 ms on the clock and 5797 shown, decoded on the GPU, 137773056 bytes free; 326 frames drawn, 325 presented
+HEAP before seek 0 to 12000, queued 8091+426 KB, decoded 157, dropped 0: free 134544 KB | arena 22100 used 21220 free 879 top 32 | committed 22144 walked to 22067 of 22100, whole free pages 0
+HEAP  used <256 88/2163 <4K 656/729 <16K 309/36 <64K 6727/188 <128K 7279/80 more 6159/38 KB/blocks; free 3 73 169 444 156 0
+HEAP  high used at 21650 KB, 27632 bytes
+HEAP  high used at 21677 KB, 120880 bytes
+HEAP  high used at 21795 KB, 40240 bytes
+HEAP  high used at 21834 KB, 38816 bytes
+HEAP  high used at 21872 KB, 99696 bytes
+HEAP  high used at 21970 KB, 99376 bytes
+HEAP  mapped 19208 KB in 13: 1664x1 1128x10 6004x1 260x1
+vulkan4xenon: compiled SPIR-V 664D64A865E21673, 1460 bytes, in 1261 us
+adk_media: video 1380 ms behind at 13392 ms, no key frame queued to jump to
+vulkan4xenon: compiled SPIR-V 1F1A2A11816ABEDD, 600 bytes, in 292 us
+adk_media: video behind, skipping the loop filter at 13412 ms (0 of 12 frames ahead, 8056 KB of video queued)
+VideoApp: Playing  0:13.6 of 0:45.1    frames 155 shown, 0 late    audio 1454 played, 14 silent; 220 decoded, skipping level 1, 8404485 bytes of video queued, 13615 ms on the clock and 12346 shown, decoded on the GPU, 133898240 bytes free; 414 frames drawn, 413 presented
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13864 ms (0 of 12 frames ahead, 8203 KB of video queued)
+HEAP before seek 1 to 30000, queued 8259+340 KB, decoded 238, dropped 0: free 126928 KB | arena 26364 used 25640 free 723 top 40 | committed 26368 walked to 26323 of 26364, whole free pages 0
+HEAP  used <256 78/1895 <4K 560/675 <16K 268/32 <64K 6663/188 <128K 9246/103 more 8822/35 KB/blocks; free 5 132 255 289 0 0
+HEAP  high used at 25604 KB, 1872 bytes
+HEAP  high used at 25608 KB, 96256 bytes
+HEAP  high used at 25702 KB, 177536 bytes
+HEAP  high used at 25875 KB, 152912 bytes
+HEAP  high used at 26024 KB, 152912 bytes
+HEAP  high used at 26174 KB, 152912 bytes
+HEAP  mapped 22592 KB in 16: 1664x1 1128x13 6004x1 260x1
+VideoApp: Playing  0:31.1 of 0:45.1    frames 173 shown, 0 late    audio 1819 played, 29 silent; 282 decoded, skipping level 2, 8417708 bytes of video queued, 31196 ms on the clock and 13222 shown, decoded on the GPU, 128421888 bytes free; 515 frames drawn, 514 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31430 ms (0 of 12 frames ahead, 8188 KB of video queued)
+adk_media: video 1360 ms behind at 31432 ms, jumped 959 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 32033 ms (0 of 12 frames ahead, 7048 KB of video queued)
+HEAP before seek 2 to 12000, queued 6336+694 KB, decoded 312, dropped 0: free 125284 KB | arena 26860 used 24347 free 2512 top 49 | committed 26880 walked to 26810 of 26860, whole free pages 832
+HEAP  used <256 130/3233 <4K 1086/943 <16K 1349/135 <64K 6388/172 <128K 6741/74 more 8650/34 KB/blocks; free 7 65 118 929 514 826
+HEAP  high used at 26174 KB, 152912 bytes
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 26472 KB, 67408 bytes
+HEAP  high used at 26538 KB, 60144 bytes
+HEAP  high used at 26597 KB, 104224 bytes
+HEAP  high used at 26699 KB, 113552 bytes
+HEAP  mapped 23720 KB in 17: 1664x1 1128x14 6004x1 260x1
+VideoApp: Playing  0:12.6 of 0:45.1    frames 187 shown, 0 late    audio 2178 played, 49 silent; 344 decoded, skipping level 1, 8247321 bytes of video queued, 12671 ms on the clock and 32366 shown, decoded on the GPU, 128094208 bytes free; 596 frames drawn, 596 presented
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13289 ms (0 of 12 frames ahead, 8098 KB of video queued)
+adk_media: video 1278 ms behind at 13290 ms, no key frame queued to jump to
+HEAP before seek 3 to 30000, queued 8199+348 KB, decoded 392, dropped 2: free 124352 KB | arena 27036 used 25933 free 1102 top 52 | committed 27072 walked to 26983 of 27036, whole free pages 320
+HEAP  used <256 79/1912 <4K 569/680 <16K 252/31 <64K 6649/188 <128K 9260/103 more 9121/37 KB/blocks; free 6 157 227 190 0 467
+HEAP  high used at 26627 KB, 1872 bytes
+HEAP  high used at 26646 KB, 49328 bytes
+HEAP  high used at 26695 KB, 1872 bytes
+HEAP  high used at 26697 KB, 1872 bytes
+HEAP  high used at 26699 KB, 113552 bytes
+HEAP  high used at 26810 KB, 177536 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:30.1 of 0:45.1    frames 212 shown, 2 late    audio 2529 played, 75 silent; 399 decoded, skipping level 2, 7420652 bytes of video queued, 30146 ms on the clock and 13430 shown, decoded on the GPU, 127598592 bytes free; 697 frames drawn, 696 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31346 ms (0 of 12 frames ahead, 8188 KB of video queued)
+adk_media: video 1342 ms behind at 31372 ms, jumped 959 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 31861 ms (0 of 12 frames ahead, 7327 KB of video queued)
+VideoApp: Playing  0:32.1 of 0:45.1    frames 223 shown, 2 late    audio 2905 played, 75 silent; 464 decoded, skipping level 1, 6776518 bytes of video queued, 32153 ms on the clock and 32115 shown, decoded on the GPU, 126992384 bytes free; 784 frames drawn, 783 presented
+HEAP before seek 4 to 12000, queued 6336+697 KB, decoded 469, dropped 2: free 124016 KB | arena 26852 used 24544 free 2307 top 2 | committed 26880 walked to 26849 of 26852, whole free pages 768
+HEAP  used <256 130/3249 <4K 1089/944 <16K 1349/135 <64K 6432/173 <128K 6741/74 more 8800/35 KB/blocks; free 6 67 131 925 252 921
+HEAP  high used at 26174 KB, 152912 bytes
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 26695 KB, 1872 bytes
+HEAP  high used at 26697 KB, 1872 bytes
+HEAP  high used at 26699 KB, 113552 bytes
+HEAP  high used at 26810 KB, 40064 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13258 ms (0 of 12 frames ahead, 8098 KB of video queued)
+adk_media: video 1248 ms behind at 13260 ms, no key frame queued to jump to
+VideoApp: Playing  0:13.6 of 0:45.1    frames 240 shown, 2 late    audio 3251 played, 106 silent; 535 decoded, skipping level 2, 8400262 bytes of video queued, 13650 ms on the clock and 12596 shown, decoded on the GPU, 128237568 bytes free; 874 frames drawn, 873 presented
+adk_media: video 863 ms behind at 14293 ms, no key frame queued to jump to
+HEAP before seek 5 to 30000, queued 8213+348 KB, decoded 551, dropped 3: free 125232 KB | arena 27152 used 25993 free 1158 top 46 | committed 27200 walked to 27105 of 27152, whole free pages 192
+HEAP  used <256 79/1901 <4K 569/679 <16K 252/31 <64K 6627/187 <128K 9344/104 more 9121/37 KB/blocks; free 5 145 260 195 142 363
+HEAP  high used at 26614 KB, 1872 bytes
+HEAP  high used at 26625 KB, 68784 bytes
+HEAP  high used at 26692 KB, 1872 bytes
+HEAP  high used at 26699 KB, 113552 bytes
+HEAP  high used at 26810 KB, 125248 bytes
+HEAP  high used at 26932 KB, 177536 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:31.1 of 0:45.1    frames 255 shown, 3 late    audio 3598 played, 134 silent; 599 decoded, skipping level 2, 8365606 bytes of video queued, 31108 ms on the clock and 13555 shown, decoded on the GPU, 128499712 bytes free; 973 frames drawn, 972 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31339 ms (1 of 12 frames ahead, 8168 KB of video queued)
+adk_media: video 1159 ms behind at 31356 ms, jumped 584 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 31710 ms (0 of 12 frames ahead, 7327 KB of video queued)
+HEAP before seek 6 to 12000, queued 6336+697 KB, decoded 631, dropped 4: free 125488 KB | arena 26916 used 24500 free 2415 top 4 | committed 26944 walked to 26911 of 26916, whole free pages 768
+HEAP  used <256 130/3251 <4K 1090/945 <16K 1349/135 <64K 6388/172 <128K 6741/74 more 8800/35 KB/blocks; free 6 68 116 1041 194 984
+HEAP  high used at 26489 KB, 1872 bytes
+HEAP  high used at 26511 KB, 2976 bytes
+HEAP  high used at 26534 KB, 1872 bytes
+HEAP  high used at 26688 KB, 10464 bytes
+HEAP  high used at 26699 KB, 113552 bytes
+HEAP  high used at 26810 KB, 104224 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:12.6 of 0:45.1    frames 270 shown, 4 late    audio 3949 played, 159 silent; 662 decoded, skipping level 1, 8391980 bytes of video queued, 12631 ms on the clock and 32241 shown, decoded on the GPU, 128303104 bytes free; 1056 frames drawn, 1056 presented
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13250 ms (0 of 12 frames ahead, 8156 KB of video queued)
+adk_media: video 1214 ms behind at 13268 ms, no key frame queued to jump to
+adk_media: video 915 ms behind at 14262 ms, no key frame queued to jump to
+HEAP before seek 7 to 30000, queued 8260+350 KB, decoded 712, dropped 5: free 125296 KB | arena 27092 used 26013 free 1078 top 108 | committed 27136 walked to 26983 of 27092, whole free pages 64
+HEAP  used <256 79/1919 <4K 571/681 <16K 252/31 <64K 6644/188 <128K 9344/104 more 9121/37 KB/blocks; free 4 145 307 368 144 0
+HEAP  high used at 26627 KB, 24144 bytes
+HEAP  high used at 26651 KB, 1872 bytes
+HEAP  high used at 26653 KB, 25376 bytes
+HEAP  high used at 26678 KB, 1872 bytes
+HEAP  high used at 26699 KB, 113552 bytes
+HEAP  high used at 26810 KB, 177536 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:30.1 of 0:45.1    frames 297 shown, 5 late    audio 4305 played, 181 silent; 717 decoded, skipping level 2, 6679177 bytes of video queued, 30165 ms on the clock and 13430 shown, decoded on the GPU, 128630784 bytes free; 1158 frames drawn, 1157 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31413 ms (0 of 12 frames ahead, 8181 KB of video queued)
+adk_media: video 1398 ms behind at 31470 ms, jumped 917 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 31921 ms (0 of 12 frames ahead, 7227 KB of video queued)
+VideoApp: Playing  0:32.1 of 0:45.1    frames 310 shown, 5 late    audio 4685 played, 181 silent; 785 decoded, skipping level 1, 6776518 bytes of video queued, 32194 ms on the clock and 32157 shown, decoded on the GPU, 128172032 bytes free; 1244 frames drawn, 1244 presented
+HEAP before seek 8 to 12000, queued 6395+694 KB, decoded 789, dropped 5: free 125168 KB | arena 27228 used 24752 free 2475 top 11 | committed 27264 walked to 27216 of 27228, whole free pages 896
+HEAP  used <256 130/3241 <4K 1086/943 <16K 1349/135 <64K 6561/176 <128K 6630/73 more 8993/36 KB/blocks; free 6 65 127 1076 228 960
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 26810 KB, 104224 bytes
+HEAP  high used at 26911 KB, 34496 bytes
+HEAP  high used at 26945 KB, 39456 bytes
+HEAP  high used at 26984 KB, 40064 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13245 ms (0 of 12 frames ahead, 7997 KB of video queued)
+adk_media: video 1211 ms behind at 13265 ms, no key frame queued to jump to
+VideoApp: Playing  0:13.6 of 0:45.1    frames 327 shown, 5 late    audio 5030 played, 214 silent; 856 decoded, skipping level 2, 8400262 bytes of video queued, 13623 ms on the clock and 12596 shown, decoded on the GPU, 127975424 bytes free; 1340 frames drawn, 1339 presented
+adk_media: video 942 ms behind at 14247 ms, no key frame queued to jump to
+HEAP before seek 9 to 30000, queued 8199+350 KB, decoded 870, dropped 5: free 124976 KB | arena 27404 used 26018 free 1385 top 13 | committed 27456 walked to 27390 of 27404, whole free pages 448
+HEAP  used <256 79/1921 <4K 571/682 <16K 252/31 <64K 6649/188 <128K 9149/102 more 9314/38 KB/blocks; free 5 171 266 237 94 596
+HEAP  high used at 26945 KB, 43584 bytes
+HEAP  high used at 26988 KB, 1872 bytes
+HEAP  high used at 26990 KB, 27616 bytes
+HEAP  high used at 27018 KB, 1872 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  high used at 27216 KB, 177536 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:31.2 of 0:45.1    frames 341 shown, 5 late    audio 5391 played, 233 silent; 917 decoded, skipping level 2, 8376598 bytes of video queued, 31218 ms on the clock and 13430 shown, decoded on the GPU, 128167936 bytes free; 1436 frames drawn, 1436 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31430 ms (0 of 12 frames ahead, 8188 KB of video queued)
+adk_media: video 1420 ms behind at 31450 ms, jumped 959 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 31944 ms (0 of 12 frames ahead, 7123 KB of video queued)
+HEAP before seek 10 to 12000, queued 6336+694 KB, decoded 946, dropped 5: free 125100 KB | arena 27220 used 24579 free 2640 top 3 | committed 27264 walked to 27216 of 27220, whole free pages 896
+HEAP  used <256 130/3233 <4K 1086/943 <16K 1349/135 <64K 6388/172 <128K 6630/73 more 8993/36 KB/blocks; free 6 76 79 818 554 1101
+HEAP  high used at 26968 KB, 1872 bytes
+HEAP  high used at 26970 KB, 35728 bytes
+HEAP  high used at 27005 KB, 1872 bytes
+HEAP  high used at 27007 KB, 1872 bytes
+HEAP  high used at 27009 KB, 12224 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:12.6 of 0:45.1    frames 356 shown, 5 late    audio 5745 played, 259 silent; 978 decoded, skipping level 1, 8160208 bytes of video queued, 12695 ms on the clock and 32324 shown, decoded on the GPU, 127971328 bytes free; 1519 frames drawn, 1518 presented
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13273 ms (0 of 12 frames ahead, 7997 KB of video queued)
+adk_media: video 1246 ms behind at 13300 ms, no key frame queued to jump to
+adk_media: video 886 ms behind at 14274 ms, no key frame queued to jump to
+HEAP before seek 11 to 30000, queued 8260+350 KB, decoded 1027, dropped 5: free 124972 KB | arena 27396 used 26097 free 1298 top 5 | committed 27456 walked to 27390 of 27396, whole free pages 384
+HEAP  used <256 79/1923 <4K 571/682 <16K 252/31 <64K 6644/188 <128K 9233/103 more 9314/38 KB/blocks; free 5 138 237 238 212 460
+HEAP  high used at 26524 KB, 96256 bytes
+HEAP  high used at 26620 KB, 1872 bytes
+HEAP  high used at 26941 KB, 69408 bytes
+HEAP  high used at 27010 KB, 1872 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  high used at 27216 KB, 177536 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:30.2 of 0:45.1    frames 384 shown, 5 late    audio 6106 played, 273 silent; 1034 decoded, skipping level 2, 8345467 bytes of video queued, 30226 ms on the clock and 13430 shown, decoded on the GPU, 128167936 bytes free; 1617 frames drawn, 1616 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31431 ms (0 of 12 frames ahead, 8188 KB of video queued)
+adk_media: video 1435 ms behind at 31465 ms, jumped 959 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 31936 ms (0 of 12 frames ahead, 7123 KB of video queued)
+VideoApp: Playing  0:32.2 of 0:45.1    frames 397 shown, 5 late    audio 6486 played, 273 silent; 1098 decoded, skipping level 1, 6776518 bytes of video queued, 32250 ms on the clock and 32241 shown, decoded on the GPU, 128167936 bytes free; 1703 frames drawn, 1702 presented
+HEAP before seek 12 to 12000, queued 6336+694 KB, decoded 1103, dropped 5: free 125164 KB | arena 27220 used 24623 free 2596 top 3 | committed 27264 walked to 27216 of 27220, whole free pages 768
+HEAP  used <256 130/3235 <4K 1086/943 <16K 1349/135 <64K 6432/173 <128K 6630/73 more 8993/36 KB/blocks; free 5 69 68 1057 264 1127
+HEAP  high used at 26927 KB, 35536 bytes
+HEAP  high used at 26962 KB, 1872 bytes
+HEAP  high used at 26964 KB, 38512 bytes
+HEAP  high used at 27002 KB, 1872 bytes
+HEAP  high used at 27004 KB, 5456 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13238 ms (0 of 12 frames ahead, 8098 KB of video queued)
+adk_media: video 1228 ms behind at 13240 ms, no key frame queued to jump to
+VideoApp: Playing  0:13.7 of 0:45.1    frames 415 shown, 5 late    audio 6835 played, 305 silent; 1172 decoded, skipping level 2, 8368054 bytes of video queued, 13706 ms on the clock and 12763 shown, decoded on the GPU, 128036864 bytes free; 1789 frames drawn, 1789 presented
+adk_media: video 824 ms behind at 14254 ms, no key frame queued to jump to
+HEAP before seek 13 to 30000, queued 8213+352 KB, decoded 1185, dropped 5: free 125036 KB | arena 27344 used 26080 free 1263 top 4 | committed 27392 walked to 27339 of 27344, whole free pages 384
+HEAP  used <256 79/1913 <4K 573/682 <16K 252/31 <64K 6627/187 <128K 9233/103 more 9314/38 KB/blocks; free 6 142 303 240 194 371
+HEAP  high used at 26969 KB, 1872 bytes
+HEAP  high used at 26971 KB, 1872 bytes
+HEAP  high used at 26976 KB, 1872 bytes
+HEAP  high used at 26978 KB, 27616 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  high used at 27216 KB, 125248 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:31.2 of 0:45.1    frames 428 shown, 5 late    audio 7180 played, 337 silent; 1238 decoded, skipping level 2, 8398137 bytes of video queued, 31215 ms on the clock and 13555 shown, decoded on the GPU, 128036864 bytes free; 1889 frames drawn, 1888 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31358 ms (1 of 12 frames ahead, 8168 KB of video queued)
+adk_media: video 1178 ms behind at 31375 ms, jumped 584 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 31832 ms (0 of 12 frames ahead, 7327 KB of video queued)
+HEAP before seek 14 to 12000, queued 6336+697 KB, decoded 1265, dropped 6: free 125036 KB | arena 27344 used 24583 free 2760 top 127 | committed 27392 walked to 27216 of 27344, whole free pages 1088
+HEAP  used <256 130/3251 <4K 1090/945 <16K 1349/135 <64K 6388/172 <128K 6630/73 more 8993/36 KB/blocks; free 6 74 124 915 499 1012
+HEAP  high used at 26926 KB, 1872 bytes
+HEAP  high used at 26928 KB, 35536 bytes
+HEAP  high used at 26962 KB, 1872 bytes
+HEAP  high used at 26964 KB, 1872 bytes
+HEAP  high used at 26966 KB, 2416 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:12.7 of 0:45.1    frames 444 shown, 6 late    audio 7529 played, 365 silent; 1298 decoded, skipping level 1, 8319791 bytes of video queued, 12727 ms on the clock and 32282 shown, decoded on the GPU, 128036864 bytes free; 1976 frames drawn, 1975 presented
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13292 ms (0 of 12 frames ahead, 8156 KB of video queued)
+adk_media: video 1254 ms behind at 13308 ms, no key frame queued to jump to
+HEAP before seek 15 to 30000, queued 8260+350 KB, decoded 1346, dropped 6: free 125036 KB | arena 27344 used 26096 free 1247 top 33 | committed 27392 walked to 27310 of 27344, whole free pages 192
+HEAP  used <256 79/1919 <4K 571/681 <16K 252/31 <64K 6644/188 <128K 9233/103 more 9314/38 KB/blocks; free 4 146 248 355 212 246
+HEAP  high used at 26898 KB, 1872 bytes
+HEAP  high used at 26900 KB, 1872 bytes
+HEAP  high used at 26976 KB, 1872 bytes
+HEAP  high used at 26978 KB, 44992 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  high used at 27216 KB, 96256 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:30.2 of 0:45.1    frames 472 shown, 6 late    audio 7888 played, 383 silent; 1355 decoded, skipping level 2, 8407745 bytes of video queued, 30280 ms on the clock and 13430 shown, decoded on the GPU, 128036864 bytes free; 2076 frames drawn, 2074 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31445 ms (0 of 12 frames ahead, 8181 KB of video queued)
+adk_media: video 1434 ms behind at 31506 ms, jumped 917 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 32044 ms (0 of 12 frames ahead, 7048 KB of video queued)
+VideoApp: Playing  0:32.3 of 0:45.1    frames 485 shown, 6 late    audio 8269 played, 383 silent; 1421 decoded, skipping level 1, 6488201 bytes of video queued, 32313 ms on the clock and 32241 shown, decoded on the GPU, 128036864 bytes free; 2162 frames drawn, 2161 presented
+HEAP before seek 16 to 12000, queued 6336+694 KB, decoded 1421, dropped 6: free 125036 KB | arena 27344 used 24623 free 2720 top 127 | committed 27392 walked to 27216 of 27344, whole free pages 896
+HEAP  used <256 130/3231 <4K 1086/942 <16K 1349/135 <64K 6432/173 <128K 6630/73 more 8993/36 KB/blocks; free 8 70 80 1086 289 1057
+HEAP  high used at 26969 KB, 2512 bytes
+HEAP  high used at 26984 KB, 3008 bytes
+HEAP  high used at 26987 KB, 1872 bytes
+HEAP  high used at 26989 KB, 2176 bytes
+HEAP  high used at 27020 KB, 2896 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13272 ms (0 of 12 frames ahead, 8020 KB of video queued)
+adk_media: video 1235 ms behind at 13289 ms, no key frame queued to jump to
+VideoApp: Playing  0:13.7 of 0:45.1    frames 500 shown, 7 late    audio 8616 played, 412 silent; 1489 decoded, skipping level 2, 8422752 bytes of video queued, 13753 ms on the clock and 12721 shown, decoded on the GPU, 127905792 bytes free; 2256 frames drawn, 2255 presented
+HEAP before seek 17 to 30000, queued 8199+348 KB, decoded 1501, dropped 7: free 124908 KB | arena 27520 used 26016 free 1503 top 129 | committed 27520 walked to 27390 of 27520, whole free pages 512
+HEAP  used <256 79/1912 <4K 569/680 <16K 252/31 <64K 6649/188 <128K 9149/102 more 9314/38 KB/blocks; free 6 151 270 275 0 669
+HEAP  high used at 26962 KB, 25808 bytes
+HEAP  high used at 26988 KB, 1872 bytes
+HEAP  high used at 26990 KB, 28768 bytes
+HEAP  high used at 27018 KB, 1872 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  high used at 27216 KB, 177536 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:31.2 of 0:45.1    frames 512 shown, 7 late    audio 8974 played, 431 silent; 1552 decoded, skipping level 2, 8324004 bytes of video queued, 31297 ms on the clock and 13430 shown, decoded on the GPU, 128167936 bytes free; 2358 frames drawn, 2356 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31412 ms (0 of 12 frames ahead, 8188 KB of video queued)
+adk_media: video 1410 ms behind at 31440 ms, jumped 959 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 31922 ms (0 of 12 frames ahead, 7227 KB of video queued)
+HEAP before seek 18 to 12000, queued 6336+694 KB, decoded 1578, dropped 7: free 125164 KB | arena 27220 used 24656 free 2563 top 3 | committed 27264 walked to 27216 of 27220, whole free pages 1024
+HEAP  used <256 130/3237 <4K 1086/943 <16K 1349/135 <64K 6465/174 <128K 6630/73 more 8993/36 KB/blocks; free 7 74 49 794 389 1243
+HEAP  high used at 27007 KB, 5120 bytes
+HEAP  high used at 27012 KB, 1872 bytes
+HEAP  high used at 27014 KB, 2400 bytes
+HEAP  high used at 27017 KB, 1872 bytes
+HEAP  high used at 27019 KB, 2608 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:12.7 of 0:45.1    frames 528 shown, 7 late    audio 9328 played, 457 silent; 1614 decoded, skipping level 1, 8324120 bytes of video queued, 12744 ms on the clock and 32324 shown, decoded on the GPU, 127971328 bytes free; 2436 frames drawn, 2435 presented
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 13241 ms (0 of 12 frames ahead, 8098 KB of video queued)
+adk_media: video 1229 ms behind at 13241 ms, no key frame queued to jump to
+HEAP before seek 19 to 30000, queued 8199+350 KB, decoded 1658, dropped 7: free 124972 KB | arena 27396 used 26018 free 1377 top 5 | committed 27456 walked to 27390 of 27396, whole free pages 512
+HEAP  used <256 79/1916 <4K 571/681 <16K 252/31 <64K 6649/188 <128K 9149/102 more 9314/38 KB/blocks; free 4 151 223 328 0 665
+HEAP  high used at 26964 KB, 24416 bytes
+HEAP  high used at 26988 KB, 1872 bytes
+HEAP  high used at 26990 KB, 1872 bytes
+HEAP  high used at 26992 KB, 30112 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  high used at 27216 KB, 177536 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:30.2 of 0:45.1    frames 555 shown, 7 late    audio 9684 played, 482 silent; 1670 decoded, skipping level 2, 8327783 bytes of video queued, 30281 ms on the clock and 13430 shown, decoded on the GPU, 128167936 bytes free; 2535 frames drawn, 2533 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31336 ms (0 of 12 frames ahead, 8188 KB of video queued)
+adk_media: video 1336 ms behind at 31366 ms, jumped 959 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 31733 ms (0 of 12 frames ahead, 7327 KB of video queued)
+VideoApp: Playing  0:32.2 of 0:45.1    frames 569 shown, 7 late    audio 10060 played, 482 silent; 1735 decoded, skipping level 1, 6488201 bytes of video queued, 32283 ms on the clock and 32241 shown, decoded on the GPU, 128102400 bytes free; 2616 frames drawn, 2614 presented
+HEAP before seek 20 to 14380, queued 6336+697 KB, decoded 1735, dropped 7: free 125164 KB | arena 27220 used 24582 free 2637 top 3 | committed 27264 walked to 27216 of 27220, whole free pages 1152
+HEAP  used <256 130/3236 <4K 1089/944 <16K 1349/135 <64K 6388/172 <128K 6630/73 more 8993/36 KB/blocks; free 7 63 13 870 651 1026
+HEAP  high used at 26903 KB, 1872 bytes
+HEAP  high used at 26905 KB, 1872 bytes
+HEAP  high used at 26936 KB, 1872 bytes
+HEAP  high used at 26938 KB, 61232 bytes
+HEAP  high used at 26998 KB, 1872 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:15.8 of 0:45.1    frames 571 shown, 7 late    audio 10350 played, 569 silent; 1811 decoded, skipping level 1, 8383986 bytes of video queued, 15801 ms on the clock and 32324 shown, decoded on the GPU, 128167936 bytes free; 2705 frames drawn, 2703 presented
+HEAP before seek 21 to 22299, queued 8213+236 KB, decoded 1829, dropped 7: free 125164 KB | arena 27220 used 25950 free 1269 top 3 | committed 27264 walked to 27216 of 27220, whole free pages 384
+HEAP  used <256 69/1672 <4K 453/617 <16K 252/31 <64K 6627/187 <128K 9233/103 more 9314/38 KB/blocks; free 7 175 224 272 72 513
+HEAP  high used at 26947 KB, 49328 bytes
+HEAP  high used at 26996 KB, 1872 bytes
+HEAP  high used at 26997 KB, 1872 bytes
+HEAP  high used at 26999 KB, 21200 bytes
+HEAP  high used at 27020 KB, 1872 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 22926 ms (0 of 12 frames ahead, 8211 KB of video queued)
+VideoApp: Playing  0:23.6 of 0:45.1    frames 591 shown, 7 late    audio 10730 played, 569 silent; 1853 decoded, skipping level 2, 8398686 bytes of video queued, 23688 ms on the clock and 23315 shown, decoded on the GPU, 127643648 bytes free; 2801 frames drawn, 2800 presented
+HEAP before seek 22 to 30218, queued 7861+523 KB, decoded 1875, dropped 8: free 124652 KB | arena 27220 used 26056 free 1163 top 3 | committed 27264 walked to 27216 of 27220, whole free pages 256
+HEAP  used <256 103/2543 <4K 783/792 <16K 811/85 <64K 7079/200 <128K 6973/76 more 10305/44 KB/blocks; free 5 59 155 302 283 353
+HEAP  high used at 26789 KB, 15232 bytes
+HEAP  high used at 26804 KB, 102928 bytes
+HEAP  high used at 26905 KB, 1872 bytes
+HEAP  high used at 26907 KB, 45216 bytes
+HEAP  high used at 26956 KB, 66912 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:30.8 of 0:45.1    frames 613 shown, 8 late    audio 11058 played, 618 silent; 1904 decoded, skipping level 2, 8404018 bytes of video queued, 30826 ms on the clock and 24691 shown, decoded on the GPU, 127643648 bytes free; 2902 frames drawn, 2899 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 31629 ms (0 of 12 frames ahead, 8208 KB of video queued)
+adk_media: video 1350 ms behind at 31630 ms, jumped 750 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 32271 ms (0 of 12 frames ahead, 6776 KB of video queued)
+HEAP before seek 23 to 2137, queued 6502+692 KB, decoded 1949, dropped 8: free 124652 KB | arena 27220 used 24887 free 2332 top 3 | committed 27264 walked to 27216 of 27220, whole free pages 768
+HEAP  used <256 130/3220 <4K 1084/942 <16K 1349/135 <64K 6565/176 <128K 6731/74 more 9025/36 KB/blocks; free 6 57 138 798 485 842
+HEAP  high used at 27012 KB, 1872 bytes
+HEAP  high used at 27014 KB, 1744 bytes
+HEAP  high used at 27016 KB, 1872 bytes
+HEAP  high used at 27018 KB, 1872 bytes
+HEAP  high used at 27020 KB, 2624 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:02.3 of 0:45.1    frames 626 shown, 8 late    audio 11414 played, 637 silent; 1963 decoded, skipping level 1, 8458329 bytes of video queued, 2389 ms on the clock and 32324 shown, decoded on the GPU, 127643648 bytes free; 2993 frames drawn, 2989 presented
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 2968 ms (0 of 12 frames ahead, 8240 KB of video queued)
+adk_media: video 800 ms behind at 2969 ms, no key frame queued to jump to
+adk_media: video caught up, skipping the loop filter at 3232 ms (0 of 12 frames ahead, 8237 KB of video queued)
+VideoApp: Playing  0:04.3 of 0:45.1    frames 673 shown, 8 late    audio 11790 played, 637 silent; 2062 decoded, skipping level 1, 8419749 bytes of video queued, 4397 ms on the clock and 4379 shown, decoded on the GPU, 127639552 bytes free; 3109 frames drawn, 3106 presented
+HEAP before seek 24 to 10056, queued 8222+399 KB, decoded 2062, dropped 8: free 124648 KB | arena 27220 used 26448 free 771 top 3 | committed 27264 walked to 27216 of 27220, whole free pages 128
+HEAP  used <256 85/2076 <4K 627/713 <16K 283/34 <64K 6460/179 <128K 6625/74 more 12366/59 KB/blocks; free 4 101 217 161 282 0
+HEAP  high used at 26887 KB, 33136 bytes
+HEAP  high used at 26919 KB, 1872 bytes
+HEAP  high used at 26921 KB, 1872 bytes
+HEAP  high used at 26923 KB, 24848 bytes
+HEAP  high used at 26948 KB, 1872 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 10586 ms (0 of 12 frames ahead, 8043 KB of video queued)
+adk_media: video caught up, skipping the loop filter at 10606 ms (0 of 12 frames ahead, 7938 KB of video queued)
+VideoApp: Playing  0:11.9 of 0:45.1    frames 716 shown, 9 late    audio 12167 played, 637 silent; 2125 decoded, skipping level 1, 8406627 bytes of video queued, 11924 ms on the clock and 11887 shown, decoded on the GPU, 127377408 bytes free; 3200 frames drawn, 3195 presented
+HEAP before seek 25 to 17975, queued 8196+419 KB, decoded 2139, dropped 9: free 124392 KB | arena 27492 used 26067 free 1424 top 7 | committed 27520 walked to 27484 of 27492, whole free pages 256
+HEAP  used <256 87/2140 <4K 643/722 <16K 252/31 <64K 6558/185 <128K 9178/102 more 9346/38 KB/blocks; free 6 96 318 481 365 147
+HEAP  high used at 26947 KB, 44960 bytes
+HEAP  high used at 26992 KB, 1872 bytes
+HEAP  high used at 26994 KB, 27712 bytes
+HEAP  high used at 27023 KB, 198368 bytes
+HEAP  high used at 27216 KB, 96256 bytes
+HEAP  high used at 27310 KB, 177536 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 19019 ms (0 of 12 frames ahead, 8112 KB of video queued)
+VideoApp: Playing  0:19.3 of 0:45.1    frames 752 shown, 10 late    audio 12548 played, 637 silent; 2170 decoded, skipping level 2, 8410969 bytes of video queued, 19363 ms on the clock and 19019 shown, decoded on the GPU, 127311872 bytes free; 3287 frames drawn, 3282 presented
+adk_media: video caught up, skipping the loop filter at 19731 ms (0 of 12 frames ahead, 8116 KB of video queued)
+HEAP before seek 26 to 25894, queued 8120+445 KB, decoded 2206, dropped 11: free 124132 KB | arena 27664 used 26213 free 1450 top 11 | committed 27712 walked to 27652 of 27664, whole free pages 320
+HEAP  used <256 91/2243 <4K 699/748 <16K 526/52 <64K 6058/181 <128K 6085/68 more 12752/58 KB/blocks; free 6 60 114 452 541 264
+HEAP  high used at 26886 KB, 1872 bytes
+HEAP  high used at 27016 KB, 1872 bytes
+HEAP  high used at 27018 KB, 168624 bytes
+HEAP  high used at 27182 KB, 161728 bytes
+HEAP  high used at 27340 KB, 175312 bytes
+HEAP  high used at 27512 KB, 143840 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:26.2 of 0:45.1    frames 778 shown, 11 late    audio 12823 played, 738 silent; 2218 decoded, skipping level 1, 8173006 bytes of video queued, 26255 ms on the clock and 20395 shown, decoded on the GPU, 127963136 bytes free; 3364 frames drawn, 3359 presented
+HEAP before seek 27 to 33813, queued 8006+354 KB, decoded 2263, dropped 11: free 124708 KB | arena 27088 used 26134 free 953 top 31 | committed 27136 walked to 27056 of 27088, whole free pages 64
+HEAP  used <256 89/2179 <4K 607/697 <16K 811/85 <64K 7079/200 <128K 6973/76 more 10573/45 KB/blocks; free 4 155 271 207 282 0
+HEAP  high used at 26644 KB, 38512 bytes
+HEAP  high used at 26683 KB, 1872 bytes
+HEAP  high used at 26700 KB, 73744 bytes
+HEAP  high used at 26789 KB, 108976 bytes
+HEAP  high used at 26895 KB, 61232 bytes
+HEAP  high used at 26955 KB, 102976 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:33.9 of 0:45.1    frames 778 shown, 11 late    audio 13150 played, 786 silent; 2271 decoded, skipping level 1, 7075145 bytes of video queued, 33951 ms on the clock and 20395 shown, decoded on the GPU, 128028672 bytes free; 3457 frames drawn, 3452 presented
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 35485 ms (1 of 12 frames ahead, 4710 KB of video queued)
+adk_media: video 1594 ms behind at 35503 ms, no key frame queued to jump to
+VideoApp: Playing  0:35.9 of 0:45.1    frames 792 shown, 12 late    audio 13527 played, 786 silent; 2341 decoded, skipping level 2, 4356800 bytes of video queued, 35961 ms on the clock and 34493 shown, decoded on the GPU, 128028672 bytes free; 3538 frames drawn, 3533 presented
+HEAP before seek 28 to 5732, queued 4167+493 KB, decoded 2343, dropped 12: free 125028 KB | arena 26792 used 22288 free 4503 top 3 | committed 26816 walked to 26788 of 26792, whole free pages 2688
+HEAP  used <256 103/2540 <4K 877/827 <16K 1291/130 <64K 5017/137 <128K 5864/65 more 9132/36 KB/blocks; free 4 126 105 543 445 3273
+HEAP  high used at 26174 KB, 152912 bytes
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 26472 KB, 176176 bytes
+HEAP  high used at 26700 KB, 73744 bytes
+HEAP  high used at 26772 KB, 2528 bytes
+HEAP  high used at 26775 KB, 13104 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video 913 ms behind at 6669 ms, no key frame queued to jump to
+VideoApp: Playing  0:07.6 of 0:45.1    frames 818 shown, 13 late    audio 13898 played, 793 silent; 2381 decoded, skipping level 2, 8265982 bytes of video queued, 7612 ms on the clock and 7174 shown, decoded on the GPU, 127897600 bytes free; 3633 frames drawn, 3628 presented
+HEAP before seek 29 to 13651, queued 7739+391 KB, decoded 2395, dropped 13: free 124900 KB | arena 26940 used 25991 free 948 top 8 | committed 26944 walked to 26931 of 26940, whole free pages 384
+HEAP  used <256 83/2013 <4K 617/707 <16K 299/35 <64K 6379/182 <128K 8389/92 more 10221/44 KB/blocks; free 3 114 274 56 85 407
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 26472 KB, 176176 bytes
+HEAP  high used at 26644 KB, 106352 bytes
+HEAP  high used at 26748 KB, 46880 bytes
+HEAP  high used at 26794 KB, 43552 bytes
+HEAP  high used at 26837 KB, 96992 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:14.4 of 0:45.1    frames 832 shown, 13 late    audio 14168 played, 901 silent; 2441 decoded, skipping level 2, 6293039 bytes of video queued, 14452 ms on the clock and 8008 shown, decoded on the GPU, 128159744 bytes free; 3734 frames drawn, 3729 presented
+HEAP before seek 30 to 21570, queued 8204+299 KB, decoded 2462, dropped 13: free 124836 KB | arena 26980 used 26195 free 784 top 10 | committed 27008 walked to 26969 of 26980, whole free pages 0
+HEAP  used <256 74/1799 <4K 518/652 <16K 252/31 <64K 6575/186 <128K 9320/104 more 9454/38 KB/blocks; free 4 134 230 405 0 0
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 26472 KB, 176176 bytes
+HEAP  high used at 26644 KB, 85152 bytes
+HEAP  high used at 26728 KB, 80608 bytes
+HEAP  high used at 26806 KB, 86496 bytes
+HEAP  high used at 26891 KB, 80272 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:22.2 of 0:45.1    frames 833 shown, 13 late    audio 14504 played, 943 silent; 2476 decoded, skipping level 2, 8273356 bytes of video queued, 22269 ms on the clock and 13722 shown, decoded on the GPU, 127700992 bytes free; 3831 frames drawn, 3826 presented
+HEAP before seek 31 to 29489, queued 8201+301 KB, decoded 2523, dropped 13: free 124516 KB | arena 27300 used 26161 free 1138 top 11 | committed 27328 walked to 27288 of 27300, whole free pages 384
+HEAP  used <256 78/1888 <4K 548/665 <16K 600/57 <64K 6153/186 <128K 6027/67 more 12752/58 KB/blocks; free 7 132 215 0 472 301
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 26472 KB, 176176 bytes
+HEAP  high used at 26644 KB, 163760 bytes
+HEAP  high used at 26804 KB, 168624 bytes
+HEAP  high used at 26969 KB, 161728 bytes
+HEAP  high used at 27127 KB, 165200 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:29.7 of 0:45.1    frames 833 shown, 13 late    audio 14853 played, 970 silent; 2535 decoded, skipping level 2, 7223435 bytes of video queued, 29757 ms on the clock and 13722 shown, decoded on the GPU, 128159744 bytes free; 3917 frames drawn, 3912 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 30653 ms (0 of 12 frames ahead, 8160 KB of video queued)
+adk_media: video 1100 ms behind at 30671 ms, no key frame queued to jump to
+adk_media: video caught up, skipping the loop filter at 31121 ms (0 of 12 frames ahead, 8004 KB of video queued)
+HEAP before seek 32 to 1408, queued 7167+725 KB, decoded 2605, dropped 13: free 124708 KB | arena 27088 used 25629 free 1458 top 12 | committed 27136 walked to 27075 of 27088, whole free pages 256
+HEAP  used <256 135/3356 <4K 1119/960 <16K 1349/135 <64K 6850/183 <128K 7042/77 more 9132/36 KB/blocks; free 8 68 138 521 570 137
+HEAP  high used at 26704 KB, 65088 bytes
+HEAP  high used at 26768 KB, 63616 bytes
+HEAP  high used at 26830 KB, 67408 bytes
+VideoApp: Playing  0:31.7 of 0:45.1    frames 864 shown, 13 late    audio 15230 played, 970 silent; 2605 decoded, skipping level 1, 7339689 bytes of video queued, 31770 ms on the clock and 31740 shown, decoded on the GPU, 127700992 bytes free; 4005 frames HEAP  high used at 26896 KB, 104224 bytes
+drawn, 4000 presented
+HEAP  high used at 26997 KB, 39456 bytes
+HEAP  high used at 27036 KB, 40064 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 2014 ms (0 of 12 frames ahead, 8245 KB of video queued)
+adk_media: video caught up, skipping the loop filter at 2213 ms (0 of 12 frames ahead, 8240 KB of video queued)
+VideoApp: Playing  0:03.3 of 0:45.1    frames 906 shown, 13 late    audio 15605 played, 970 silent; 2697 decoded, skipping level 1, 8431983 bytes of video queued, 3316 ms on the clock and 3295 shown, decoded on the GPU, 128094208 bytes free; 4121 frames drawn, 4116 presented
+HEAP before seek 33 to 9327, queued 8229+417 KB, decoded 2709, dropped 13: free 125092 KB | arena 26748 used 26154 free 593 top 6 | committed 26752 walked to 26741 of 26748, whole free pages 0
+HEAP  used <256 88/2129 <4K 647/727 <16K 283/34 <64K 6099/172 <128K 6561/73 more 12474/59 KB/blocks; free 1 99 193 228 64 0
+HEAP  high used at 25875 KB, 152912 bytes
+HEAP  high used at 26024 KB, 152912 bytes
+HEAP  high used at 26174 KB, 152912 bytes
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 26472 KB, 176176 bytes
+HEAP  high used at 26644 KB, 98800 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:10.2 of 0:45.1    frames 919 shown, 13 late    audio 15893 played, 1060 silent; 2745 decoded, skipping level 1, 7719041 bytes of video queued, 10279 ms on the clock and 3837 shown, decoded on the GPU, 128094208 bytes free; 4221 frames drawn, 4216 presented
+HEAP before seek 34 to 17246, queued 7991+216 KB, decoded 2779, dropped 13: free 124964 KB | arena 26856 used 26053 free 802 top 105 | committed 26880 walked to 26750 of 26856, whole free pages 64
+HEAP  used <256 69/1654 <4K 437/609 <16K 299/35 <64K 6499/186 <128K 8389/92 more 10359/45 KB/blocks; free 4 202 169 167 153 0
+HEAP  high used at 25875 KB, 152912 bytes
+HEAP  high used at 26024 KB, 152912 bytes
+HEAP  high used at 26174 KB, 152912 bytes
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 26472 KB, 176176 bytes
+HEAP  high used at 26644 KB, 108208 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:17.9 of 0:45.1    frames 919 shown, 13 late    audio 16239 played, 1090 silent; 2801 decoded, skipping level 1, 8003710 bytes of video queued, 17983 ms on the clock and 3837 shown, decoded on the GPU, 127700992 bytes free; 4314 frames drawn, 4309 presented
+adk_media: video 1577 ms behind at 18844 ms, no key frame queued to jump to
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 19397 ms (0 of 12 frames ahead, 8274 KB of video queued)
+HEAP before seek 35 to 25165, queued 8205+308 KB, decoded 2847, dropped 13: free 123680 KB | arena 28140 used 26157 free 1982 top 25 | committed 28160 walked to 28114 of 28140, whole free pages 576
+HEAP  used <256 76/1830 <4K 529/658 <16K 345/37 <64K 6157/189 <128K 7239/82 more 11809/52 KB/blocks; free 3 154 237 332 671 557
+HEAP  high used at 27115 KB, 167760 bytes
+HEAP  high used at 27279 KB, 160608 bytes
+HEAP  high used at 27436 KB, 168576 bytes
+HEAP  high used at 27600 KB, 173312 bytes
+HEAP  high used at 27770 KB, 163840 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:25.3 of 0:45.1    frames 934 shown, 13 late    audio 16570 played, 1134 silent; 2848 decoded, skipping level 2, 6612936 bytes of video queued, 25338 ms on the clock and 17851 shown, decoded on the GPU, 126648320 bytes free; 4398 frames drawn, 4393 presented
+VideoApp: Playing  0:27.3 of 0:45.1    frames 934 shown, 13 late    audio 16948 played, 1134 silent; 2891 decoded, skipping level 2, 8101155 bytes of video queued, 27352 ms on the clock and 17851 shown, decoded on the GPU, 126648320 bytes free; 4498 frames drawn, 4492 presented
+HEAP before seek 36 to 33084, queued 7911+392 KB, decoded 2891, dropped 13: free 123680 KB | arena 28140 used 26136 free 2003 top 25 | committed 28160 walked to 28114 of 28140, whole free pages 1024
+HEAP  used <256 92/2260 <4K 647/718 <16K 845/88 <64K 7046/199 <128K 7078/77 more 10425/44 KB/blocks; free 5 139 94 237 113 1387
+HEAP  high used at 27734 KB, 33680 bytes
+HEAP  high used at 27769 KB, 23408 bytes
+HEAP  high used at 27796 KB, 91920 bytes
+HEAP  high used at 27888 KB, 23824 bytes
+HEAP  high used at 27912 KB, 1872 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video 1045 ms behind at 34203 ms, jumped 960 ms ahead to a key frame
+adk_media: video caught up, skipping the loop filter at 34701 ms (0 of 12 frames ahead, 4140 KB of video queued)
+VideoApp: Playing  0:34.7 of 0:45.1    frames 943 shown, 13 late    audio 17284 played, 1177 silent; 2933 decoded, skipping level 1, 4149359 bytes of video queued, 34784 ms on the clock and 34743 shown, decoded on the GPU, 126648320 bytes free; 4577 frames drawn, 4571 presented
+HEAP before seek 37 to 5003, queued 3523+532 KB, decoded 2956, dropped 13: free 123680 KB | arena 28140 used 21671 free 6468 top 25 | committed 28160 walked to 28114 of 28140, whole free pages 4480
+HEAP  used <256 104/2583 <4K 918/850 <16K 1072/112 <64K 4566/125 <128K 5864/65 more 9145/36 KB/blocks; free 5 37 140 736 596 4926
+HEAP  high used at 27900 KB, 1872 bytes
+HEAP  high used at 27902 KB, 19568 bytes
+HEAP  high used at 27921 KB, 1872 bytes
+HEAP  high used at 27923 KB, 1872 bytes
+HEAP  high used at 27925 KB, 4672 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:06.2 of 0:45.1    frames 954 shown, 13 late    audio 17625 played, 1213 silent; 3047 decoded, skipping level 1, 8432091 bytes of video queued, 6253 ms on the clock and 35285 shown, decoded on the GPU, 126648320 bytes free; 4692 frames drawn, 4686 presented
+adk_media: video 2068 ms behind at 7073 ms, no key frame queued to jump to
+HEAP before seek 38 to 12922, queued 8215+273 KB, decoded 3085, dropped 13: free 123680 KB | arena 28140 used 26268 free 1871 top 25 | committed 28160 walked to 28114 of 28140, whole free pages 832
+HEAP  used <256 72/1735 <4K 495/641 <16K 283/34 <64K 6523/179 <128K 6933/77 more 11959/56 KB/blocks; free 4 158 211 255 236 980
+HEAP  high used at 27719 KB, 56080 bytes
+HEAP  high used at 27774 KB, 1872 bytes
+HEAP  high used at 27776 KB, 1872 bytes
+HEAP  high used at 27778 KB, 101728 bytes
+HEAP  high used at 27877 KB, 1872 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:13.6 of 0:45.1    frames 963 shown, 13 late    audio 17970 played, 1244 silent; 3122 decoded, skipping level 1, 8377356 bytes of video queued, 13710 ms on the clock and 5339 shown, decoded on the GPU, 126648320 bytes free; 4784 frames drawn, 4779 presented
+adk_media: video 1845 ms behind at 14775 ms, jumped 1668 ms ahead to a key frame
+HEAP before seek 39 to 20841, queued 8340+391 KB, decoded 3163, dropped 13: free 123680 KB | arena 28140 used 26309 free 1830 top 25 | committed 28160 walked to 28114 of 28140, whole free pages 704
+HEAP  used <256 83/2014 <4K 613/705 <16K 252/31 <64K 6532/185 <128K 8951/101 more 9875/40 KB/blocks; free 5 88 226 352 365 766
+HEAP  high used at 27752 KB, 1872 bytes
+HEAP  high used at 27754 KB, 109920 bytes
+HEAP  high used at 27862 KB, 1872 bytes
+HEAP  high used at 27864 KB, 1872 bytes
+HEAP  high used at 27866 KB, 64736 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:21.0 of 0:45.1    frames 966 shown, 13 late    audio 18310 played, 1284 silent; 3165 decoded, skipping level 1, 8527402 bytes of video queued, 21086 ms on the clock and 15098 shown, decoded on the GPU, 126648320 bytes free; 4865 frames drawn, 4859 presented
+HEAP before seek 40 to 28760, queued 8126+295 KB, decoded 3239, dropped 13: free 123488 KB | arena 28304 used 26137 free 2166 top 28 | committed 28352 walked to 28275 of 28304, whole free pages 1088
+HEAP  used <256 76/1846 <4K 543/662 <16K 511/51 <64K 6050/183 <128K 6190/69 more 12764/58 KB/blocks; free 3 175 95 0 923 940
+HEAP  high used at 27891 KB, 1872 bytes
+HEAP  high used at 27893 KB, 25248 bytes
+HEAP  high used at 27918 KB, 1872 bytes
+HEAP  high used at 27920 KB, 1872 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  high used at 28114 KB, 165200 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:28.7 of 0:45.1    frames 966 shown, 13 late    audio 18685 played, 1284 silent; 3240 decoded, skipping level 1, 0 bytes of video queued, 28763 ms on the clock and 15098 shown, decoded on the GPU, 126648320 bytes free; 4949 frames drawn, 4944 presented
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 29890 ms (0 of 12 frames ahead, 8118 KB of video queued)
+adk_media: video 1147 ms behind at 29967 ms, no key frame queued to jump to
+VideoApp: Playing  0:30.5 of 0:45.1    frames 995 shown, 14 late    audio 19034 played, 1311 silent; 3320 decoded, skipping level 2, 8392970 bytes of video queued, 30551 ms on the clock and 30405 shown, decoded on the GPU, 126648320 bytes free; 5047 frames drawn, 5041 presented
+adk_media: video caught up, skipping the loop filter at 30629 ms (0 of 12 frames ahead, 8164 KB of video queued)
+HEAP before seek 41 to 679, queued 7905+766 KB, decoded 3338, dropped 14: free 123616 KB | arena 28116 used 26301 free 1814 top 1 | committed 28160 walked to 28114 of 28116, whole free pages 576
+HEAP  used <256 141/3518 <4K 1161/983 <16K 1349/135 <64K 7278/195 <128K 7226/79 more 9145/36 KB/blocks; free 8 64 116 679 229 714
+HEAP  high used at 27872 KB, 7152 bytes
+HEAP  high used at 27879 KB, 1872 bytes
+HEAP  high used at 27881 KB, 45168 bytes
+HEAP  high used at 27925 KB, 1872 bytes
+HEAP  high used at 27927 KB, 2400 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 1100 ms (0 of 12 frames ahead, 8258 KB of video queued)
+adk_media: video caught up, skipping the loop filter at 1251 ms (0 of 12 frames ahead, 8249 KB of video queued)
+VideoApp: Playing  0:02.1 of 0:45.1    frames 1039 shown, 14 late    audio 19411 played, 1311 silent; 3401 decoded, skipping level 1, 8436973 bytes of video queued, 2142 ms on the clock and 2127 shown, decoded on the GPU, 126648320 bytes free; 5152 frames drawn, 5146 presented
+HEAP before seek 42 to 8598, queued 8236+456 KB, decoded 3424, dropped 14: free 123680 KB | arena 28116 used 26221 free 1894 top 1 | committed 28160 walked to 28114 of 28116, whole free pages 1472
+HEAP  used <256 95/2298 <4K 694/759 <16K 283/34 <64K 6099/172 <128K 6561/73 more 12486/59 KB/blocks; free 4 54 87 92 74 1578
+HEAP  high used at 27746 KB, 56192 bytes
+HEAP  high used at 27801 KB, 1872 bytes
+HEAP  high used at 27803 KB, 1872 bytes
+HEAP  high used at 27805 KB, 49600 bytes
+HEAP  high used at 27853 KB, 1872 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:09.1 of 0:45.1    frames 1062 shown, 14 late    audio 19708 played, 1391 silent; 3443 decoded, skipping level 1, 8118525 bytes of video queued, 9132 ms on the clock and 3086 shown, decoded on the GPU, 126648320 bytes free; 5257 frames drawn, 5252 presented
+HEAP before seek 43 to 16517, queued 8097+255 KB, decoded 3493, dropped 14: free 123676 KB | arena 28116 used 26173 free 1942 top 1 | committed 28160 walked to 28114 of 28116, whole free pages 832
+HEAP  used <256 73/1746 <4K 477/631 <16K 299/35 <64K 6562/187 <128K 8389/92 more 10371/45 KB/blocks; free 4 212 165 112 482 963
+HEAP  high used at 27767 KB, 36240 bytes
+HEAP  high used at 27802 KB, 1872 bytes
+HEAP  high used at 27804 KB, 102528 bytes
+HEAP  high used at 27905 KB, 1872 bytes
+HEAP  high used at 27907 KB, 23168 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:16.8 of 0:45.1    frames 1062 shown, 14 late    audio 20054 played, 1430 silent; 3496 decoded, skipping level 1, 8540486 bytes of video queued, 16820 ms on the clock and 3086 shown, decoded on the GPU, 126644224 bytes free; 5351 frames drawn, 5345 presented
+adk_media: video 1197 ms behind at 17755 ms, jumped 835 ms ahead to a key frame
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 18516 ms (0 of 12 frames ahead, 8349 KB of video queued)
+HEAP before seek 44 to 24436, queued 8288+368 KB, decoded 3548, dropped 14: free 123680 KB | arena 28116 used 26250 free 1865 top 1 | committed 28160 walked to 28114 of 28116, whole free pages 896
+HEAP  used <256 80/1949 <4K 589/691 <16K 358/38 <64K 6086/186 <128K 7002/79 more 12132/54 KB/blocks; free 4 102 212 204 156 1183
+HEAP  high used at 27842 KB, 40464 bytes
+HEAP  high used at 27882 KB, 1872 bytes
+HEAP  high used at 27884 KB, 1872 bytes
+HEAP  high used at 27886 KB, 26032 bytes
+HEAP  high used at 27911 KB, 1872 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:24.5 of 0:45.1    frames 1081 shown, 14 late    audio 20427 played, 1434 silent; 3549 decoded, skipping level 2, 1327556 bytes of video queued, 24513 ms on the clock and 18268 shown, decoded on the GPU, 126648320 bytes free; 5437 frames drawn, 5431 presented
+VideoApp: Playing  0:26.2 of 0:45.1    frames 1081 shown, 14 late    audio 20774 played, 1465 silent; 3585 decoded, skipping level 2, 8042595 bytes of video queued, 26283 ms on the clock and 18268 shown, decoded on the GPU, 126648320 bytes free; 5536 frames drawn, 5530 presented
+adk_media: video behind, skipping the loop filter and non-reference frames at 26525 ms (0 of 12 frames ahead, 7857 KB of video queued)
+adk_media: video 2043 ms behind at 26526 ms, jumped 2002 ms ahead to a key frame
+HEAP before seek 45 to 32355, queued 7352+588 KB, decoded 3589, dropped 14: free 123680 KB | arena 28116 used 25528 free 2587 top 1 | committed 28160 walked to 28114 of 28116, whole free pages 1984
+HEAP  used <256 112/2748 <4K 847/824 <16K 1270/121 <64K 7093/197 <128K 7058/77 more 9145/36 KB/blocks; free 6 63 98 247 114 2055
+HEAP  high used at 25868 KB, 1872 bytes
+HEAP  high used at 25875 KB, 152912 bytes
+HEAP  high used at 26024 KB, 152912 bytes
+HEAP  high used at 26174 KB, 152912 bytes
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video caught up, skipping the loop filter at 33507 ms (0 of 12 frames ahead, 5208 KB of video queued)
+VideoApp: Playing  0:33.8 of 0:45.1    frames 1098 shown, 14 late    audio 21144 played, 1475 silent; 3620 decoded, skipping level 1, 4695061 bytes of video queued, 33865 ms on the clock and 33825 shown, decoded on the GPU, 126648320 bytes free; 5614 frames drawn, 5608 presented
+HEAP before seek 46 to 4274, queued 3831+561 KB, decoded 3651, dropped 14: free 123680 KB | arena 28116 used 21957 free 6158 top 1 | committed 28160 walked to 28114 of 28116, whole free pages 4416
+HEAP  used <256 109/2705 <4K 949/868 <16K 1170/120 <64K 4719/129 <128K 5864/65 more 9145/36 KB/blocks; free 4 32 81 491 647 4899
+HEAP  high used at 27868 KB, 14896 bytes
+HEAP  high used at 27883 KB, 1872 bytes
+HEAP  high used at 27885 KB, 10960 bytes
+HEAP  high used at 27896 KB, 1872 bytes
+HEAP  high used at 27898 KB, 1872 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+VideoApp: Playing  0:35.8 of 0:45.1    frames 1147 shown, 14 late    audio 21522 played, 1475 silent; 3678 decoded, skipping level 1, 3273931 bytes of video queued, 35881 ms on the clock and 35869 shown, decoded on the GPU, 126648320 bytes free; 5712 frames drawn, 5706 presented
+HEAP before seek 47 to 12193, queued 2412+422 KB, decoded 3711, dropped 14: free 123680 KB | arena 28116 used 20364 free 7751 top 1 | committed 28160 walked to 28114 of 28116, whole free pages 5760
+HEAP  used <256 87/2145 <4K 804/788 <16K 770/89 <64K 3762/101 <128K 5794/64 more 9145/36 KB/blocks; free 6 57 133 636 530 6385
+HEAP  high used at 27868 KB, 14896 bytes
+HEAP  high used at 27883 KB, 1872 bytes
+HEAP  high used at 27885 KB, 10960 bytes
+HEAP  high used at 27896 KB, 1872 bytes
+HEAP  high used at 27898 KB, 1872 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+adk_media: video caught up, skipping nothing at 37287 ms (11 of 12 frames ahead, 2412 KB of video queued)
+VideoApp: Playing  0:37.8 of 0:45.1    frames 1195 shown, 14 late    audio 21897 played, 1475 silent; 3726 decoded, skipping level 0, 2181846 bytes of video queued, 37885 ms on the clock and 37871 shown, decoded on the GPU, 126386176 bytes free; 5814 frames drawn, 5807 presented
+VideoApp: Playing  0:39.8 of 0:45.1    frames 1243 shown, 14 late    audio 22272 played, 1475 silent; 3772 decoded, skipping level 0, 1056640 bytes of video queued, 39885 ms on the clock and 39873 shown, decoded on the GPU, 126386176 bytes free; 5917 frames drawn, 5910 presented
+VideoApp: Playing  0:41.8 of 0:45.1    frames 1291 shown, 14 late    audio 22650 played, 1475 silent; 3822 decoded, skipping level 0, 553760 bytes of video queued, 41898 ms on the clock and 41875 shown, decoded on the GPU, 126382080 bytes free; 6034 frames drawn, 6027 presented
+VideoApp: Playing  0:43.9 of 0:45.1    frames 1339 shown, 14 late    audio 23028 played, 1475 silent; 3870 decoded, skipping level 0, 98152 bytes of video queued, 43913 ms on the clock and 43877 shown, decoded on the GPU, 126382080 bytes free; 6155 frames drawn, 6148 presented
+VideoApp: Ended  0:45.1 of 0:45.1    frames 1367 shown, 14 late    audio 23235 played, 1500 silent; 3885 decoded, skipping level 0, 0 bytes of video queued, 45133 ms on the clock and 45128 shown, decoded on the GPU, 126382080 bytes free; 6229 frames drawn, 6222 presented
+HEAP closing: free 123936 KB | arena 28116 used 18696 free 9419 top 1 | committed 28160 walked to 28114 of 28116, whole free pages 7808
+HEAP  used <256 19/356 <4K 204/474 <16K 252/31 <64K 2172/58 <128K 5627/62 more 10419/38 KB/blocks; free 4 69 76 354 321 8591
+HEAP  high used at 23794 KB, 308272 bytes
+HEAP  high used at 25875 KB, 152912 bytes
+HEAP  high used at 26024 KB, 152912 bytes
+HEAP  high used at 26174 KB, 152912 bytes
+HEAP  high used at 26323 KB, 152912 bytes
+HEAP  high used at 27930 KB, 188656 bytes
+HEAP  mapped 24848 KB in 18: 1664x1 1128x15 6004x1 260x1
+host: /game:/VideoApp.dll returned 0
+host: JIT pool 960 KB used of 8192 KB
+display: the kernel's scaler setup for 1280x720 to 1920x1080: taps 0x504
+exit: status 0

@@ -366,7 +366,17 @@ typedef struct HEVCFrame {
     };
     AVFrame *frame_grain;
     int needs_fg; /* 1 if grain needs to be applied by the decoder */
-    MvField *tab_mvf;              ///< RefStruct reference
+    /**
+     * The picture's motion, a field per minimum prediction unit: RefStruct
+     * reference, held only by the context decoding the picture, until it
+     * begins its next one.
+     */
+    MvField *tab_mvf;
+    /**
+     * What other pictures read of it, the field at the top left of each
+     * 16x16 block (8.5.3.1.7): RefStruct reference, col_mvf_width a row.
+     */
+    MvField *col_mvf;
     RefPicList *refPicList;
     RefPicListTab **rpl_tab;       ///< RefStruct reference
     int ctb_count;
@@ -486,7 +496,9 @@ typedef struct HEVCLayerContext {
     uint8_t                *sao_pixel_buffer_h[3];
     uint8_t                *sao_pixel_buffer_v[3];
 
+    int                     col_mvf_width;
     struct AVRefStructPool *tab_mvf_pool;
+    struct AVRefStructPool *col_mvf_pool;
     struct AVRefStructPool *rpl_tab_pool;
 } HEVCLayerContext;
 

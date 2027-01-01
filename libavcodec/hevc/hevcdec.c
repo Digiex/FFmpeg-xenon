@@ -97,6 +97,7 @@ static void pic_arrays_free(HEVCLayerContext *l)
     }
 
     av_refstruct_pool_uninit(&l->tab_mvf_pool);
+    av_refstruct_pool_uninit(&l->col_mvf_pool);
     av_refstruct_pool_uninit(&l->rpl_tab_pool);
 }
 
@@ -144,8 +145,11 @@ static int pic_arrays_init(HEVCLayerContext *l, const HEVCSPS *sps)
         goto fail;
 
     l->tab_mvf_pool = av_refstruct_pool_alloc(min_pu_size * sizeof(MvField), 0);
+    l->col_mvf_width = (width + 15) >> 4;
+    l->col_mvf_pool  = av_refstruct_pool_alloc(l->col_mvf_width * ((height + 15) >> 4) *
+                                               sizeof(MvField), 0);
     l->rpl_tab_pool = av_refstruct_pool_alloc(ctb_count   * sizeof(RefPicListTab), 0);
-    if (!l->tab_mvf_pool || !l->rpl_tab_pool)
+    if (!l->tab_mvf_pool || !l->col_mvf_pool || !l->rpl_tab_pool)
         goto fail;
 
     if (sps->sao_enabled) {
@@ -2742,6 +2746,25 @@ static int hls_coding_quadtree(HEVCLocalContext *lc,
     return 0;
 }
 
+/* keep what other pictures may predict from of a decoded CTB's motion, before its rows are reported */
+static void store_col_mvf(const HEVCContext *s, const HEVCLayerContext *l,
+                          const HEVCSPS *sps, int x_ctb, int y_ctb)
+{
+    const int ctb_size     = 1 << sps->log2_ctb_size;
+    const int log2_min_pu  = sps->log2_min_pu_size;
+    const int x_end        = FFMIN(x_ctb + ctb_size, sps->width);
+    const int y_end        = FFMIN(y_ctb + ctb_size, sps->height);
+    const MvField *tab_mvf = s->cur_frame->tab_mvf;
+    MvField *col_mvf       = s->cur_frame->col_mvf;
+
+    for (int y = y_ctb; y < y_end; y += 16) {
+        const MvField *src = tab_mvf + (y >> log2_min_pu) * sps->min_pu_width;
+        MvField *dst       = col_mvf + (y >> 4) * l->col_mvf_width;
+        for (int x = x_ctb; x < x_end; x += 16)
+            dst[x >> 4] = src[x >> log2_min_pu];
+    }
+}
+
 static void hls_decode_neighbour(HEVCLocalContext *lc,
                                  const HEVCLayerContext *l,
                                  const HEVCPPS *pps, const HEVCSPS *sps,
@@ -2837,6 +2860,7 @@ static int hls_decode_entry(HEVCContext *s, GetBitContext *gb)
             return more_data;
         }
 
+        store_col_mvf(s, l, sps, x_ctb, y_ctb);
 
         ctb_addr_ts++;
         ff_hevc_save_states(lc, pps, ctb_addr_ts);
@@ -2908,6 +2932,8 @@ static int hls_decode_entry_wpp(AVCodecContext *avctx, void *hevc_lclist,
             ret = more_data;
             goto error;
         }
+
+        store_col_mvf(s, l, sps, x_ctb, y_ctb);
 
         ctb_addr_ts++;
 
@@ -3135,6 +3161,7 @@ static int hls_decode_entry_tile(AVCodecContext *avctx, void *hevc_lclist,
         more_data = hls_coding_quadtree(lc, l, pps, sps, x_ctb, y_ctb, sps->log2_ctb_size, 0);
         if (more_data < 0)
             return more_data;
+        store_col_mvf(s, l, sps, x_ctb, y_ctb);
         ctb_addr_ts++;
     }
     return ctb_addr_ts;
@@ -4200,7 +4227,7 @@ static int hevc_ref_frame(HEVCFrame *dst, const HEVCFrame *src)
     }
 
     dst->pps     = av_refstruct_ref_c(src->pps);
-    dst->tab_mvf = av_refstruct_ref(src->tab_mvf);
+    dst->col_mvf = av_refstruct_ref(src->col_mvf);
     dst->rpl_tab = av_refstruct_ref(src->rpl_tab);
     dst->rpl = av_refstruct_ref(src->rpl);
     dst->nb_rpl_elems = src->nb_rpl_elems;
