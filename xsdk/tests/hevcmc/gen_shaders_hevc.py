@@ -27,7 +27,7 @@ class Ordered(Shader):
             seen.add(id(node))
             for v in node.sources: visit(v.node)
             order.append(node)
-        for node in self.wanted + self.exports: visit(node)
+        for node in self.wanted + self.asked: visit(node)
         return order
 
 

@@ -55,7 +55,7 @@ static inline void flush(const volatile void *memory, uint32_t bytes)
 }
 
 // The GPU's 128 registers a lane stay shared as xsdk shares them, 64 to vertex shaders and 64 to pixel shaders. HEVC's passes took 96
-// for each picture and gave them back, which saved 0.4 ms a picture; what the title drew after that lost whole groups of 64
+// for each picture and gave them back, which saved half a millisecond a picture at most; what the title drew after that lost whole groups of 64
 // vertices on the devkit, and left coloured marks (HEVC.md, "Registers are left alone").
 
 // The memory the shaders write through this constant.

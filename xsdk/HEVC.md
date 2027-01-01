@@ -370,7 +370,7 @@ of those (`xbdm_profile.py`) three places that cost far more than they look:
 | the film's heavy opening | 37.7, before 29.9 | 19.8 ms, before 28.5 | 15.1 ms (34) | 22.3 ms (133) |
 | 1080p clip | 46.4, before 42.2 | 13.3 ms, before 17.4 | 16.5 ms (22) | 15.4 ms (107) |
 
-VideoApp now shows all 1081 frames of the opening, none late (`hevcgpu-player.log`), and the 1080p cut's 1057 (`hevcgpu-player-1080p.log`). On
+These are with 96 registers for vertex shaders; with 64, below, they are a little less. VideoApp now shows all 1081 frames of the opening, none late (`hevcgpu-player.log`), and the 1080p cut's 1057 (`hevcgpu-player-1080p.log`). On
 the devkit nine clips are FFmpeg's to the bit, scaling lists and transform skip among them, and seeks and damage pass (`hevcgpu-verify.log`); so do VideoApp's checks
 with an HEVC clip, but for the one that names the codec (`hevcgpu-player-checks.log`). FFmpeg's own decoding on the processor is no
 faster for it.
@@ -387,8 +387,9 @@ of the 1920x800 film on the devkit (`results/2027-01-01-registers/screens.txt`):
 | decoded on the CPU | 0 of 5 | none |
 | H.264 on the GPU, 64 throughout | 0 of 4, and 0 of 6 with the final build | none |
 
-So the split stays xsdk's. Why the chip loses them once the split is back isn't known. The 96 had saved 0.4 ms a picture (the table of passes above), and the film's 1081
-frames are all shown in time without them (`player.log`); the nine clips are still FFmpeg's to the bit (`hevcgpu-verify.log`). The decoder's own checks look at its pictures
+So the split stays xsdk's. Why the chip loses them once the split is back isn't known. Over the same pictures it costs the GPU 22.8 ms a picture, not 22.3, in the film's opening, and 15.7, not 15.4, in the 1080p clip:
+37.4 and 46.1 pictures a second, before 37.7 and 46.4 (`hevcgpu-play.log`). VideoApp still shows the film's 1081 frames in time (`player.log`), the 1080p cut's 1057 (`player-1080p.log`)
+and the 960 of H.264 at 25 Mbit/s (`player-h264.log`); the nine clips are still FFmpeg's to the bit (`hevcgpu-verify.log`). The decoder's own checks look at its pictures
 alone, and so never saw this: look at the screen too after a change to what the decoder sets.
 
 ## Files
