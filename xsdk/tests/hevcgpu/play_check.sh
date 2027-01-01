@@ -4,6 +4,8 @@
 #
 # REFUSED: the clips, by name without .mkv, that the queue has to refuse.
 #
+# DEFINES: for the compiler; -DHEVC_LIST_START=2 has every list begin too small and grow.
+#
 #   xsdk/tests/hevcgpu/play_check.sh <work> <clip>...     PICTURES=60 THREADS="2 5" JOBS=8 SANITIZE=1 (or thread, over a tsan work folder)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -12,7 +14,7 @@ work=${1:?usage: play_check.sh <work> <clip>...}
 shift
 cd "$work"
 case ${SANITIZE:-} in "") sanitizer= ;; thread) sanitizer=-fsanitize=thread ;; *) sanitizer=-fsanitize=address,undefined ;; esac
-gcc -O2 -g -msse4.1 -Wall -Wextra -Wno-unused-function -Wno-missing-field-initializers -fno-strict-aliasing $sanitizer -DPLAY_MAIN -I. -I"$here/pc" \
+gcc -O2 -g -msse4.1 -Wall -Wextra -Wno-unused-function -Wno-missing-field-initializers -fno-strict-aliasing $sanitizer -DPLAY_MAIN ${DEFINES:-} -I. -I"$here/pc" \
 	-I"$source" -I"$source/xsdk/gpu" "$here/play.c" "$source/xsdk/gpu/hevc_queue.c" "$here/pc/gpu.c" pc/hevc_gpu.o -o play_check \
 	libavformat/libavformat.a libavcodec/libavcodec.a libswresample/libswresample.a libavutil/libavutil.a -lm -lpthread
 for clip in "$@"; do

@@ -188,10 +188,11 @@ void hevc_gpu_close(HevcGpu *g)
 	memset(g, 0, sizeof(*g));
 }
 
-bool hevc_gpu_open_work(const HevcGpu *g, HevcGpuWork *w, uint32_t list_dwords)
+bool hevc_gpu_open_work(const HevcGpu *g, HevcGpuWork *w, uint32_t list_dwords, uint32_t most_dwords)
 {
 	memset(w, 0, sizeof(*w));
 	w->memory_dwords = list_dwords;
+	w->most_dwords = most_dwords;
 	w->sao_bytes = ((g->width + 15) / 16) * ((g->height + 15) / 16) * 24;
 	if (!(w->memory = xsdk_gpu_alloc(list_dwords * 4)) || !(w->weights = xsdk_gpu_alloc(HX_WEIGHT_ROWS * 32))
 		|| !(w->saos = xsdk_gpu_alloc(w->sao_bytes)) || !(w->clocks = xsdk_gpu_alloc(HEVC_GPU_CLOCKS * 16))
@@ -215,6 +216,22 @@ void hevc_gpu_close_work(HevcGpuWork *w)
 			xsdk_gpu_free(memory[i]);
 	hx_close(&w->lists);
 	memset(w, 0, sizeof(*w));
+}
+
+// A larger piece of memory for lists that need more than there is; what they held is gone. 0, or why not.
+static int grow_lists(HevcGpuWork *w)
+{
+	// Lists that don't fit say what they had counted until then, which may be too little still.
+	const uint64_t wanted = w->lists.used + w->lists.used / 4, twice = 2 * (uint64_t)w->memory_dwords;
+	const uint64_t dwords = wanted > twice ? wanted : twice;
+	if (w->memory_dwords >= w->most_dwords)
+		return HX_FULL;
+	w->memory_dwords = dwords < w->most_dwords ? dwords : w->most_dwords;
+	xsdk_gpu_free(w->memory);
+	w->memory = w->lists.memory = xsdk_gpu_alloc(w->memory_dwords * 4);
+	w->lists.limit = w->memory ? w->memory_dwords : 0;
+	w->grown++;
+	return w->memory ? 0 : HX_NO_MEMORY;
 }
 
 int hevc_gpu_prepare(const HevcGpu *g, HevcGpuWork *w, const HevcGpuRecords *records)
@@ -241,7 +258,10 @@ int hevc_gpu_prepare(const HevcGpu *g, HevcGpuWork *w, const HevcGpuRecords *rec
 	// No further than they go: Xenia leaves draws out whose streams run past the memory's end.
 	w->references = lowest;
 	w->reference_bytes = end;
-	const int error = hx_build(&w->lists, r, frame_at);
+	int error;
+	while ((error = hx_build(&w->lists, r, frame_at)) == HX_FULL)
+		if ((error = grow_lists(w)))
+			break;
 	if (error)
 		return error;
 	if (r->head.flags & HEVC_HEAD_SAO) {

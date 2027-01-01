@@ -328,7 +328,10 @@ lists and hands them over in decoding order, and FFmpeg's frames are whole once 
   still parsing cost nothing. As many as the stream says a decoder keeps, and one, lie in one piece within the 64 MB. The 8-bit ones are the caller's to hold, up to 32,
   allocated as they are needed.
 - **Records come from pools** that all pictures share, a chunk at a time: one picture and a half at their largest, and a chunk for each
-  picture.
+  picture. Only addresses are taken for that at first; memory comes as chunks are first handed out, 64 KB at a time, and stays. The cells' pool has
+  all of its memory from the start, as the GPU reads it in one piece.
+- **Lists grow.** A work's lists begin with 24 dwords for each block of 8x8, where the worst case is 54. A picture that needs more has its lists
+  made again in a larger piece. `DEFINES=-DHEVC_LIST_START=2` has `play_check.sh` begin with so few that they have to grow.
 - **How many frames the player may hold** `hevc_queue_ahead` says: what the stream needs is taken off, and what there was no memory for. A
   player that waits for a frame while it holds all the others is given up after 5 seconds, of waiting alone: a pause doesn't count.
 - **Refused as a whole:** a picture that can't be made has no samples from FFmpeg either, so the stream is refused
@@ -391,6 +394,21 @@ So the split stays xsdk's. Why the chip loses them once the split is back isn't 
 37.4 and 46.1 pictures a second, before 37.7 and 46.4 (`hevcgpu-play.log`). VideoApp still shows the film's 1081 frames in time (`player.log`), the 1080p cut's 1057 (`player-1080p.log`)
 and the 960 of H.264 at 25 Mbit/s (`player-h264.log`); the nine clips are still FFmpeg's to the bit (`hevcgpu-verify.log`). The decoder's own checks look at its pictures
 alone, and so never saw this: look at the screen too after a change to what the decoder sets.
+
+**Less memory** (2027-01-01, `results/2027-01-01-memory`): lists that grow, and records' memory taken as it is needed. At 1080p a list has 3.0 MB, not 7;
+the units, transforms and intra records of the heavy film took 3.3 MB of the 6.4 set aside. VideoApp on the devkit, lowest memory free:
+
+| | Frames ahead | Before | Now | Shown | Late | Fewest frames in hand |
+|---|---|---|---|---|---|---|
+| 1920x800 film, 6.7 Mbit/s | 16 | 101 MB | 108 MB | 1081 of 1081 | 0 | 9 |
+| | 12 | | 120 MB | 1081 of 1081 | 0 | 5 |
+| | 8 | | 129 MB | 1081 of 1081 | 0 | 1 |
+| 1920x1080 cut, 4.2 Mbit/s | 16 | 52 MB | 68 MB | 1057 of 1057 | 0 | 16 |
+| | 8 | | 91 MB | 1057 of 1057 | 0 | 8 |
+
+One run each. In hand are those decoded and not yet shown, in the log's lines every two seconds while it plays, so there may have been fewer in between. With 8 the film
+came through with one left: nothing for anything heavier. The speed is as it was, 37.3 and 45.9 pictures a second (`hevcgpu.log`), and the nine clips are still
+FFmpeg's to the bit, lists that had to grow among them.
 
 ## Files
 

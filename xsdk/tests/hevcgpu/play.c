@@ -212,6 +212,10 @@ static void report(const char *name, int threads, int shown)
 	xsdk_log_write("  chunks used of units, transforms, cells, intra: %d of %d, %d of %d, %d of %d, %d of %d; %s, %d threads",
 		queue.pools[0].chunks - queue.pools[0].least_free, queue.pools[0].chunks, queue.pools[1].chunks - queue.pools[1].least_free, queue.pools[1].chunks,
 		queue.pools[2].chunks - queue.pools[2].least_free, queue.pools[2].chunks, queue.pools[3].chunks - queue.pools[3].least_free, queue.pools[3].chunks, name, threads);
+	xsdk_log_write("  memory: lists of %u and %u KB, grown %d times; records of units, transforms, intra %u, %u, %u KB of %u, %u, %u",
+		(unsigned)(queue.works[0].memory_dwords >> 8), (unsigned)(queue.works[1].memory_dwords >> 8), queue.works[0].grown + queue.works[1].grown,
+		(unsigned)(queue.pools[0].taken >> 10), (unsigned)(queue.pools[1].taken >> 10), (unsigned)(queue.pools[3].taken >> 10),
+		(unsigned)(queue.pools[0].bytes >> 10), (unsigned)(queue.pools[1].bytes >> 10), (unsigned)(queue.pools[3].bytes >> 10));
 }
 
 bool play(const char *path, int limit, int threads, bool verify, char *text, int text_bytes)

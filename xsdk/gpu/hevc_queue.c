@@ -1,6 +1,9 @@
 #include "hevc_queue.h"
 
 #include <time.h>
+#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#include <sys/mman.h>
+#endif
 
 #include <xsdk/gpu.h>
 #include <xsdk/kernel.h>
@@ -13,6 +16,12 @@
 enum {
 	STARVED_MS = 5000,       // the caller waits for a frame and holds all the others: no longer than this
 	LIST_DWORDS = 54,        // a block of 8x8 never needs more
+#ifndef HEVC_LIST_START
+	LIST_START = 24,         // and what there is at first: three films' pictures took up to 21
+#else
+	LIST_START = HEVC_LIST_START,  // the PC's tests make them grow
+#endif
+	TAKE_BYTES = 64 * 1024,
 	MOST_NEEDED = 64,        // records in a row, hevc_recorder.h's
 };
 
@@ -165,16 +174,66 @@ static int number(void *opaque, const AVFrame *frame)
 	return s ? s->number : -1;
 }
 
+// Addresses without memory, which back_pool puts behind them from the start on: the films measured took up to about half.
+#if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+static void *reserve(uint32_t bytes)
+{
+	void *const base = mmap(NULL, bytes, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	return base == MAP_FAILED ? NULL : base;
+}
+
+static bool back(void *base, uint32_t bytes)
+{
+	return !mprotect(base, bytes, PROT_READ | PROT_WRITE);
+}
+
+static void unreserve(HevcQueuePool *p)
+{
+	(void)munmap(p->data, p->bytes);
+}
+#else
+static void *reserve(uint32_t bytes)
+{
+	void *base = NULL;
+	return NT_SUCCESS(NtAllocateVirtualMemory(&base, &bytes, MEM_RESERVE, PAGE_READWRITE, 0)) ? base : NULL;
+}
+
+static bool back(void *base, uint32_t bytes)
+{
+	return NT_SUCCESS(NtAllocateVirtualMemory(&base, &bytes, MEM_COMMIT, PAGE_READWRITE, 0));
+}
+
+static void unreserve(HevcQueuePool *p)
+{
+	void *base = p->data;
+	uint32_t bytes = 0;
+	(void)NtFreeVirtualMemory(&base, &bytes, MEM_RELEASE, 0);
+}
+#endif
+
+// Memory behind a pool's first bytes, with the mutex held.
+static bool back_pool(HevcQueuePool *p, uint32_t bytes)
+{
+	if (bytes <= p->taken)
+		return true;
+	const uint32_t end = (bytes + TAKE_BYTES - 1) & ~(uint32_t)(TAKE_BYTES - 1);
+	if (!back((uint8_t *)p->data + p->taken, end - p->taken))
+		return false;
+	p->taken = end;
+	return true;
+}
+
 static bool open_pool(HevcQueuePool *p, int kind, int blocks, int pictures)
 {
 	p->worst = (blocks * EACH_BLOCK[kind] + CHUNK[kind] - MOST_NEEDED) / (CHUNK[kind] - MOST_NEEDED + 1) + 1;
 	// A picture and a half of the worst kind, which take many of any other; and a chunk for each.
 	p->chunks = p->free_count = p->least_free = p->worst * 3 / 2 + pictures;
-	const uint32_t bytes = (uint32_t)p->chunks * CHUNK[kind] * SIZES[kind];
-	p->data = kind == HEVC_POOL_CELLS ? (void *)xsdk_gpu_alloc(bytes) : malloc(bytes);
+	p->bytes = ((uint32_t)p->chunks * CHUNK[kind] * SIZES[kind] + TAKE_BYTES - 1) & ~(uint32_t)(TAKE_BYTES - 1);
+	p->taken = kind == HEVC_POOL_CELLS ? p->bytes : 0;
+	p->data = kind == HEVC_POOL_CELLS ? (void *)xsdk_gpu_alloc(p->bytes) : reserve(p->bytes);
 	p->free = malloc(p->chunks * sizeof(*p->free));
 	for (int i = 0; p->free && i < p->chunks; i++)
-		p->free[i] = p->chunks - 1 - i;
+		p->free[i] = p->chunks - 1 - i;  // the first ones first, and those given back before any new one
 	return p->data && p->free;
 }
 
@@ -217,7 +276,7 @@ static int open_all(HevcQueue *q, const HEVCRecorderPicture *p)
 	for (int i = 0; good && i < q->options.pictures; i++)
 		good = open_job(q, &q->jobs[i], head);
 	for (int i = 0; good && i < HEVC_QUEUE_WORKS; i++)
-		good = hevc_gpu_open_work(&q->gpu, &q->works[i], q->gpu.blocks * LIST_DWORDS);
+		good = hevc_gpu_open_work(&q->gpu, &q->works[i], q->gpu.blocks * LIST_START, q->gpu.blocks * LIST_DWORDS);
 	if (!good) {
 		xsdk_log_write("hevc_queue: no memory for %ux%u", head->width, head->height);
 		return AVERROR(ENOMEM);
@@ -311,7 +370,12 @@ static int more(void *opaque, HEVCRecorderPicture *p, int kind, int needed)
 	if (pool->free_count < pool->least_free)
 		pool->least_free = pool->free_count;
 	job->spans[kind][(*count)++] = (HxSpan){ first, first };
+	const bool backed = back_pool(pool, (first + CHUNK[kind]) * SIZES[kind]);
 	pthread_mutex_unlock(&q->mutex);
+	if (!backed) {
+		p->pools[kind].count = p->pools[kind].limit = first;
+		return AVERROR(ENOMEM);
+	}
 	p->pools[kind].count = first;
 	p->pools[kind].limit = first + CHUNK[kind];
 	return 0;
@@ -674,8 +738,8 @@ void hevc_queue_close(HevcQueue *q)
 	}
 	for (int i = 0; i < HEVC_POOLS; i++) {
 		HevcQueuePool *const pool = &q->pools[i];
-		if (i != HEVC_POOL_CELLS)
-			free(pool->data);
+		if (pool->data && i != HEVC_POOL_CELLS)
+			unreserve(pool);
 		else if (pool->data)
 			xsdk_gpu_free(pool->data);
 		free(pool->free);

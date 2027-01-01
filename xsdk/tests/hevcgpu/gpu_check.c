@@ -62,7 +62,7 @@ static int begin(void *opaque, HEVCRecorderPicture *p)
 	(void)opaque;
 	if (!t.edges) {
 		const uint32_t limits[HEVC_POOLS] = { blocks, blocks * 3 / 2, blocks * 3 / 2 + 64, blocks * 5 / 4 };
-		if (!hevc_gpu_open(&t.gpu, width, height, p->head.bits) || !hevc_gpu_open_work(&t.gpu, &t.work, t.gpu.blocks * 54))
+		if (!hevc_gpu_open(&t.gpu, width, height, p->head.bits) || !hevc_gpu_open_work(&t.gpu, &t.work, t.gpu.blocks * 54, t.gpu.blocks * 54))
 			exit(3);
 		memcpy(t.limits, limits, sizeof(limits));
 		for (int i = 0; i < HEVC_POOLS; i++)

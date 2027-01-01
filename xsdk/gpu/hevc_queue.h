@@ -54,6 +54,7 @@ typedef struct {
 	void *data;
 	uint16_t *free;       // the chunks that are, free_count of them
 	int chunks, worst, free_count, least_free;
+	uint32_t bytes, taken;  // reserved, and with memory behind them so far; all of the cells', which the GPU reads
 } HevcQueuePool;
 
 typedef struct {

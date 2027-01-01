@@ -85,7 +85,7 @@ static bool open_all(const HevcHead *head)
 {
 	const int width = head->width, height = head->height, cells = width * height / 16;
 	const uint32_t limits[HEVC_POOLS] = { cells, cells * 3 / 2, cells * 3 / 2 + 64, cells * 5 / 4 };
-	if (!hevc_gpu_open(&gpu, width, height, head->bits) || !hevc_gpu_open_work(&gpu, &work, gpu.blocks * 54))
+	if (!hevc_gpu_open(&gpu, width, height, head->bits) || !hevc_gpu_open_work(&gpu, &work, gpu.blocks * 54, gpu.blocks * 54))
 		return false;
 	memcpy(memory.limits, limits, sizeof(limits));
 	for (uint32_t i = 0; stepping > 1 && i < gpu.elements * 2; i++)

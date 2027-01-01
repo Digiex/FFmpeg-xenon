@@ -34,8 +34,8 @@ typedef struct {
 typedef struct {
 	HxLists lists;
 	volatile uint32_t *memory, *weights, *saos, *clocks;
-	uint32_t memory_dwords, sao_bytes, references, reference_bytes;  // where their stream begins
-	int draws, barriers;
+	uint32_t memory_dwords, most_dwords, sao_bytes, references, reference_bytes;  // where their stream begins
+	int draws, barriers, grown;          // grown: how often the lists took more memory
 } HevcGpuWork;
 
 // A picture for the screen, of 8 bits: three planes with borders of HX_PAD samples for luma and HX_CHROMA_ROWS for chroma on all
@@ -73,8 +73,8 @@ typedef struct {
 uint32_t hevc_gpu_pitch(int width);
 bool hevc_gpu_open(HevcGpu *gpu, int width, int height, int bits);
 void hevc_gpu_close(HevcGpu *gpu);
-// list_dwords: room for the lists; a picture that needs more is refused. 54 a block of 8x8 is always enough.
-bool hevc_gpu_open_work(const HevcGpu *gpu, HevcGpuWork *work, uint32_t list_dwords);
+// list_dwords: room for the lists at first; a picture that needs more gets it, up to most_dwords. 54 a block of 8x8 is always enough.
+bool hevc_gpu_open_work(const HevcGpu *gpu, HevcGpuWork *work, uint32_t list_dwords, uint32_t most_dwords);
 void hevc_gpu_close_work(HevcGpuWork *work);
 // Makes the lists from the records: 0, or why it can't (hevc_lists.h's HX_*). Only once the GPU is done with the work's last
 // picture; the frames of the picture and its references have to be set. Doesn't use the GPU, so any thread can, several at once

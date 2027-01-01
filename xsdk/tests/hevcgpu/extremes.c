@@ -75,7 +75,7 @@ int extremes(int rounds, int *blocks, void (*ran)(const HevcGpu *gpu))
 	for (int round = 0; round < rounds; round++) {
 		const int bits = 8 + 2 * (round % 3), kind = round / 3 % 5, add = round / 15 % 2;
 		uint32_t count = 0, cell = 0;
-		if (!hevc_gpu_open(&gpu, WIDTH, HEIGHT, bits) || !hevc_gpu_open_work(&gpu, &work, gpu.blocks * 54))
+		if (!hevc_gpu_open(&gpu, WIDTH, HEIGHT, bits) || !hevc_gpu_open_work(&gpu, &work, gpu.blocks * 54, gpu.blocks * 54))
 			return 2;
 		gpu.frames[0] = xsdk_gpu_alloc(gpu.frame_bytes);
 		for (int c = 0; c < 3; c++)

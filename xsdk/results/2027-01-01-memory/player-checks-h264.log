@@ -1,0 +1,24 @@
+VideoApp: PASS a missing file doesn't open: can't play /game:/Assets/none.mp4 (FFmpeg error -2)
+VideoApp: PASS the clip opens: 255 ms: clip.mp4: 854x480, 30 fps, 2 channels at 48000 Hz (h264 aac mov,mp4,m4a,3gp,3g2,mj2)
+VideoApp: PASS its streams: clip.mp4: 854x480, 30 fps, 2 channels at 48000 Hz (h264 aac mov,mp4,m4a,3gp,3g2,mj2)
+VideoApp: PASS a second player is refused while one is open: another MediaPlayer is open: dispose it first (FFmpeg error -16)
+VideoApp: PASS paused at the start, the first frame shows: 1 copied
+VideoApp: PASS the red corner comes out red (planes): Y 81 U 90 V 240, BT.601, video range
+VideoApp: PASS on the screen, the red corner is red (converted on the GPU): at 367,84 of 1920x1080: B 0 G 0 R 254
+VideoApp: playing, Skia's flush 1.2 ms a frame on average, 2.7 at most, over 60 frames presented
+VideoApp: PASS playing, the position follows the time: 1005 ms after 1009 ms
+VideoApp: PASS playing, frames are shown: 29 copied, MediaStats { FramesDecoded = 40, FramesShown = 31, FramesDropped = 0, AudioFramesQueued = 197, AudioFramesPlayed = 189, AudioFramesSilent = 0, VideoPacketsQueued = 105, AudioPacketsQueued = 186 }
+VideoApp: PASS playing, the subtitle of the moment shows: 'Subtitles from clip.srt'
+VideoApp: PASS playing, the spectrum has the sound in it: loudest band 0.81, level 0.062
+VideoApp: PASS playing, the screen is kept from dimming
+VideoApp: PASS playing, the audio plays: 189 frames played, 0 silent
+VideoApp: PASS paused, the position holds: 1010 then 1010 ms
+VideoApp: PASS paused, a seek shows the frame there: at 1000 ms
+VideoApp: PASS played on from 4 s, it ends: Ended at 4967 ms
+VideoApp: PASS after the end, it plays again from the start: Playing at 473 ms
+VideoApp: PASS closed while playing and opened again, 5 times: 5 played
+VideoApp: PASS closing gives the native heap back: KB in use with one open: 23553; with none open: 1741, 1739, 1740, 1740, 1741, then 1741
+VideoApp: PASS without sound, the position follows the time: 994 ms after 1014 ms, 25 frames copied
+VideoApp: PASS without sound, it ends: Ended at 1961 ms
+VideoApp: 21 of 21 passed; 548 frames, 501 presented
+exit: status 0
