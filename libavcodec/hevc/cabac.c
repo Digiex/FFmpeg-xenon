@@ -1113,19 +1113,35 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
     uint8_t *dst = &s->cur_frame->f->data[c_idx][(y0 >> vshift) * stride +
                                           ((x0 >> hshift) << sps->pixel_shift)];
     int16_t *coeffs = (int16_t*)(c_idx ? lc->edge_emu_buffer2 : lc->edge_emu_buffer);
-    uint8_t significant_coeff_group_flag[8][8] = {{0}};
+    DECLARE_ALIGNED(8, uint8_t, significant_coeff_group_flag)[8][8];
     int explicit_rdpcm_flag = 0;
     int explicit_rdpcm_dir_flag;
 
     int trafo_size = 1 << log2_trafo_size;
     int i;
-    int qp,shift,add,scale,scale_m;
+    int qp,shift,add,scale;
+    int64_t factor;
     static const uint8_t level_scale[] = { 40, 45, 51, 57, 64, 72 };
     const uint8_t *scale_matrix = NULL;
     uint8_t dc_scale;
     CABACContext residual_cc, *const cc = &residual_cc;
     int pred_mode_intra = (c_idx == 0) ? lc->tu.intra_pred_mode :
                                          lc->tu.intra_pred_mode_c;
+
+    // the block's groups only, and without the vector unit, which Xenon waits for here
+    AV_ZERO64(significant_coeff_group_flag[0]);
+    if (log2_trafo_size > 2)
+        AV_ZERO64(significant_coeff_group_flag[1]);
+    if (log2_trafo_size > 3) {
+        AV_ZERO64(significant_coeff_group_flag[2]);
+        AV_ZERO64(significant_coeff_group_flag[3]);
+    }
+    if (log2_trafo_size > 4) {
+        AV_ZERO64(significant_coeff_group_flag[4]);
+        AV_ZERO64(significant_coeff_group_flag[5]);
+        AV_ZERO64(significant_coeff_group_flag[6]);
+        AV_ZERO64(significant_coeff_group_flag[7]);
+    }
 
     // Derive QP for dequant
     if (!lc->cu.cu_transquant_bypass_flag) {
@@ -1183,8 +1199,8 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
         shift    = sps->bit_depth + log2_trafo_size - 5;
         add      = 1 << (shift-1);
         scale    = level_scale[rem6[qp]] << (div6[qp]);
-        scale_m  = 16; // default when no custom scaling lists.
         dc_scale = 16;
+        factor   = scale * 16; // default when no custom scaling lists.
 
         if (sps->scaling_list_enabled && !(transform_skip_flag && log2_trafo_size > 2)) {
             const ScalingList *sl = pps->scaling_list_data_present_flag ?
@@ -1202,6 +1218,7 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
         add          = 0;
         scale        = 0;
         dc_scale     = 0;
+        factor       = 0;
     }
 
     if (lc->cu.pred_mode == MODE_INTER && sps->explicit_rdpcm_enabled &&
@@ -1559,12 +1576,12 @@ void ff_hevc_hls_residual_coding(HEVCLocalContext *lc, const HEVCPPS *pps,
                                 case 5: pos = ((y_c >> 2) << 3) + (x_c >> 2); break;
                                 default: pos = (y_c << 2) + x_c; break;
                             }
-                            scale_m = scale_matrix[pos];
+                            factor = scale * scale_matrix[pos];
                         } else {
-                            scale_m = dc_scale;
+                            factor = scale * dc_scale;
                         }
                     }
-                    trans_coeff_level = (trans_coeff_level * (int64_t)scale * (int64_t)scale_m + add) >> shift;
+                    trans_coeff_level = (trans_coeff_level * factor + add) >> shift;
                     trans_coeff_level = FFMAX(FFMIN(trans_coeff_level, 32767), -32768);
                 }
                 coeffs[y_c * trafo_size + x_c] = trans_coeff_level;

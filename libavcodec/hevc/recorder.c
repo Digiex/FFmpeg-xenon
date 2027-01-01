@@ -421,7 +421,7 @@ void ff_hevc_recorder_transform(const HEVCLocalContext *lc, const int16_t *coeff
         for (int x = 0; x < columns; x++)
             for (int y = 0; y < rows[x]; y++, out++)
                 for (int i = 0; i < 4; i++)
-                    AV_COPY64U(out->v + 4 * i, coeffs + (y * size + x) * 4 + i * size);
+                    AV_COPY64(out->v + 4 * i, coeffs + (y * size + x) * 4 + i * size);  // the unaligned one goes byte by byte on Xenon
     }
     n = room(g, HEVC_POOL_TRANSFORMS, 1);
     if (n < 0)

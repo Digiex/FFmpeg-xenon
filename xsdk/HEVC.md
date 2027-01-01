@@ -349,11 +349,28 @@ the mean a picture; the lists' and the GPU's longest in brackets:
 | Main 10, 1920x800, 236 pictures of another film | 5 | 55.2 | 8.2 ms | 12.2 ms (15) | 16.6 ms (98) | 40.7 ms |
 | 1080p clip, 60 pictures | 5 | 42.1 | 17.4 ms | 18.1 ms (26) | 16.9 ms (109) | 33.8 ms |
 
-The bitstream is the most of the heavy one, then; one picture may take the GPU three times its share of a second, which frames ready ahead have to cover.
-The ADK's VideoApp plays 45 seconds of that opening, sound and drawing included, with 1030 of 1081 frames shown and 2 late, 16 frames ahead
-(`hevcgpu-queue-player-last.log`); it falls behind once, where four seconds in a row have 11.3 to 11.5 Mbit/s. With the processor's decoder it had shown 581,
-82 of them late. A 1920x1080 cut at 25 frames a second and 4.2 Mbit/s has all 1057 shown, none late (`hevcgpu-queue-player-1080p.log`). `hevcgpu-queue-player.log`,
+The bitstream was the most of the heavy one, then; one picture may take the GPU three times its share of a second, which frames ready ahead have to cover.
+The ADK's VideoApp played 45 seconds of that opening, sound and drawing included, with 1030 of 1081 frames shown and 2 late, 16 frames ahead
+(`hevcgpu-queue-player-last.log`); it fell behind once, where four seconds in a row have 11.3 to 11.5 Mbit/s. With the processor's decoder it had shown 581,
+82 of them late. A 1920x1080 cut at 25 frames a second and 4.2 Mbit/s had all 1057 shown, none late (`hevcgpu-queue-player-1080p.log`). `hevcgpu-queue-player.log`,
 with 8 frames ahead, was slowed by screenshots taken meanwhile; `-ahead.log` is an earlier run with 16.
+
+**A faster bitstream (2027-01-01).** A trace of each picture in the player showed the lists' thread and the GPU waiting for FFmpeg's threads, and samples
+of those (`xbdm_profile.py`) three places that cost far more than they look:
+
+- the recorder copied coefficients with `AV_COPY64U`, which the compiler makes eight stores of a byte each here (`-mstrict-align`): a quarter of the threads' time.
+  Both sides are aligned, so it is `AV_COPY64` now;
+- residual decoding cleared 64 bytes of flags with the vector unit, and waited at the first such instruction, 15% of the function's samples. Now the
+  block's own groups are cleared, with plain stores;
+- each coefficient's scale went through the stack, stored in 32 bits and loaded straight back. The product is made once a block.
+
+| Devkit, 5 threads (`results/2027-01-01-devkit/`) | Pictures a second | Bitstream alone | Lists | GPU |
+|---|---|---|---|---|
+| the film's heavy opening | 37.7, before 29.9 | 19.8 ms, before 28.5 | 15.1 ms (34) | 22.3 ms (133) |
+| 1080p clip | 46.4, before 42.2 | 13.3 ms, before 17.4 | 16.5 ms (22) | 15.4 ms (107) |
+
+VideoApp now shows all 1081 frames of the opening, none late (`hevcgpu-player.log`). The pictures are the same to the bit. FFmpeg's own decoding on the processor is no
+faster for it.
 
 ## Files
 

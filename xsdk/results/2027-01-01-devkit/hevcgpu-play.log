@@ -1,0 +1,20 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\XzyU\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+play:b_ep.mkv
+  6 references of 4.9 MB, 0 at most in use, and 0 of 2.4 MB to show; waited: 0.00 ms for one, FFmpeg's threads 0.00 to begin, 0.01 for records
+  chunks used of units, transforms, cells, intra: 41 of 83, 90 of 233, 71 of 118, 71 of 196; b_ep.mkv, 5 threads
+  6 references of 4.9 MB, 6 at most in use, and 16 of 2.4 MB to show; waited: 1.07 ms for one, FFmpeg's threads 0.00 to begin, 0.02 for records
+  chunks used of units, transforms, cells, intra: 52 of 83, 121 of 233, 106 of 118, 83 of 196; b_ep.mkv, 5 threads
+| b_ep.mkv | 5 threads | 37.7 pictures a second, 26.54 ms each | the bitstream alone 19.75 ms | lists 15.07 (most 34.41), commands 0.40, the GPU 22.32 (most 132.84), the queue's thread idle 11.05 ms | FFmpeg's own decoding 70.75 ms |
+PASS: b_ep.mkv, 5 threads at once: 443 frames of 443, 0 wrong, 0 failed, 0 errors, refused 0
+play:hevc_1080.mkv
+  6 references of 6.5 MB, 0 at most in use, and 0 of 3.3 MB to show; waited: 0.00 ms for one, FFmpeg's threads 0.00 to begin, 0.01 for records
+  chunks used of units, transforms, cells, intra: 19 of 110, 26 of 313, 23 of 155, 26 of 262; hevc_1080.mkv, 5 threads
+  6 references of 6.5 MB, 6 at most in use, and 15 of 3.3 MB to show; waited: 0.93 ms for one, FFmpeg's threads 0.00 to begin, 0.01 for records
+  chunks used of units, transforms, cells, intra: 24 of 110, 35 of 313, 28 of 155, 27 of 262; hevc_1080.mkv, 5 threads
+| hevc_1080.mkv | 5 threads | 46.4 pictures a second, 21.57 ms each | the bitstream alone 13.26 ms | lists 16.49 (most 22.09), commands 0.24, the GPU 15.36 (most 107.12), the queue's thread idle 4.77 ms | FFmpeg's own decoding 33.12 ms |
+PASS: hevc_1080.mkv, 5 threads at once: 60 frames of 60, 0 wrong, 0 failed, 0 errors, refused 0
+0 of 0 shaders never run:
+hevcgpu: 2 checks, 0 failures
+exit: status 0
