@@ -269,6 +269,14 @@ void play(const char *name, int limit, int threads, bool verify)
 		(unsigned)(before_kb - least_free), queue.gpu.cell_limit / H264_QUEUE_CHUNK - queue.least_free_chunks, queue.gpu.cell_limit / H264_QUEUE_CHUNK);
 	xsdk_log_write("a picture: %.1f chunks; FFmpeg's threads waited %.2f ms to begin it, %.2f ms for chunks", (double)queue.all_chunks / (shown ? shown : 1),
 		queue.begin_ms / (shown ? shown : 1), queue.chunk_ms / (shown ? shown : 1));
+	uint32_t slices = 0, fines = 0;
+	for (int i = 0; i < queue.options.pictures; i++) {
+		slices = queue.jobs[i].records.slice_limit > slices ? queue.jobs[i].records.slice_limit : slices;
+		fines = queue.jobs[i].records.fine_limit > fines ? queue.jobs[i].records.fine_limit : fines;
+	}
+	xsdk_log_write("lists of %u and %u KB, grown %d times; records with room for %u slices and %u macroblocks with vectors below 8x8 at most",
+		(unsigned)(jx_list_bytes(&queue.works[0].lists) >> 10), (unsigned)(jx_list_bytes(&queue.works[1].lists) >> 10),
+		queue.works[0].grown + queue.works[1].grown, (unsigned)slices, (unsigned)fines);
 	good = !wrong && shown == count && !queue.errors;
 done:
 	if (drawing)
@@ -284,6 +292,7 @@ done:
 			" the queue's thread idle %.2f ms | FFmpeg's own decoding %.2f ms |", name, threads, shown * 1000 / ms, ms / n, parse_ms / (parsed ? parsed : 1), queue.list_ms / n,
 			queue.send_ms / n, queue.gpu_ms / n, queue.wait_ms / n, own_ms);
 	h264_queue_close(&queue);
+	xsdk_log_write("closed: %u KB free", (unsigned)free_kb());
 	for (int i = 0; i < count; i++)
 		av_packet_free(&packets[i]);
 	av_packet_free(&packet);

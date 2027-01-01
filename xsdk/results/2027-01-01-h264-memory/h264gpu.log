@@ -1,0 +1,119 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\XzlW\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+log: to DbgPrint too, as dbgprint.txt asks
+free: 462736 KB
+memory: 55120 KB for the queue, 81984 more decoding; 72 of 281 chunks of cells used
+a picture: 17.8 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.01 ms for chunks
+lists of 5228 and 5228 KB, grown 0 times; records with room for 16 slices and 1021 macroblocks with vectors below 8x8 at most
+PASS: film.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+closed: 455468 KB free
+free: 455752 KB
+memory: 55176 KB for the queue, 87552 more decoding; 108 of 281 chunks of cells used
+a picture: 32.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.02 ms for chunks
+lists of 5228 and 5228 KB, grown 0 times; records with room for 16 slices and 1021 macroblocks with vectors below 8x8 at most
+PASS: dense.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+closed: 454368 KB free
+free: 455752 KB
+memory: 4608 KB for the queue, 6288 more decoding; 3 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: ip.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455752 KB free
+free: 455752 KB
+memory: 4608 KB for the queue, 5456 more decoding; 6 of 21 chunks of cells used
+a picture: 2.1 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: i4.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455752 KB free
+free: 455752 KB
+memory: 4608 KB for the queue, 8016 more decoding; 3 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: bframes.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455752 KB free
+free: 455752 KB
+memory: 4608 KB for the queue, 8336 more decoding; 3 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: temporal.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455752 KB free
+free: 455752 KB
+memory: 4544 KB for the queue, 7500 more decoding; 2 of 20 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: parts.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455756 KB free
+free: 455756 KB
+memory: 4548 KB for the queue, 6604 more decoding; 4 of 20 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: slices.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455756 KB free
+free: 455756 KB
+memory: 4484 KB for the queue, 5448 more decoding; 4 of 19 chunks of cells used
+a picture: 1.1 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: jvt.mp4, 2 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455756 KB free
+free: 455756 KB
+memory: 4612 KB for the queue, 8976 more decoding; 10 of 21 chunks of cells used
+a picture: 5.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: cavlc.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455756 KB free
+free: 455756 KB
+memory: 4612 KB for the queue, 8208 more decoding; 3 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: fade.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455756 KB free
+free: 455756 KB
+memory: 4612 KB for the queue, 6096 more decoding; 5 of 21 chunks of cells used
+a picture: 1.3 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 436 and 436 KB, grown 0 times; records with room for 16 slices and 50 macroblocks with vectors below 8x8 at most
+PASS: pcm.mp4, 4 threads, against FFmpeg: 6 frames of 6, 0 wrong, 0 errors
+closed: 455752 KB free
+free: 455752 KB
+memory: 4032 KB for the queue, 7952 more decoding; 3 of 16 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 360 and 360 KB, grown 0 times; records with room for 16 slices and 35 macroblocks with vectors below 8x8 at most
+PASS: odd.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455752 KB free
+free: 455752 KB
+memory: 3264 KB for the queue, 6740 more decoding; 5 of 12 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 253 and 253 KB, grown 0 times; records with room for 16 slices and 13 macroblocks with vectors below 8x8 at most
+PASS: move.mp4, 5 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 455752 KB free
+free: 455752 KB
+memory: 52620 KB for the queue, 94848 more decoding; 93 of 282 chunks of cells used
+a picture: 20.8 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.01 ms for chunks
+lists of 5228 and 5228 KB, grown 0 times; records with room for 32 slices and 1021 macroblocks with vectors below 8x8 at most
+PASS: parts1080.mp4, 5 threads, against FFmpeg: 48 frames of 48, 0 wrong, 0 errors
+closed: 455752 KB free
+free: 455752 KB
+memory: 55952 KB for the queue, 64940 more decoding; 230 of 282 chunks of cells used
+a picture: 18.8 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.02 ms for chunks
+lists of 5228 and 5228 KB, grown 0 times; records with room for 16 slices and 1021 macroblocks with vectors below 8x8 at most
+PASS: film.mkv, 5 threads at once: 150 frames of 150, 0 wrong, 0 errors
+| film.mkv | 5 threads | 37.2 pictures a second, 26.91 ms each | the bitstream alone 14.83 ms | lists 23.69, commands 0.64, the GPU 21.84, the queue's thread idle 59.15 ms | FFmpeg's own decoding 41.45 ms |
+closed: 453828 KB free
+free: 455752 KB
+memory: 55948 KB for the queue, 66800 more decoding; 282 of 282 chunks of cells used
+a picture: 33.7 chunks; FFmpeg's threads waited 0.00 ms to begin it, 2.45 ms for chunks
+lists of 5228 and 5228 KB, grown 0 times; records with room for 16 slices and 1021 macroblocks with vectors below 8x8 at most
+PASS: dense.mkv, 5 threads at once: 150 frames of 150, 0 wrong, 0 errors
+| dense.mkv | 5 threads | 29.6 pictures a second, 33.82 ms each | the bitstream alone 23.06 ms | lists 24.15, commands 0.85, the GPU 24.32, the queue's thread idle 74.88 ms | FFmpeg's own decoding 42.71 ms |
+closed: 442964 KB free
+  never run: 320 of 320 luma shaders of 8x8 blocks, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  never run: 20 of 20 chroma shaders of 8x8 blocks, 0 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 8 of 8 kinds of residual, 0 first
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 6 of 6 kinds of intra blocks, 0 first
+h264gpu: 17 checks, 0 failures
+exit: status 0

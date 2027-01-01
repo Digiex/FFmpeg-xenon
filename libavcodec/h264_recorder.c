@@ -119,6 +119,9 @@ void ff_h264_recorder_slice(const H264Context *h, const H264SliceContext *sl)
         p->error = AVERROR_INVALIDDATA;     // one is missing before it; or they are out of order, which players rarely meet
         return;
     }
+    while (p->slice_limit && number >= p->slice_limit)
+        if ((p->error = r->grow(r->opaque, p, 0)) < 0)
+            return;
     p->head->slices = number + 1;
     s = &p->slices[number];
     memset(s, 0, sizeof(*s));
@@ -171,7 +174,7 @@ static int direction(const H264SliceContext *sl, int type, int q, int l)
               IS_8X16(type) ? IS_DIR(type, q & 1, l) : IS_DIR(sl->sub_mb_type[q], 0, l));
 }
 
-static void record_vectors(const H264SliceContext *sl, int type, H264Mb *m, H264RecorderPicture *p)
+static void record_vectors(const H264Recorder *r, const H264SliceContext *sl, int type, H264Mb *m, H264RecorderPicture *p)
 {
     int split = 0;
 
@@ -187,7 +190,10 @@ static void record_vectors(const H264SliceContext *sl, int type, H264Mb *m, H264
                 split |= memcmp(sl->mv_cache[l][scan8[4 * q + i]], sl->mv_cache[l][at], 4) != 0;
         }
     if (split) {
-        H264Fine *const fine = &p->fines[p->head->fines];
+        H264Fine *fine;
+        if (p->fine_limit && p->head->fines >= p->fine_limit && (p->error = r->grow(r->opaque, p, 1)) < 0)
+            return;
+        fine = &p->fines[p->head->fines];
         m->flags |= JX_FINE;
         m->fine = p->head->fines++;
         memset(fine, 0, sizeof(*fine));
@@ -284,7 +290,9 @@ int ff_h264_recorder_mb(const H264Context *h, H264SliceContext *sl)
                     m->u.pred[b >> 2] = mode;
             }
     } else {
-        record_vectors(sl, type, m, p);
+        record_vectors(ff_h264_recorder(h->avctx), sl, type, m, p);
+        if (p->error < 0)
+            return p->error;
     }
     if (IS_SKIP(type))
         return 0;    // cbp, mb and the counts are an older macroblock's

@@ -1,0 +1,111 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\XzlG\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+host: 100 files in default.xex's bundle, 0 of them beside it too (the bundle's are used)
+open: NtCreateFile(game:\ni-file.txt) failed: 0xC0000034
+display: 1280x720 scaled to the 1920x1080 output
+splash: fading from the surface at 0x1FC59000
+host: splash 509x170: 0x00000000
+host: main at 19496 ms; starting .NET at 19696 ms (/game:/VideoApp.dll;/game:/VideoApp.ni.dll;/game:/adkmedia.dll;/game:/Adk360.Controls.dll;/game:/Adk360.NativeImages.dll;/game:/Adk360.Platform.dll;/game:/Avalonia.Base.dll;/game:/Avalonia.Controls.dll;/game:/Avalonia.DesignerSupport.dll;/game:/Avalonia.Dialogs.dll;/game:/Avalonia.dll;/game:/Avalonia.Fonts.Inter.dll;/game:/Avalonia.HarfBuzz.dll;/game:/Avalonia.Headless.dll;/game:/Avalonia.Markup.dll;/game:/Avalonia.Markup.Xaml.dll;/game:/Avalonia.Metal.dll;/game:/Avalonia.MicroCom.dll;/game:/Avalonia.OpenGL.dll;/game:/Avalonia.Remote.Protocol.dll;/game:/Avalonia.Skia.dll;/game:/Avalonia.Themes.Simple.dll;/game:/Avalonia.Vulkan.dll;/game:/HarfBuzzSharp.dll;/game:/MicroCom.Runtime.dll;/game:/Microsoft.Win32.Primitives.dll;/game:/SkiaSharp.dll;/game:/System.Collections.Concurrent.dll;/game:/System.Collections.dll;/game:/System.Collections.Immutable.dll;/game:/System.Collections.NonGeneric.dll;/game:/System.Collections.Specialized.dll;/game:/System.ComponentModel.Annotations.dll;/game:/System.ComponentModel.dll;/game:/System.ComponentModel.Primitives.dll;/game:/System.ComponentModel.TypeConver~1.dll*System.ComponentModel.TypeConverter.dll;/game:/System.Console.dll;/game:/System.Diagnostics.DiagnosticSou~1.dll*System.Diagnostics.DiagnosticSource.dll;/game:/System.Diagnostics.FileVersionInfo.dll;/game:/System.Diagnostics.Process.dll;/game:/System.Diagnostics.TraceSource.dll;/game:/System.Diagnostics.Tracing.dll;/game:/System.Drawing.Primitives.dll;/game:/System.Formats.Asn1.dll;/game:/System.IO.Compression.Brotli.dll;/game:/System.IO.Compression.dll;/game:/System.IO.Compression.ZipFile.dll;/game:/System.IO.FileSystem.DriveInfo.dll;/game:/System.IO.MemoryMappedFiles.dll;/game:/System.IO.Pipelines.dll;/game:/System.IO.Pipes.dll;/game:/System.Linq.dll;/game:/System.Linq.Expressions.dll;/game:/System.Memory.dll;/game:/System.Net.Http.dll;/game:/System.Net.NameResolution.dll;/game:/System.Net.NetworkInformation.dll;/game:/System.Net.Primitives.dll;/game:/System.Net.Quic.dll;/game:/System.Net.Security.dll;/game:/System.Net.Sockets.dll;/game:/System.Numerics.Vectors.dll;/game:/System.ObjectModel.dll;/game:/System.Private.CoreLib.dll;/game:/System.Private.Uri.dll;/game:/System.Private.Xml.dll;/game:/System.Private.Xml.Linq.dll;/game:/System.Reflection.Emit.dll;/game:/System.Reflection.Emit.ILGenerat~1.dll*System.Reflection.Emit.ILGeneration.dll;/game:/System.Reflection.Emit.Lightweight.dll;/game:/System.Reflection.Metadata.dll;/game:/System.Reflection.Primitives.dll;/game:/System.Resources.Writer.dll;/game:/System.Runtime.dll;/game:/System.Runtime.InteropServices.dll;/game:/System.Runtime.Intrinsics.dll;/game:/System.Runtime.Loader.dll;/game:/System.Runtime.Numerics.dll;/game:/System.Runtime.Serialization.For~1.dll*System.Runtime.Serialization.Formatters.dll;/game:/System.Security.Claims.dll;/game:/System.Security.Cryptography.dll;/game:/System.Text.Encoding.Extensions.dll;/game:/System.Text.Encodings.Web.dll;/game:/System.Text.Json.dll;/game:/System.Text.RegularExpressions.dll;/game:/System.Threading.Channels.dll;/game:/System.Threading.dll;/game:/System.Threading.Thread.dll;/game:/System.Threading.ThreadPool.dll;/game:/System.Xml.ReaderWriter.dll;/game:/System.Xml.XDocument.dll)
+host: .NET initialized at 19714 ms
+display: the kernel's scaler setup for 1280x720 to 1920x1080: taps 0x504
+display: the line counter reached 722 after 15112 us
+open: NtCreateFile(game:\ahead.txt) failed: 0xC0000034
+host: 12 AOT images from ni.txt's DLLs, loaded in 1373 ms; the main thread waited 766 ms for those it wanted sooner, others 0 ms; 12 read ahead in 472 ms and loaded from memory in 1258 ms, the rest from their files in 0 ms
+host: 160 ms of that unpacking what is packed (images, a bundle's assemblies)
+host: /game:/VideoApp.dll opened at 20901 ms
+startup: XboxApp.Run at 20966 ms
+startup: console written at 21262 ms
+xenon_gpu: the device made in 0 ms
+xenon_display: Xbox 360 video output, 1920x1080 at 60000 mHz
+xenon_gpu: the swapchain made in 11 ms
+xenon_gpu_open: 0
+xenon_gpu: drawing at 1920x1080
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+startup: GPU open at 21357 ms
+startup: Avalonia configured at 21385 ms
+startup: Avalonia's platform services set up at 21528 ms
+startup: Avalonia set up at 22165 ms
+startup: content made at 22343 ms
+startup: window made at 22664 ms
+startup: window shown at 23070 ms
+startup: first frame begun at 23238 ms
+display: the kernel's record now 1920x1080 on 1920x1080
+vulkan4xenon: compiled SPIR-V 39BA24964A8A2BC4, 1660 bytes, in 1147 us
+vulkan4xenon: compiled SPIR-V FB82A40801EFEF81, 1228 bytes, in 412 us
+vulkan4xenon: compiled SPIR-V 83CDE98F99942D79, 1420 bytes, in 819 us
+vulkan4xenon: compiled SPIR-V 04E09C85A8A9A850, 932 bytes, in 288 us
+startup: first frame presented at 23363 ms
+SplashScreen: fading out at 2.1 s over 400 ms
+vulkan4xenon: compiled SPIR-V 664D64A865E21673, 1460 bytes, in 893 us
+vulkan4xenon: compiled SPIR-V 1F1A2A11816ABEDD, 600 bytes, in 178 us
+vulkan4xenon: compiled SPIR-V D1CE7FDC1FA2DC87, 2064 bytes, in 1265 us
+vulkan4xenon: compiled SPIR-V 24D77B215C981B90, 1564 bytes, in 875 us
+vulkan4xenon: compiled SPIR-V BD8203B9DBE6C10D, 1448 bytes, in 833 us
+vulkan4xenon: compiled SPIR-V 85CDE64AA695D6C5, 588 bytes, in 158 us
+vulkan4xenon: compiled SPIR-V C63CA771A53241B2, 1608 bytes, in 915 us
+vulkan4xenon: compiled SPIR-V 7C7265883F500EC2, 1032 bytes, in 327 us
+SplashScreen: faded out, 30 frames shown
+adkmedia: started, a heap of up to 64 MB at 0x23440000
+MediaPlayer: adkmedia.dll loaded and started in 493 ms
+open: NtCreateFile(game:\Assets\none.mp4) failed: 0xC0000034
+VideoApp: PASS a missing file doesn't open: can't play /game:/Assets/none.mp4 (FFmpeg error -2)
+h264_gpu: a picture's lists grow to 816 KB
+h264_gpu: a picture's lists grow to 930 KB
+h264_gpu: a picture's lists grow to 931 KB
+VideoApp: PASS the clip opens: 252 ms: clip.mp4: 854x480, 30 fps, 2 channels at 48000 Hz (h264 aac mov,mp4,m4a,3gp,3g2,mj2)
+VideoApp: PASS its streams: clip.mp4: 854x480, 30 fps, 2 channels at 48000 Hz (h264 aac mov,mp4,m4a,3gp,3g2,mj2)
+VideoApp: PASS a second player is refused while one is open: another MediaPlayer is open: dispose it first (FFmpeg error -16)
+VideoApp: PASS paused at the start, the first frame shows: 1 copied
+VideoApp: PASS the red corner comes out red (planes): Y 81 U 90 V 240, BT.601, video range
+vulkan4xenon: compiled SPIR-V 340DE4D093DEF058, 2112 bytes, in 1406 us
+vulkan4xenon: compiled SPIR-V 39BD6CE9900E1E58, 4188 bytes, in 5933 us
+VideoApp: PASS on the screen, the red corner is red (converted on the GPU): at 367,84 of 1920x1080: B 0 G 0 R 254
+VideoApp: playing, Skia's flush 1.1 ms a frame on average, 2.6 at most, over 60 frames presented
+VideoApp: PASS playing, the position follows the time: 1005 ms after 1008 ms
+VideoApp: PASS playing, frames are shown: 29 copied, MediaStats { FramesDecoded = 40, FramesShown = 31, FramesDropped = 0, AudioFramesQueued = 197, AudioFramesPlayed = 189, AudioFramesSilent = 0, VideoPacketsQueued = 105, AudioPacketsQueued = 186 }
+VideoApp: PASS playing, the subtitle of the moment shows: 'Subtitles from clip.srt'
+VideoApp: PASS playing, the spectrum has the sound in it: loudest band 0.81, level 0.062
+VideoApp: PASS playing, the screen is kept from dimming
+VideoApp: PASS playing, the audio plays: 189 frames played, 0 silent
+VideoApp: PASS paused, the position holds: 1010 then 1010 ms
+VideoApp: PASS paused, a seek shows the frame there: at 1000 ms
+h264_gpu: a picture's lists grow to 950 KB
+VideoApp: PASS played on from 4 s, it ends: Ended at 4976 ms
+VideoApp: PASS after the end, it plays again from the start: Playing at 493 ms
+h264_gpu: a picture's lists grow to 816 KB
+h264_gpu: a picture's lists grow to 930 KB
+h264_gpu: a picture's lists grow to 931 KB
+h264_gpu: a picture's lists grow to 816 KB
+h264_gpu: a picture's lists grow to 930 KB
+h264_gpu: a picture's lists grow to 931 KB
+h264_gpu: a picture's lists grow to 816 KB
+h264_gpu: a picture's lists grow to 930 KB
+h264_gpu: a picture's lists grow to 931 KB
+h264_gpu: a picture's lists grow to 816 KB
+h264_gpu: a picture's lists grow to 930 KB
+h264_gpu: a picture's lists grow to 931 KB
+h264_gpu: a picture's lists grow to 816 KB
+h264_gpu: a picture's lists grow to 930 KB
+h264_gpu: a picture's lists grow to 931 KB
+VideoApp: PASS closed while playing and opened again, 5 times: 5 played
+VideoApp: PASS closing gives the native heap back: KB in use with one open: 15041; with none open: 1741, 1739, 1740, 1740, 1741, then 1742
+h264_gpu: a picture's lists grow to 324 KB
+h264_gpu: a picture's lists grow to 324 KB
+h264_gpu: a picture's lists grow to 351 KB
+h264_gpu: a picture's lists grow to 377 KB
+h264_gpu: a picture's lists grow to 379 KB
+VideoApp: PASS without sound, the position follows the time: 993 ms after 1014 ms, 25 frames copied
+VideoApp: PASS without sound, it ends: Ended at 1976 ms
+VideoApp: 21 of 21 passed; 552 frames, 504 presented
+host: /game:/VideoApp.dll returned 0
+host: JIT pool 832 KB used of 8192 KB
+display: the kernel's scaler setup for 1280x720 to 1920x1080: taps 0x504
+exit: status 0

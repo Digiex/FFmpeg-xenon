@@ -362,6 +362,29 @@ same 0.6 to 0.7 in the first two and 0.1 in the hub.
 - **What this leaves out:** the lists were written once, at the start; 16x16 blocks only; no decoder was running, and
   nothing showed the predicted frame.
 
+**Less memory** (2027-01-01, `results/2027-01-01-h264-memory`). What the lists and the records have at first is a little more than films use, and it
+grows when a picture needs more. 19 films from 0.8 to 25.6 Mbit/s, most at 1080p, and a few test clips, by the macroblock:
+
+| | Set aside before | Most a film's picture used | Now at first |
+|---|---|---|---|
+| 4x4 blocks with many coefficients, words | 48 | 33 | 36 |
+| Luma vectors, words | 80 | 16 | 20 |
+| Chroma vectors, words | 120 | 24 | 28 |
+| Macroblocks with vectors below 8x8 | all | 15% | one in 8 |
+| Slices a picture | 256 | 8 | 16 |
+
+The other lists have room for the worst picture, as films come near it. At 1080p each of the two works' lists have 5.1 MB, not 10.3. VideoApp on the
+devkit with the 25 Mbit/s film: 113 MB free at the lowest, 88 before, all 960 frames shown, none late. The speed is as it was, 37.2 and 29.6 pictures a second
+(`h264gpu.log`).
+
+`jx_build` returns `JX_FULL` before it writes past a list, and the queue's thread gives the lists more memory and builds them again; the recorder asks
+with `grow` for more slices or vectors. No list of those films grows, so `-DJX_SMALL_START` begins with next to nothing: `lists_check.c`,
+which `records_check.sh` runs on the PC, compares every list built that way with one that had room for everything, and a build like it on the devkit
+was FFmpeg's to the bit in all 15 clips, with lists that grew up to 10 times (`grow-h264gpu.log`), and showed the film's 960 frames, none late
+(`grow-player-film.log`).
+
+`H264Queue` changes its size with such changes: compile whatever holds one again, or it has too little memory for it.
+
 **In a player** (`lib/libh264gpu.a`, which `build_ffmpeg.sh` makes, with its headers in `include/xsdk/gpu`): the ADK's
 `native/media` is the example. What a player has to know:
 

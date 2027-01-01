@@ -1,0 +1,224 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\XzlV\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+log: to DbgPrint too, as dbgprint.txt asks
+free: 462736 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3045 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3440 KB
+h264_gpu: a picture's lists grow to 3994 KB
+h264_gpu: a picture's lists grow to 3835 KB
+h264_gpu: a picture's lists grow to 3994 KB
+memory: 47568 KB for the queue, 84540 more decoding; 79 of 281 chunks of cells used
+a picture: 17.8 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.01 ms for chunks
+lists of 3994 and 3994 KB, grown 9 times; records with room for 1 slices and 8 macroblocks with vectors below 8x8 at most
+PASS: film.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+closed: 452648 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3045 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3398 KB
+h264_gpu: a picture's lists grow to 3907 KB
+h264_gpu: a picture's lists grow to 3774 KB
+memory: 46284 KB for the queue, 89592 more decoding; 113 of 281 chunks of cells used
+a picture: 32.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.02 ms for chunks
+lists of 3907 and 3774 KB, grown 8 times; records with room for 1 slices and 8 macroblocks with vectors below 8x8 at most
+PASS: dense.mkv, 4 threads, against FFmpeg: 60 frames of 60, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 345 KB
+h264_gpu: a picture's lists grow to 352 KB
+h264_gpu: a picture's lists grow to 352 KB
+memory: 4352 KB for the queue, 6416 more decoding; 4 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 352 and 352 KB, grown 4 times; records with room for 1 slices and 1 macroblocks with vectors below 8x8 at most
+PASS: ip.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452936 KB free
+free: 452936 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 320 KB
+memory: 4356 KB for the queue, 5584 more decoding; 7 of 21 chunks of cells used
+a picture: 2.1 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 320 and 320 KB, grown 2 times; records with room for 1 slices and 1 macroblocks with vectors below 8x8 at most
+PASS: i4.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452936 KB free
+free: 452936 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 346 KB
+h264_gpu: a picture's lists grow to 376 KB
+h264_gpu: a picture's lists grow to 373 KB
+h264_gpu: a picture's lists grow to 380 KB
+memory: 4356 KB for the queue, 8144 more decoding; 4 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 376 and 380 KB, grown 5 times; records with room for 1 slices and 32 macroblocks with vectors below 8x8 at most
+PASS: bframes.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452936 KB free
+free: 452936 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 346 KB
+h264_gpu: a picture's lists grow to 376 KB
+h264_gpu: a picture's lists grow to 373 KB
+h264_gpu: a picture's lists grow to 380 KB
+memory: 4356 KB for the queue, 8464 more decoding; 5 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 376 and 380 KB, grown 5 times; records with room for 1 slices and 32 macroblocks with vectors below 8x8 at most
+PASS: temporal.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 356 KB
+h264_gpu: a picture's lists grow to 375 KB
+h264_gpu: a picture's lists grow to 376 KB
+memory: 4288 KB for the queue, 7628 more decoding; 3 of 20 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 375 and 376 KB, grown 5 times; records with room for 1 slices and 64 macroblocks with vectors below 8x8 at most
+PASS: parts.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 352 KB
+h264_gpu: a picture's lists grow to 359 KB
+h264_gpu: a picture's lists grow to 367 KB
+h264_gpu: a picture's lists grow to 372 KB
+memory: 4288 KB for the queue, 6732 more decoding; 5 of 20 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 372 and 367 KB, grown 6 times; records with room for 4 slices and 1 macroblocks with vectors below 8x8 at most
+PASS: slices.mp4, 3 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 352 KB
+h264_gpu: a picture's lists grow to 368 KB
+h264_gpu: a picture's lists grow to 378 KB
+memory: 4224 KB for the queue, 5576 more decoding; 5 of 19 chunks of cells used
+a picture: 1.1 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 368 and 378 KB, grown 5 times; records with room for 1 slices and 1 macroblocks with vectors below 8x8 at most
+PASS: jvt.mp4, 2 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 330 KB
+h264_gpu: a picture's lists grow to 345 KB
+h264_gpu: a picture's lists grow to 367 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 330 KB
+h264_gpu: a picture's lists grow to 345 KB
+h264_gpu: a picture's lists grow to 357 KB
+h264_gpu: a picture's lists grow to 395 KB
+memory: 4352 KB for the queue, 9168 more decoding; 15 of 21 chunks of cells used
+a picture: 5.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.02 ms for chunks
+lists of 395 and 357 KB, grown 9 times; records with room for 1 slices and 1 macroblocks with vectors below 8x8 at most
+PASS: cavlc.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 323 KB
+h264_gpu: a picture's lists grow to 374 KB
+h264_gpu: a picture's lists grow to 336 KB
+h264_gpu: a picture's lists grow to 377 KB
+memory: 4352 KB for the queue, 8336 more decoding; 3 of 21 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 377 and 374 KB, grown 6 times; records with room for 1 slices and 1 macroblocks with vectors below 8x8 at most
+PASS: fade.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 320 KB
+h264_gpu: a picture's lists grow to 330 KB
+h264_gpu: a picture's lists grow to 334 KB
+h264_gpu: a picture's lists grow to 374 KB
+memory: 4352 KB for the queue, 6224 more decoding; 3 of 21 chunks of cells used
+a picture: 1.3 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 374 and 334 KB, grown 4 times; records with room for 1 slices and 1 macroblocks with vectors below 8x8 at most
+PASS: pcm.mp4, 4 threads, against FFmpeg: 6 frames of 6, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 281 KB
+h264_gpu: a picture's lists grow to 281 KB
+h264_gpu: a picture's lists grow to 303 KB
+h264_gpu: a picture's lists grow to 319 KB
+h264_gpu: a picture's lists grow to 317 KB
+h264_gpu: a picture's lists grow to 324 KB
+memory: 3904 KB for the queue, 8016 more decoding; 4 of 16 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 319 and 324 KB, grown 6 times; records with room for 1 slices and 1 macroblocks with vectors below 8x8 at most
+PASS: odd.mp4, 4 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 225 KB
+h264_gpu: a picture's lists grow to 225 KB
+h264_gpu: a picture's lists grow to 228 KB
+h264_gpu: a picture's lists grow to 228 KB
+h264_gpu: a picture's lists grow to 231 KB
+h264_gpu: a picture's lists grow to 229 KB
+h264_gpu: a picture's lists grow to 230 KB
+memory: 3264 KB for the queue, 6740 more decoding; 5 of 12 chunks of cells used
+a picture: 1.0 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.00 ms for chunks
+lists of 231 and 230 KB, grown 7 times; records with room for 1 slices and 1 macroblocks with vectors below 8x8 at most
+PASS: move.mp4, 5 threads, against FFmpeg: 24 frames of 24, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3103 KB
+h264_gpu: a picture's lists grow to 3631 KB
+h264_gpu: a picture's lists grow to 3520 KB
+memory: 42440 KB for the queue, 97024 more decoding; 93 of 282 chunks of cells used
+a picture: 20.8 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.01 ms for chunks
+lists of 3631 and 3520 KB, grown 5 times; records with room for 32 slices and 256 macroblocks with vectors below 8x8 at most
+PASS: parts1080.mp4, 5 threads, against FFmpeg: 48 frames of 48, 0 wrong, 0 errors
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3045 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3440 KB
+h264_gpu: a picture's lists grow to 3994 KB
+h264_gpu: a picture's lists grow to 3835 KB
+h264_gpu: a picture's lists grow to 3994 KB
+memory: 47564 KB for the queue, 67244 more decoding; 244 of 282 chunks of cells used
+a picture: 18.8 chunks; FFmpeg's threads waited 0.00 ms to begin it, 0.02 ms for chunks
+lists of 3994 and 3994 KB, grown 9 times; records with room for 1 slices and 8 macroblocks with vectors below 8x8 at most
+PASS: film.mkv, 5 threads at once: 150 frames of 150, 0 wrong, 0 errors
+| film.mkv | 5 threads | 36.1 pictures a second, 27.73 ms each | the bitstream alone 14.99 ms | lists 24.58, commands 0.62, the GPU 21.87, the queue's thread idle 59.35 ms | FFmpeg's own decoding 41.55 ms |
+closed: 452932 KB free
+free: 452932 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3045 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3398 KB
+h264_gpu: a picture's lists grow to 3907 KB
+h264_gpu: a picture's lists grow to 3774 KB
+h264_gpu: a picture's lists grow to 4052 KB
+h264_gpu: a picture's lists grow to 3896 KB
+memory: 48208 KB for the queue, 69416 more decoding; 282 of 282 chunks of cells used
+a picture: 33.7 chunks; FFmpeg's threads waited 0.00 ms to begin it, 3.39 ms for chunks
+lists of 4052 and 3896 KB, grown 10 times; records with room for 1 slices and 8 macroblocks with vectors below 8x8 at most
+PASS: dense.mkv, 5 threads at once: 150 frames of 150, 0 wrong, 0 errors
+| dense.mkv | 5 threads | 29.1 pictures a second, 34.32 ms each | the bitstream alone 22.84 ms | lists 24.93, commands 0.79, the GPU 24.36, the queue's thread idle 74.25 ms | FFmpeg's own decoding 42.53 ms |
+closed: 443000 KB free
+  never run: 320 of 320 luma shaders of 8x8 blocks, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, plain, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, with weights or a residual, 0 first
+  never run: 64 of 64 luma shaders of 4x4 blocks, averaged, 0 first
+  never run: 20 of 20 chroma shaders of 8x8 blocks, 0 first
+  chroma of 4x4 blocks: 0 0 0
+  never run: 8 of 8 kinds of residual, 0 first
+  never run: 8 of 8 kinds of residual with scaling lists, 0 first
+  never run: 6 of 6 kinds of intra blocks, 0 first
+h264gpu: 17 checks, 0 failures
+exit: status 0

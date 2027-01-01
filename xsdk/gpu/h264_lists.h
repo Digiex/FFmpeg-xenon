@@ -37,6 +37,9 @@ enum {
 enum { JX_PLAIN, JX_RESIDUAL, JX_WEIGHTED, JX_AVERAGE, JX_WEIGHTED_AVERAGE };
 enum { JX_SOME = 1 << 20, JX_SAME = 0, JX_MEAN = 1 };  // weights 0 and 1: none, and the plain average
 
+// What jx_build can return, and what to do then. JX_FULL: give it jx_list_bytes of memory by jx_place, and build again.
+enum { JX_TOO_MANY_WEIGHTS = 2, JX_WRONG = 3, JX_NO_MEMORY = 4, JX_FULL = 5 };
+
 enum { JX_T4, JX_T4ONE, JX_T4VAL, JX_T4DC, JX_T8X8, JX_T8DC, JX_C4DC, JX_C4, JX_RESIDUAL_KINDS };
 
 typedef struct {
@@ -68,6 +71,10 @@ typedef struct {
 	int width, height, count;  // in macroblocks
 	uint32_t luma_pitch, chroma_pitch;  // of the frames, in words of four samples
 	uint32_t zero;  // a cell of zeros
+
+	// How many words t4b, luma and chroma have, which grow: jx_build sets them higher where it says JX_FULL. And how many
+	// macroblocks with vectors below 8x8 luma_items and chroma_items have room for, by whether it's for a second reference.
+	uint32_t t4b_room, luma_room, chroma_room, fine_room[2];
 
 	// What the GPU reads: its memory, set by whoever opens this.
 	uint32_t *t4a, *t4b, *t8, *c4;      // see h264_residual.py
@@ -112,7 +119,7 @@ static inline int jx_chroma_qp(int q)
 	return q < 30 ? q : t[q - 30];
 }
 
-// Dwords of the GPU's memory each list needs a macroblock, in the order jx_attach hands it out.
+// Dwords of the GPU's memory each list needs a macroblock at most, in the order jx_place hands it out.
 enum {
 	JX_T4A_WORDS = 32,
 	JX_T4B_WORDS = 48,
@@ -124,19 +131,53 @@ enum {
 	JX_CHROMA_WORDS = 96 + 24,
 	JX_WEIGHT_OF_WORDS = 2,
 	JX_FILTER_WORDS = 6,
-	JX_LIST_WORDS = JX_T4A_WORDS + JX_T4B_WORDS + JX_T8_WORDS + JX_C4_WORDS + JX_INTRA_WORDS + JX_INTRA_CHROMA_WORDS
-		+ JX_LUMA_WORDS + JX_CHROMA_WORDS + JX_WEIGHT_OF_WORDS + JX_FILTER_WORDS,
+	JX_FIXED_WORDS = JX_T4A_WORDS + JX_T8_WORDS + JX_C4_WORDS + JX_INTRA_WORDS + JX_INTRA_CHROMA_WORDS + JX_WEIGHT_OF_WORDS + JX_FILTER_WORDS,
+	// What those that grow have at first. 19 films' pictures took up to 33, 16 and 24, and vectors below 8x8 were in up to 15% of
+	// a picture's macroblocks, in none of most films. JX_SMALL_START: so little that they have to grow, for tests.
+#ifndef JX_SMALL_START
+	JX_T4B_START = 36,
+	JX_LUMA_START = 20,
+	JX_CHROMA_START = 28,
+	JX_FINE_SHARE = 8,      // one in so many macroblocks
+	JX_SLICES_START = 16,
+#else
+	JX_T4B_START = 3,
+	JX_LUMA_START = 1,
+	JX_CHROMA_START = 1,
+	JX_FINE_SHARE = 1024,
+	JX_SLICES_START = 1,
+#endif
 };
 
-static inline size_t jx_list_bytes(int width, int height)
+static inline size_t jx_list_bytes(const JxLists *o)
 {
-	return (size_t)width * height * JX_LIST_WORDS * 4 + JX_WEIGHTS * 48;
+	return ((size_t)o->count * JX_FIXED_WORDS + o->t4b_room + o->luma_room + o->chroma_room) * 4 + JX_WEIGHTS * 48;
 }
 
-static inline bool jx_attach(JxLists *o, int width, int height, int luma_pitch, int chroma_pitch, uint32_t zero_cell, void *gpu_memory)
+// Gives the lists their memory, jx_list_bytes of it. What they had is gone.
+static inline void jx_place(JxLists *o, void *gpu_memory)
+{
+	const int n = o->count;
+	uint32_t *p = gpu_memory;
+	o->t4a = p;
+	o->t4b = p += n * JX_T4A_WORDS;
+	o->t8 = p += o->t4b_room;
+	o->c4 = p += n * JX_T8_WORDS;
+	o->intra = p += n * JX_C4_WORDS;
+	o->intra_chroma = p += n * JX_INTRA_WORDS;
+	o->luma = p += n * JX_INTRA_CHROMA_WORDS;
+	o->chroma = p += o->luma_room;
+	o->weight_of = (uint16_t *)(p += o->chroma_room);
+	o->filter = p += n * JX_WEIGHT_OF_WORDS;
+	o->weights = (float *)(p + n * JX_FILTER_WORDS);
+	memcpy(o->weights, (const float[24]){ 1, 0, 0.5f, 0, 1, 0, 1, 0, 0.5f, 0.5f, 0, 0, 0.5f, 0.5f, 0.5f, 0, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0, 0 },
+		96);
+}
+
+// Everything but the GPU's memory, which jx_place gives.
+static inline bool jx_attach(JxLists *o, int width, int height, int luma_pitch, int chroma_pitch, uint32_t zero_cell)
 {
 	const int n = width * height;
-	uint32_t *p = gpu_memory;
 	memset(o, 0, sizeof(*o));
 	o->width = width;
 	o->height = height;
@@ -144,26 +185,17 @@ static inline bool jx_attach(JxLists *o, int width, int height, int luma_pitch, 
 	o->luma_pitch = luma_pitch / 4;
 	o->chroma_pitch = chroma_pitch / 4;
 	o->zero = zero_cell;
-	o->t4a = p;
-	o->t4b = p += n * JX_T4A_WORDS;
-	o->t8 = p += n * JX_T4B_WORDS;
-	o->c4 = p += n * JX_T8_WORDS;
-	o->intra = p += n * JX_C4_WORDS;
-	o->intra_chroma = p += n * JX_INTRA_WORDS;
-	o->luma = p += n * JX_INTRA_CHROMA_WORDS;
-	o->chroma = p += n * JX_LUMA_WORDS;
-	o->weight_of = (uint16_t *)(p += n * JX_CHROMA_WORDS);
-	o->filter = p += n * JX_WEIGHT_OF_WORDS;
-	o->weights = (float *)(p + n * JX_FILTER_WORDS);
+	o->t4b_room = n * JX_T4B_START;
+	o->luma_room = n * JX_LUMA_START;
+	o->chroma_room = n * JX_CHROMA_START;
+	o->fine_room[0] = o->fine_room[1] = n / JX_FINE_SHARE + 1;
 	bool good = (o->intra_items = malloc(n * sizeof(*o->intra_items))) && (o->codes = malloc(n * 5 * 4))
 		&& (o->quiet = malloc(n * sizeof(bool)));
 	for (int g = 0; g < JX_GROUPS; g++) {
-		const int blocks = g / 2 ? 16 : 4;
-		good = good && (o->luma_items[g] = malloc(n * blocks * sizeof(JxLumaItem)))
-			&& (o->chroma_items[g] = malloc(n * 4 * sizeof(JxChromaItem)));
+		const int blocks = g / 2 ? 16 : 4, room = g / 2 ? (int)o->fine_room[g - 2] : n;
+		good = good && (o->luma_items[g] = malloc(room * blocks * sizeof(JxLumaItem)))
+			&& (o->chroma_items[g] = malloc(room * 4 * sizeof(JxChromaItem)));
 	}
-	memcpy(o->weights, (const float[24]){ 1, 0, 0.5f, 0, 1, 0, 1, 0, 0.5f, 0.5f, 0, 0, 0.5f, 0.5f, 0.5f, 0, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0, 0 },
-		96);
 	for (int i = 0; i < 2; i++)
 		good = good && (o->row_levels[i] = calloc(3 * width + 8, 2));
 	return good;
@@ -376,12 +408,34 @@ static inline uint32_t jx_chroma_source(const JxLists *o, int x, int y, const in
 	return (sy + JX_CHROMA_PAD) * o->chroma_pitch * 4 + sx + JX_CHROMA_PAD;
 }
 
+// Room for one more macroblock with vectors below 8x8.
+static bool jx_fine_room(JxLists *o)
+{
+	for (int l = 0; l < 2; l++) {
+		const uint32_t room = 2 * o->fine_room[l];
+		if (o->luma_item_count[2 + l] + 16 <= o->fine_room[l] * 16 && o->chroma_item_count[2 + l] + 4 <= o->fine_room[l] * 4)
+			continue;
+		JxLumaItem *const luma = realloc(o->luma_items[2 + l], room * 16 * sizeof(*luma));
+		if (!luma)
+			return false;
+		o->luma_items[2 + l] = luma;
+		JxChromaItem *const chroma = realloc(o->chroma_items[2 + l], room * 4 * sizeof(*chroma));
+		if (!chroma)
+			return false;
+		o->chroma_items[2 + l] = chroma;
+		o->fine_room[l] = room;
+	}
+	return true;
+}
+
 static inline int jx_inter(JxLists *o, const H264Head *head, const H264Slice *s, const H264Mb *m, const H264Fine *fines, int at, int some)
 {
 	const int x = at % o->width * 16, y = at / o->width * 16;
 	const bool fine = m->flags & JX_FINE;
 	if (fine && m->fine >= head->fines)
 		return 3;
+	if (fine && !jx_fine_room(o))
+		return JX_NO_MEMORY;
 	for (int q = 0; q < 4; q++) {
 		const int r[2] = { m->u.ref[0][q], m->u.ref[1][q] }, bx = x + q % 2 * 8, by = y + q / 2 * 8;
 		const uint32_t block = at * 4 + q;
@@ -722,11 +776,33 @@ static inline void jx_filter(JxLists *o, const H264Slice *s, const H264Mb *m, in
 		| (uint32_t)(s->alpha + 12) << 24;
 }
 
-// 0, or 2 for too many weights and 3 for records that contradict themselves.
+static inline uint32_t jx_at_most(uint32_t a, uint32_t b)
+{
+	return a < b ? a : b;
+}
+
+// Whether the vectors' lists have the room; if not, sets how much they need.
+static bool jx_motion_room(JxLists *o)
+{
+	uint32_t luma = 0, chroma = 0;
+	for (int g = 0; g < JX_GROUPS; g++) {
+		luma += 2 * o->luma_item_count[g];
+		chroma += (g / 2 ? 7 : 3) * o->chroma_item_count[g];
+	}
+	if (luma <= o->luma_room && chroma <= o->chroma_room)
+		return true;
+	if (luma > o->luma_room)
+		o->luma_room = jx_at_most(luma + luma / 8, o->count * JX_LUMA_WORDS);
+	if (chroma > o->chroma_room)
+		o->chroma_room = jx_at_most(chroma + chroma / 8, o->count * JX_CHROMA_WORDS);
+	return false;
+}
+
+// 0, or why not.
 static inline int jx_build(JxLists *o, const H264Head *head, const H264Slice *slices, const H264Mb *mbs, const H264Fine *fines)
 {
 	const int n = o->count;
-	JxResidual to = { o->t4a, o->t4a + 32 * n, o->t4b, o->t4b + 48 * n, o->t8, o->t8 + 8 * n, o->c4, o->c4 + 16 * n };
+	JxResidual to = { o->t4a, o->t4a + 32 * n, o->t4b, o->t4b + o->t4b_room, o->t8, o->t8 + 8 * n, o->c4, o->c4 + 16 * n };
 	const H264Slice *s = NULL;
 	int slice = -1;
 	o->intra_count = o->inter_count = o->levels = o->references = 0;
@@ -738,6 +814,11 @@ static inline int jx_build(JxLists *o, const H264Head *head, const H264Slice *sl
 	for (int at = 0; at < n; at++) {
 		const H264Mb *const m = &mbs[at];
 		int some = 0, error;
+		if (at % o->width == 0 && o->t4b_room < JX_T4B_WORDS * (uint32_t)n && to.t4dc - to.t4b < JX_T4B_WORDS * o->width) {
+			// Whole macroblocks' worth, as the entries from the end have three words.
+			o->t4b_room = jx_at_most((o->t4b_room / 2 * 3 / 48 + o->width + 1) * 48, JX_T4B_WORDS * n);
+			return JX_FULL;
+		}
 		if (m->slice != slice) {
 			slice = m->slice;
 			if (slice >= head->slices)
@@ -765,12 +846,14 @@ static inline int jx_build(JxLists *o, const H264Head *head, const H264Slice *sl
 	}
 	const uint32_t first[JX_RESIDUAL_KINDS] = { [JX_T4ONE] = (to.one - o->t4a) / 2, [JX_T4DC] = (to.t4dc - o->t4b) / 3,
 		[JX_T8DC] = (to.t8dc - o->t8) / 2, [JX_C4] = (to.c4 - o->c4) / 4 };
-	const uint32_t end[JX_RESIDUAL_KINDS] = { (to.t4a - o->t4a) / 2, 16 * n, (to.t4b - o->t4b) / 2, 16 * n, (to.t8 - o->t8) / 2, 4 * n,
+	const uint32_t end[JX_RESIDUAL_KINDS] = { (to.t4a - o->t4a) / 2, 16 * n, (to.t4b - o->t4b) / 2, o->t4b_room / 3, (to.t8 - o->t8) / 2, 4 * n,
 		(to.c4dc - o->c4) / 2, 4 * n };
 	for (int k = 0; k < JX_RESIDUAL_KINDS; k++) {
 		o->residual_first[k] = first[k];
 		o->residual_count[k] = end[k] - first[k];
 	}
+	if (!jx_motion_room(o))
+		return JX_FULL;
 	const int error = jx_levels(o);
 	return error ? error : jx_sort(o);
 }

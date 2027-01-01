@@ -1,5 +1,7 @@
 #include "h264_gpu.h"
 
+#include <xsdk/log.h>
+
 #include "commands.h"
 #include "h264_shaders.h"
 
@@ -166,13 +168,36 @@ H264Cell *h264_gpu_alloc_cells(const H264Gpu *g)
 bool h264_gpu_open_records(const H264Gpu *g, H264Records *r, H264Cell *cells)
 {
 	memset(r, 0, sizeof(*r));
-	if (!(r->slices = calloc(JX_MAX_SLICES, sizeof(H264Slice))) || !(r->mbs = calloc(g->count, sizeof(H264Mb)))
-		|| !(r->fines = calloc(g->count, sizeof(H264Fine)))
+	r->slice_limit = cells ? JX_SLICES_START : JX_MAX_SLICES;
+	r->fine_limit = cells ? g->count / JX_FINE_SHARE + 1 : g->count;
+	if (!(r->slices = calloc(r->slice_limit, sizeof(H264Slice))) || !(r->mbs = calloc(g->count, sizeof(H264Mb)))
+		|| !(r->fines = calloc(r->fine_limit, sizeof(H264Fine)))
 		|| !(r->cells = cells ? cells : h264_gpu_alloc_cells(g))) {
 		h264_gpu_close_records(r);
 		return false;
 	}
 	r->shared = cells != NULL;
+	return true;
+}
+
+bool h264_gpu_grow_records(const H264Gpu *g, H264Records *r, bool slices, bool fines)
+{
+	if (slices) {
+		const uint32_t limit = r->slice_limit * 2 < JX_MAX_SLICES ? r->slice_limit * 2 : JX_MAX_SLICES;
+		H264Slice *const more = realloc(r->slices, limit * sizeof(*more));
+		if (!more)
+			return false;
+		r->slices = more;
+		r->slice_limit = limit;
+	}
+	if (fines) {
+		const uint32_t limit = r->fine_limit * 2 < (uint32_t)g->count ? r->fine_limit * 2 : (uint32_t)g->count;
+		H264Fine *const more = realloc(r->fines, limit * sizeof(*more));
+		if (!more)
+			return false;
+		r->fines = more;
+		r->fine_limit = limit;
+	}
 	return true;
 }
 
@@ -186,16 +211,23 @@ void h264_gpu_close_records(H264Records *r)
 	memset(r, 0, sizeof(*r));
 }
 
+static uint32_t vector_bytes(const H264Gpu *g, const H264Work *w)
+{
+	return g->count * sizeof(H264Mb) + w->fine_limit * sizeof(H264Fine);
+}
+
 bool h264_gpu_open_work(const H264Gpu *g, H264Work *w)
 {
 	memset(w, 0, sizeof(*w));
-	if (!(w->list_memory = xsdk_gpu_alloc(jx_list_bytes(g->width, g->height)))
-		|| !(w->vectors = xsdk_gpu_alloc(g->count * (64 + 128))) || !(w->scale = xsdk_gpu_alloc(JX_SCALE_FLOATS * 4))
-		|| !(w->clocks = xsdk_gpu_alloc(H264_GPU_CLOCKS * 16))
-		|| !jx_attach(&w->lists, g->width, g->height, g->luma_pitch, g->chroma_pitch, g->cell_limit, (void *)w->list_memory)) {
+	w->fine_limit = g->count / JX_FINE_SHARE + 1;
+	if (!jx_attach(&w->lists, g->width, g->height, g->luma_pitch, g->chroma_pitch, g->cell_limit)
+		|| !(w->list_memory = xsdk_gpu_alloc(jx_list_bytes(&w->lists)))
+		|| !(w->vectors = xsdk_gpu_alloc(vector_bytes(g, w))) || !(w->scale = xsdk_gpu_alloc(JX_SCALE_FLOATS * 4))
+		|| !(w->clocks = xsdk_gpu_alloc(H264_GPU_CLOCKS * 16))) {
 		h264_gpu_close_work(w);
 		return false;
 	}
+	jx_place(&w->lists, (void *)w->list_memory);
 	return true;
 }
 
@@ -220,9 +252,28 @@ volatile uint32_t *h264_gpu_frame(H264Gpu *g, int number)
 
 int h264_gpu_prepare(H264Gpu *g, H264Work *w, const H264Records *r)
 {
-	const int error = jx_build(&w->lists, &r->head, r->slices, r->mbs, r->fines);
+	int error;
+	if (!w->list_memory || !w->vectors)  // there wasn't enough for a picture before
+		return -1;
+	while ((error = jx_build(&w->lists, &r->head, r->slices, r->mbs, r->fines)) == JX_FULL) {
+		const uint32_t bytes = jx_list_bytes(&w->lists);
+		xsdk_gpu_free(w->list_memory);
+		w->list_memory = xsdk_gpu_alloc(bytes);
+		w->grown++;
+		xsdk_log_write("h264_gpu: a picture's lists grow to %u KB%s", (unsigned)(bytes >> 10), w->list_memory ? "" : ", which there isn't");
+		if (!w->list_memory)
+			return -1;
+		jx_place(&w->lists, (void *)w->list_memory);
+	}
 	if (error)
-		return error;
+		return error == JX_NO_MEMORY ? -1 : error;
+	if (r->head.fines > w->fine_limit) {
+		const uint32_t limit = r->head.fines + r->head.fines / 2;
+		w->fine_limit = limit < (uint32_t)g->count ? limit : (uint32_t)g->count;
+		xsdk_gpu_free(w->vectors);
+		if (!(w->vectors = xsdk_gpu_alloc(vector_bytes(g, w))))
+			return -1;
+	}
 	if (!h264_gpu_frame(g, r->head.target))
 		return -1;
 	for (int i = 0; i < w->lists.references; i++)
@@ -320,7 +371,7 @@ static bool draw_strengths(H264Gpu *g)
 {
 	const int first = g->work->lists.two_lists ? SH_STRENGTHS2_0 : SH_STRENGTHS1_0;
 	set_out(g->parameters, BYTES4, g->count * PARAMETERS);
-	set_stream(1, g->work->vectors, g->count * 192);
+	set_stream(1, g->work->vectors, vector_bytes(g, g->work));
 	set_stream(2, g->tables, 52 * 32);
 	const bool good = draw(g, first, g->work->lists.filter, g->count * JX_FILTER_WORDS, g->count)
 		&& draw(g, first + 1, g->work->lists.filter, g->count * JX_FILTER_WORDS, g->count);
@@ -398,9 +449,9 @@ bool h264_gpu_draw(H264Gpu *g, H264Work *work, const H264Records *records, int s
 		xsdk_gpu_invalidate(address_of(g->parameters), (g->count + 1) * PARAMETERS * 4);
 		g->drawn = true;
 	}
-	xsdk_gpu_invalidate(address_of(g->work->list_memory), jx_list_bytes(g->width, g->height));
+	xsdk_gpu_invalidate(address_of(g->work->list_memory), jx_list_bytes(&g->work->lists));
 	xsdk_gpu_invalidate(address_of(g->records->cells), (g->cell_limit + 1) * sizeof(H264Cell));
-	xsdk_gpu_invalidate(address_of(g->work->vectors), g->count * 192);
+	xsdk_gpu_invalidate(address_of(g->work->vectors), vector_bytes(g, g->work));
 	xsdk_gpu_invalidate(address_of(g->work->scale), JX_SCALE_FLOATS * 4);
 	xsdk_gpu_set_target(1280, 720);
 	// Nothing goes into eDRAM, where another part of the title may keep its own.

@@ -1,0 +1,98 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\XzlE\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+host: 100 files in default.xex's bundle, 0 of them beside it too (the bundle's are used)
+open: NtCreateFile(game:\ni-file.txt) failed: 0xC0000034
+display: 1280x720 scaled to the 1920x1080 output
+splash: fading from the surface at 0x1FC59000
+host: splash 509x170: 0x00000000
+host: main at 19564 ms; starting .NET at 19736 ms (/game:/VideoApp.dll;/game:/VideoApp.ni.dll;/game:/adkmedia.dll;/game:/Adk360.Controls.dll;/game:/Adk360.NativeImages.dll;/game:/Adk360.Platform.dll;/game:/Avalonia.Base.dll;/game:/Avalonia.Controls.dll;/game:/Avalonia.DesignerSupport.dll;/game:/Avalonia.Dialogs.dll;/game:/Avalonia.dll;/game:/Avalonia.Fonts.Inter.dll;/game:/Avalonia.HarfBuzz.dll;/game:/Avalonia.Headless.dll;/game:/Avalonia.Markup.dll;/game:/Avalonia.Markup.Xaml.dll;/game:/Avalonia.Metal.dll;/game:/Avalonia.MicroCom.dll;/game:/Avalonia.OpenGL.dll;/game:/Avalonia.Remote.Protocol.dll;/game:/Avalonia.Skia.dll;/game:/Avalonia.Themes.Simple.dll;/game:/Avalonia.Vulkan.dll;/game:/HarfBuzzSharp.dll;/game:/MicroCom.Runtime.dll;/game:/Microsoft.Win32.Primitives.dll;/game:/SkiaSharp.dll;/game:/System.Collections.Concurrent.dll;/game:/System.Collections.dll;/game:/System.Collections.Immutable.dll;/game:/System.Collections.NonGeneric.dll;/game:/System.Collections.Specialized.dll;/game:/System.ComponentModel.Annotations.dll;/game:/System.ComponentModel.dll;/game:/System.ComponentModel.Primitives.dll;/game:/System.ComponentModel.TypeConver~1.dll*System.ComponentModel.TypeConverter.dll;/game:/System.Console.dll;/game:/System.Diagnostics.DiagnosticSou~1.dll*System.Diagnostics.DiagnosticSource.dll;/game:/System.Diagnostics.FileVersionInfo.dll;/game:/System.Diagnostics.Process.dll;/game:/System.Diagnostics.TraceSource.dll;/game:/System.Diagnostics.Tracing.dll;/game:/System.Drawing.Primitives.dll;/game:/System.Formats.Asn1.dll;/game:/System.IO.Compression.Brotli.dll;/game:/System.IO.Compression.dll;/game:/System.IO.Compression.ZipFile.dll;/game:/System.IO.FileSystem.DriveInfo.dll;/game:/System.IO.MemoryMappedFiles.dll;/game:/System.IO.Pipelines.dll;/game:/System.IO.Pipes.dll;/game:/System.Linq.dll;/game:/System.Linq.Expressions.dll;/game:/System.Memory.dll;/game:/System.Net.Http.dll;/game:/System.Net.NameResolution.dll;/game:/System.Net.NetworkInformation.dll;/game:/System.Net.Primitives.dll;/game:/System.Net.Quic.dll;/game:/System.Net.Security.dll;/game:/System.Net.Sockets.dll;/game:/System.Numerics.Vectors.dll;/game:/System.ObjectModel.dll;/game:/System.Private.CoreLib.dll;/game:/System.Private.Uri.dll;/game:/System.Private.Xml.dll;/game:/System.Private.Xml.Linq.dll;/game:/System.Reflection.Emit.dll;/game:/System.Reflection.Emit.ILGenerat~1.dll*System.Reflection.Emit.ILGeneration.dll;/game:/System.Reflection.Emit.Lightweight.dll;/game:/System.Reflection.Metadata.dll;/game:/System.Reflection.Primitives.dll;/game:/System.Resources.Writer.dll;/game:/System.Runtime.dll;/game:/System.Runtime.InteropServices.dll;/game:/System.Runtime.Intrinsics.dll;/game:/System.Runtime.Loader.dll;/game:/System.Runtime.Numerics.dll;/game:/System.Runtime.Serialization.For~1.dll*System.Runtime.Serialization.Formatters.dll;/game:/System.Security.Claims.dll;/game:/System.Security.Cryptography.dll;/game:/System.Text.Encoding.Extensions.dll;/game:/System.Text.Encodings.Web.dll;/game:/System.Text.Json.dll;/game:/System.Text.RegularExpressions.dll;/game:/System.Threading.Channels.dll;/game:/System.Threading.dll;/game:/System.Threading.Thread.dll;/game:/System.Threading.ThreadPool.dll;/game:/System.Xml.ReaderWriter.dll;/game:/System.Xml.XDocument.dll)
+host: .NET initialized at 19739 ms
+display: the kernel's scaler setup for 1280x720 to 1920x1080: taps 0x504
+display: the line counter reached 752 after 14978 us
+open: NtCreateFile(game:\ahead.txt) failed: 0xC0000034
+host: 12 AOT images from ni.txt's DLLs, loaded in 1382 ms; the main thread waited 841 ms for those it wanted sooner, others 0 ms; 12 read ahead in 442 ms and loaded from memory in 1267 ms, the rest from their files in 0 ms
+host: 165 ms of that unpacking what is packed (images, a bundle's assemblies)
+host: /game:/VideoApp.dll opened at 20978 ms
+startup: XboxApp.Run at 21012 ms
+startup: console written at 21336 ms
+xenon_gpu: the device made in 0 ms
+xenon_display: Xbox 360 video output, 1920x1080 at 60000 mHz
+xenon_gpu: the swapchain made in 11 ms
+xenon_gpu_open: 0
+xenon_gpu: drawing at 1920x1080
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+open: NtCreateFile(game:\fonts) failed: 0xC0000034
+startup: GPU open at 21436 ms
+startup: Avalonia configured at 21464 ms
+startup: Avalonia's platform services set up at 21605 ms
+startup: Avalonia set up at 22244 ms
+startup: content made at 22437 ms
+startup: window made at 22844 ms
+adkmedia: started, a heap of up to 64 MB at 0x23460000
+MediaPlayer: adkmedia.dll loaded and started in 531 ms
+open: NtCreateFile(game:\test.srt) failed: 0xC0000034
+ffmpeg: adk_media: the subtitles in /game:/test.srt don't open (-2)
+startup: window shown at 23289 ms
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3045 KB
+h264_gpu: a picture's lists grow to 2780 KB
+h264_gpu: a picture's lists grow to 2886 KB
+h264_gpu: a picture's lists grow to 3398 KB
+startup: first frame begun at 23833 ms
+VideoApp: test.mp4: 1920x1080, 23.98 fps, 1 channels at 48000 Hz (h264 aac mov,mp4,m4a,3gp,3g2,mj2)
+VideoApp: Paused  0:00.0 of 0:40.0    frames 0 shown, 0 late    audio 0 played, 0 silent; 0 decoded, skipping level 0, 8443150 bytes of video queued, 0 ms on the clock and 0 shown, decoded on the GPU, 197480448 bytes free; 1 frames drawn, 0 presented
+h264_gpu: a picture's lists grow to 3907 KB
+h264_gpu: a picture's lists grow to 3774 KB
+display: the kernel's record now 1920x1080 on 1920x1080
+vulkan4xenon: compiled SPIR-V 39BA24964A8A2BC4, 1660 bytes, in 1140 us
+vulkan4xenon: compiled SPIR-V FB82A40801EFEF81, 1228 bytes, in 424 us
+vulkan4xenon: compiled SPIR-V 83CDE98F99942D79, 1420 bytes, in 893 us
+vulkan4xenon: compiled SPIR-V 04E09C85A8A9A850, 932 bytes, in 379 us
+startup: first frame presented at 24142 ms
+SplashScreen: fading out at 2.8 s over 400 ms
+vulkan4xenon: compiled SPIR-V BD8203B9DBE6C10D, 1448 bytes, in 935 us
+vulkan4xenon: compiled SPIR-V 85CDE64AA695D6C5, 588 bytes, in 188 us
+vulkan4xenon: compiled SPIR-V D1CE7FDC1FA2DC87, 2064 bytes, in 2247 us
+vulkan4xenon: compiled SPIR-V 24D77B215C981B90, 1564 bytes, in 885 us
+vulkan4xenon: compiled SPIR-V 340DE4D093DEF058, 2112 bytes, in 1448 us
+vulkan4xenon: compiled SPIR-V 39BD6CE9900E1E58, 4188 bytes, in 7768 us
+vulkan4xenon: compiled SPIR-V C63CA771A53241B2, 1608 bytes, in 1016 us
+vulkan4xenon: compiled SPIR-V 7C7265883F500EC2, 1032 bytes, in 541 us
+SplashScreen: faded out, 19 frames shown
+VideoApp: Playing  0:01.5 of 0:40.0    frames 37 shown, 0 late    audio 287 played, 0 silent; 46 decoded, skipping level 0, 8257057 bytes of video queued, 1529 ms on the clock and 1502 shown, decoded on the GPU, 135192576 bytes free; 74 frames drawn, 73 presented
+h264_gpu: a picture's lists grow to 4052 KB
+VideoApp: Playing  0:03.5 of 0:40.0    frames 85 shown, 0 late    audio 664 played, 0 silent; 94 decoded, skipping level 0, 8391525 bytes of video queued, 3537 ms on the clock and 3504 shown, decoded on the GPU, 133398528 bytes free; 171 frames drawn, 170 presented
+h264_gpu: a picture's lists grow to 3896 KB
+VideoApp: Playing  0:05.5 of 0:40.0    frames 133 shown, 0 late    audio 1041 played, 0 silent; 142 decoded, skipping level 0, 7894422 bytes of video queued, 5549 ms on the clock and 5506 shown, decoded on the GPU, 131465216 bytes free; 268 frames drawn, 267 presented
+vulkan4xenon: compiled SPIR-V 664D64A865E21673, 1460 bytes, in 1234 us
+vulkan4xenon: compiled SPIR-V 1F1A2A11816ABEDD, 600 bytes, in 280 us
+VideoApp: Playing  0:07.5 of 0:40.0    frames 182 shown, 0 late    audio 1419 played, 0 silent; 191 decoded, skipping level 0, 8351857 bytes of video queued, 7564 ms on the clock and 7549 shown, decoded on the GPU, 129765376 bytes free; 376 frames drawn, 376 presented
+VideoApp: Playing  0:09.5 of 0:40.0    frames 230 shown, 0 late    audio 1794 played, 0 silent; 235 decoded, skipping level 0, 8851765 bytes of video queued, 9567 ms on the clock and 9551 shown, decoded on the GPU, 128593920 bytes free; 476 frames drawn, 475 presented
+VideoApp: Playing  0:11.5 of 0:40.0    frames 278 shown, 0 late    audio 2172 played, 0 silent; 286 decoded, skipping level 0, 8081595 bytes of video queued, 11582 ms on the clock and 11553 shown, decoded on the GPU, 128401408 bytes free; 561 frames drawn, 561 presented
+VideoApp: Playing  0:13.5 of 0:40.0    frames 326 shown, 0 late    audio 2548 played, 0 silent; 331 decoded, skipping level 0, 8401342 bytes of video queued, 13588 ms on the clock and 13555 shown, decoded on the GPU, 130494464 bytes free; 648 frames drawn, 648 presented
+VideoApp: Playing  0:15.5 of 0:40.0    frames 374 shown, 0 late    audio 2925 played, 0 silent; 383 decoded, skipping level 0, 8433481 bytes of video queued, 15595 ms on the clock and 15557 shown, decoded on the GPU, 129384448 bytes free; 748 frames drawn, 747 presented
+VideoApp: Playing  0:17.6 of 0:40.0    frames 422 shown, 0 late    audio 3301 played, 0 silent; 430 decoded, skipping level 0, 8391220 bytes of video queued, 17602 ms on the clock and 17559 shown, decoded on the GPU, 129536000 bytes free; 858 frames drawn, 857 presented
+VideoApp: Playing  0:19.6 of 0:40.0    frames 471 shown, 0 late    audio 3681 played, 0 silent; 480 decoded, skipping level 0, 8518569 bytes of video queued, 19631 ms on the clock and 19602 shown, decoded on the GPU, 129204224 bytes free; 958 frames drawn, 957 presented
+VideoApp: Playing  0:21.6 of 0:40.0    frames 519 shown, 0 late    audio 4059 played, 0 silent; 528 decoded, skipping level 0, 8500021 bytes of video queued, 21646 ms on the clock and 21604 shown, decoded on the GPU, 129060864 bytes free; 1074 frames drawn, 1073 presented
+VideoApp: Playing  0:23.6 of 0:40.0    frames 567 shown, 0 late    audio 4435 played, 0 silent; 575 decoded, skipping level 0, 8445449 bytes of video queued, 23652 ms on the clock and 23648 shown, decoded on the GPU, 128528384 bytes free; 1162 frames drawn, 1162 presented
+VideoApp: Playing  0:25.6 of 0:40.0    frames 617 shown, 0 late    audio 4818 played, 0 silent; 625 decoded, skipping level 0, 8318555 bytes of video queued, 25696 ms on the clock and 25692 shown, decoded on the GPU, 128737280 bytes free; 1248 frames drawn, 1247 presented
+VideoApp: Playing  0:27.6 of 0:40.0    frames 665 shown, 0 late    audio 5194 played, 0 silent; 674 decoded, skipping level 0, 8460957 bytes of video queued, 27696 ms on the clock and 27693 shown, decoded on the GPU, 129863680 bytes free; 1340 frames drawn, 1339 presented
+VideoApp: Playing  0:29.6 of 0:40.0    frames 712 shown, 0 late    audio 5569 played, 0 silent; 721 decoded, skipping level 0, 8642375 bytes of video queued, 29699 ms on the clock and 29653 shown, decoded on the GPU, 129220608 bytes free; 1447 frames drawn, 1447 presented
+VideoApp: Playing  0:31.7 of 0:40.0    frames 761 shown, 0 late    audio 5948 played, 0 silent; 770 decoded, skipping level 0, 8547025 bytes of video queued, 31720 ms on the clock and 31697 shown, decoded on the GPU, 129146880 bytes free; 1548 frames drawn, 1548 presented
+VideoApp: Playing  0:33.7 of 0:40.0    frames 809 shown, 0 late    audio 6326 played, 0 silent; 818 decoded, skipping level 0, 8417100 bytes of video queued, 33736 ms on the clock and 33699 shown, decoded on the GPU, 128602112 bytes free; 1652 frames drawn, 1651 presented
+VideoApp: Playing  0:35.7 of 0:40.0    frames 858 shown, 0 late    audio 6703 played, 0 silent; 863 decoded, skipping level 0, 8511401 bytes of video queued, 35749 ms on the clock and 35743 shown, decoded on the GPU, 128610304 bytes free; 1761 frames drawn, 1759 presented
+VideoApp: Playing  0:37.7 of 0:40.0    frames 906 shown, 0 late    audio 7084 played, 0 silent; 915 decoded, skipping level 0, 7523587 bytes of video queued, 37778 ms on the clock and 37745 shown, decoded on the GPU, 127897600 bytes free; 1852 frames drawn, 1850 presented
+VideoApp: Playing  0:39.7 of 0:40.0    frames 954 shown, 0 late    audio 7460 played, 0 silent; 960 decoded, skipping level 0, 0 bytes of video queued, 39784 ms on the clock and 39747 shown, decoded on the GPU, 147607552 bytes free; 1945 frames drawn, 1942 presented
+VideoApp: Ended  0:40.0 of 0:40.0    frames 960 shown, 0 late    audio 7500 played, 3 silent; 960 decoded, skipping level 0, 0 bytes of video queued, 40001 ms on the clock and 39997 shown, decoded on the GPU, 152793088 bytes free; 1959 frames drawn, 1956 presented
+host: /game:/VideoApp.dll returned 0
+host: JIT pool 768 KB used of 8192 KB
+display: the kernel's scaler setup for 1280x720 to 1920x1080: taps 0x504
+exit: status 0

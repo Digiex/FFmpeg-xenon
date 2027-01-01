@@ -25,14 +25,16 @@
 #include "libavutil/frame.h"
 #include "xsdk/gpu/h264_records.h"
 
-#define H264_RECORDER_MAGIC 0x48525831
+#define H264_RECORDER_MAGIC 0x48525832
 
 typedef struct H264RecorderPicture {
     H264Head *head;
-    H264Slice *slices;       ///< JX_MAX_SLICES
+    H264Slice *slices;
     H264Mb *mbs;             ///< one a macroblock
     H264Cell *cells;
-    H264Fine *fines;         ///< one a macroblock
+    H264Fine *fines;
+    uint32_t slice_limit;    ///< room for so many slices. 0: for JX_MAX_SLICES
+    uint32_t fine_limit;     ///< and fines. 0: for one a macroblock
     uint32_t cell_limit;
     uint32_t cell_count;     ///< the next one's index: written, unless more moves it
     int number;              ///< the picture's, set before begin
@@ -57,6 +59,9 @@ typedef struct H264Recorder {
     /** There is no room for JX_CELLS_PER_MB cells more: sets cell_count and cell_limit to where there is, in the same
      *  cells. It may wait for memory as begin does. A negative return ends the records. NULL: cells holds a whole picture's. */
     int (*more)(void *opaque, H264RecorderPicture *picture);
+    /** There is no room for another slice, or another fine: makes slices or fines larger, with what they hold, and raises its
+     *  limit. A negative return ends the records. Needed where a limit is set. */
+    int (*grow)(void *opaque, H264RecorderPicture *picture, int fines);
     /** The number, below 255, that the records give a picture or a reference, or a negative one. NULL: that of the
      *  decoder's own picture, below 36, which a later picture can take while this one is still shown. */
     int (*number)(void *opaque, const AVFrame *frame);

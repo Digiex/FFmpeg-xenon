@@ -142,8 +142,24 @@ static int begin(void *opaque, int width, int height, H264RecorderPicture *p)
 	p->mbs = job->records.mbs;
 	p->cells = job->records.cells;
 	p->fines = job->records.fines;
+	p->slice_limit = job->records.slice_limit;
+	p->fine_limit = job->records.fine_limit;
 	p->cell_limit = 0;  // more's
 	p->user = job;
+	return 0;
+}
+
+// The picture's own memory: no other thread has it while it's being parsed.
+static int grow(void *opaque, H264RecorderPicture *p, int fines)
+{
+	H264Queue *const q = opaque;
+	H264Job *const job = p->user;
+	if (!h264_gpu_grow_records(&q->gpu, &job->records, !fines, fines))
+		return AVERROR(ENOMEM);
+	p->slices = job->records.slices;
+	p->fines = job->records.fines;
+	p->slice_limit = job->records.slice_limit;
+	p->fine_limit = job->records.fine_limit;
 	return 0;
 }
 
@@ -238,8 +254,9 @@ static void finish_pictures(H264Queue *q)
 static void send(H264Queue *q, H264Job *job, H264Work *work)
 {
 	const double start = now_ms();
-	if (!job->error && h264_gpu_prepare(&q->gpu, work, &job->records))
-		job->error = AVERROR_INVALIDDATA;
+	const int reason = job->error ? 0 : h264_gpu_prepare(&q->gpu, work, &job->records);
+	if (reason)
+		job->error = reason < 0 ? refuse(q, AVERROR(ENOMEM)) : AVERROR_INVALIDDATA;
 	const double prepared = now_ms();
 	q->list_ms += prepared - start;
 	if (job->error)
@@ -313,7 +330,7 @@ bool h264_queue_open(H264Queue *q, int width, int height, const H264QueueOptions
 		q->surfaces[i].queue = q;
 		q->surfaces[i].number = i;
 	}
-	q->recorder = (H264Recorder){ .magic = H264_RECORDER_MAGIC, .begin = begin, .more = more, .number = number, .end = end, .opaque = q };
+	q->recorder = (H264Recorder){ .magic = H264_RECORDER_MAGIC, .begin = begin, .more = more, .grow = grow, .number = number, .end = end, .opaque = q };
 	good = good && pthread_create(&q->thread, NULL, run, q) == 0;
 	q->running = good;
 	if (good && options->hardware_thread >= 0)
