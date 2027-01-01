@@ -331,7 +331,7 @@ lists and hands them over in decoding order, and FFmpeg's frames are whole once 
   picture. Only addresses are taken for that at first; memory comes as chunks are first handed out, 64 KB at a time, and stays. The cells' pool has
   all of its memory from the start, as the GPU reads it in one piece.
 - **Lists grow.** A work's lists begin with 24 dwords for each block of 8x8, where the worst case is 54. A picture that needs more has its lists
-  made again in a larger piece. `DEFINES=-DHEVC_LIST_START=2` has `play_check.sh` begin with so few that they have to grow.
+  made again in a larger piece, half as large again or what it is known to need. `DEFINES=-DHEVC_LIST_START=2` has `play_check.sh` begin with so few that they have to grow.
 - **How many frames the player may hold** `hevc_queue_ahead` says: what the stream needs is taken off, and what there was no memory for. A
   player that waits for a frame while it holds all the others is given up after 5 seconds, of waiting alone: a pause doesn't count.
 - **Refused as a whole:** a picture that can't be made has no samples from FFmpeg either, so the stream is refused
@@ -404,11 +404,16 @@ the units, transforms and intra records of the heavy film took 3.3 MB of the 6.4
 | | 12 | | 120 MB | 1081 of 1081 | 0 | 5 |
 | | 8 | | 129 MB | 1081 of 1081 | 0 | 1 |
 | 1920x1080 cut, 4.2 Mbit/s | 16 | 52 MB | 68 MB | 1057 of 1057 | 0 | 16 |
+| | 12 | | 78 MB | 1057 of 1057 | 0 | 13 |
 | | 8 | | 91 MB | 1057 of 1057 | 0 | 8 |
 
-One run each. In hand are those decoded and not yet shown, in the log's lines every two seconds while it plays, so there may have been fewer in between. With 8 the film
+One run each, but the film with 12: a second one had 119 MB and 4 in hand. In hand are those decoded and not yet shown, in the log's lines every two seconds while it plays, so there may have been fewer in between. With 8 the film
 came through with one left: nothing for anything heavier. The speed is as it was, 37.3 and 45.9 pictures a second (`hevcgpu.log`), and the nine clips are still
 FFmpeg's to the bit, lists that had to grow among them.
+
+No list of those films grows, so a build whose lists begin with 12 dwords a block (`grow-*.log`) had them grow as they play, from 1.1 to 2.5 MB in the film and 1.5 to
+2.3 in the cut: all 1081 and 1057 shown, none late, 117 and 80 MB free at the lowest, and exact in the decoder's own check. Once a clip is closed the title has as
+much memory free as after the one before it (`hevcgpu-final.log`). Eight screenshots of the film have no marks and no letters missing (`screens.txt`).
 
 ## Files
 

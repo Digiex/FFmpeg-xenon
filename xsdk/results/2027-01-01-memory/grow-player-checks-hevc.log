@@ -1,0 +1,39 @@
+VideoApp: PASS a missing file doesn't open: can't play /game:/Assets/none.mp4 (FFmpeg error -2)
+hevc_gpu: a picture's lists grow to 451 KB
+VideoApp: PASS the clip opens: 127 ms: clip.mp4: 854x480, 30 fps, 2 channels at 48000 Hz (hevc aac mov,mp4,m4a,3gp,3g2,mj2)
+VideoApp: FAIL its streams: clip.mp4: 854x480, 30 fps, 2 channels at 48000 Hz (hevc aac mov,mp4,m4a,3gp,3g2,mj2)
+VideoApp: PASS a second player is refused while one is open: another MediaPlayer is open: dispose it first (FFmpeg error -16)
+VideoApp: PASS paused at the start, the first frame shows: 1 copied
+VideoApp: PASS the red corner comes out red (planes): Y 81 U 90 V 240, BT.601, video range
+VideoApp: PASS on the screen, the red corner is red (converted on the GPU): at 368,84 of 1920x1080: B 0 G 0 R 254
+hevc_gpu: a picture's lists grow to 451 KB
+VideoApp: playing, Skia's flush 1.1 ms a frame on average, 2.7 at most, over 60 frames presented
+VideoApp: PASS playing, the position follows the time: 1017 ms after 1020 ms
+VideoApp: PASS playing, frames are shown: 30 copied, MediaStats { FramesDecoded = 44, FramesShown = 31, FramesDropped = 0, AudioFramesQueued = 199, AudioFramesPlayed = 191, AudioFramesSilent = 0, VideoPacketsQueued = 101, AudioPacketsQueued = 186 }
+VideoApp: PASS playing, the subtitle of the moment shows: 'Subtitles from clip.srt'
+VideoApp: PASS playing, the spectrum has the sound in it: loudest band 0.81, level 0.062
+VideoApp: PASS playing, the screen is kept from dimming
+VideoApp: PASS playing, the audio plays: 191 frames played, 0 silent
+VideoApp: PASS paused, the position holds: 1021 then 1021 ms
+VideoApp: PASS paused, a seek shows the frame there: at 1000 ms
+adk_media: video 872 ms behind at 4872 ms, no key frame queued to jump to
+adk_media: video behind, skipping the loop filter at 4885 ms (0 of 12 frames ahead, 226 KB of video queued)
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 4979 ms (1 of 12 frames ahead, 64 KB of video queued)
+VideoApp: PASS played on from 4 s, it ends: Ended at 5000 ms
+adk_media: video caught up, skipping the loop filter at 71 ms (0 of 12 frames ahead, 1734 KB of video queued)
+VideoApp: PASS after the end, it plays again from the start: Playing at 514 ms
+hevc_gpu: a picture's lists grow to 451 KB
+hevc_gpu: a picture's lists grow to 451 KB
+hevc_gpu: a picture's lists grow to 451 KB
+hevc_gpu: a picture's lists grow to 451 KB
+hevc_gpu: a picture's lists grow to 451 KB
+hevc_gpu: a picture's lists grow to 451 KB
+hevc_gpu: a picture's lists grow to 451 KB
+hevc_gpu: a picture's lists grow to 451 KB
+hevc_gpu: a picture's lists grow to 451 KB
+VideoApp: PASS closed while playing and opened again, 5 times: 5 played
+VideoApp: PASS closing gives the native heap back: KB in use with one open: 13438; with none open: 1705, 1703, 1704, 1707, 1707, then 1708
+VideoApp: PASS without sound, the position follows the time: 994 ms after 1008 ms, 25 frames copied
+VideoApp: PASS without sound, it ends: Ended at 1961 ms
+VideoApp: 20 of 21 passed; 1000 frames, 947 presented
+exit: status 1

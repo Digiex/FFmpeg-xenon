@@ -1,5 +1,7 @@
 #include "hevc_gpu.h"
 
+#include <xsdk/log.h>
+
 #include "commands.h"
 #include "hevc_shaders.h"
 
@@ -222,8 +224,8 @@ void hevc_gpu_close_work(HevcGpuWork *w)
 static int grow_lists(HevcGpuWork *w)
 {
 	// Lists that don't fit say what they had counted until then, which may be too little still.
-	const uint64_t wanted = w->lists.used + w->lists.used / 4, twice = 2 * (uint64_t)w->memory_dwords;
-	const uint64_t dwords = wanted > twice ? wanted : twice;
+	const uint64_t wanted = w->lists.used + w->lists.used / 8, step = w->memory_dwords + w->memory_dwords / 2;
+	const uint64_t dwords = wanted > step ? wanted : step;
 	if (w->memory_dwords >= w->most_dwords)
 		return HX_FULL;
 	w->memory_dwords = dwords < w->most_dwords ? dwords : w->most_dwords;
@@ -231,6 +233,7 @@ static int grow_lists(HevcGpuWork *w)
 	w->memory = w->lists.memory = xsdk_gpu_alloc(w->memory_dwords * 4);
 	w->lists.limit = w->memory ? w->memory_dwords : 0;
 	w->grown++;
+	xsdk_log_write("hevc_gpu: a picture's lists grow to %u KB%s", (unsigned)(w->memory_dwords >> 8), w->memory ? "" : ", which there isn't");
 	return w->memory ? 0 : HX_NO_MEMORY;
 }
 

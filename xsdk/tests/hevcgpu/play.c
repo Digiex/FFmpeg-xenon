@@ -13,6 +13,7 @@
 #include <libavformat/avformat.h>
 
 #include <xsdk/gpu.h>
+#include <xsdk/kernel.h>
 #include <xsdk/log.h>
 #include <xsdk/thread.h>
 
@@ -196,6 +197,17 @@ static bool load(const char *path, int limit, AVFormatContext **format, const AV
 	return good;
 }
 
+// A player's heap doesn't show what the queue takes from the system.
+static void close_queue(void)
+{
+	hevc_queue_close(&queue);
+#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+	MM_QUERY_STATISTICS_RESULT statistics = { .size = sizeof(statistics) };
+	if (NT_SUCCESS(MmQueryStatistics(&statistics)))
+		xsdk_log_write("  closed: %u KB free", (unsigned)statistics.title.available_pages * 4);
+#endif
+}
+
 static void unload(AVFormatContext **format)
 {
 	for (int i = 0; i < packet_count; i++)
@@ -240,7 +252,7 @@ bool play(const char *path, int limit, int threads, bool verify, char *text, int
 			parse_ms = decode(c, NULL, 0, packet_count, true, true, &parsed);
 		report(name, threads, parsed.shown);
 		avcodec_free_context(&c);
-		hevc_queue_close(&queue);
+		close_queue();
 		if (parse_only) {
 			snprintf(text, text_bytes, "%.60s, %d threads, the bitstream alone: %.2f ms a picture", name, threads, parse_ms / (parsed.shown ? parsed.shown : 1));
 			unload(&format);
@@ -270,7 +282,7 @@ bool play(const char *path, int limit, int threads, bool verify, char *text, int
 				" (most %.2f), the queue's thread idle %.2f ms | FFmpeg's own decoding %.2f ms |", name, threads, n * 1000 / ms, ms / n,
 				parse_ms / (parsed.shown ? parsed.shown : 1), queue.list_ms / n, queue.most_list_ms, queue.send_ms / n, queue.gpu_ms / n, queue.most_gpu_ms,
 				queue.wait_ms / n, own_ms / (alone.shown ? alone.shown : 1));
-		hevc_queue_close(&queue);
+		close_queue();
 	}
 	snprintf(text, text_bytes, "%.60s, %d threads%s: %d frames of %d, %d wrong, %d failed, %d errors, refused %d", name, threads,
 		verify ? ", against FFmpeg" : " at once", r.shown, verify ? r.own : parsed.shown, r.wrong, r.failed, errors, refused);
@@ -326,7 +338,7 @@ bool abuse(const char *path, int limit, int threads, char *text, int text_bytes)
 		(void)decode(c, NULL, 0, packet_count / 2, true, false, &damaged);
 	}
 	avcodec_free_context(&c);
-	hevc_queue_close(&queue);
+	close_queue();
 	left = held_last - held_first;
 	const bool early = left && closed_count != before;
 	let_go(0);

@@ -207,7 +207,9 @@ static void unreserve(HevcQueuePool *p)
 {
 	void *base = p->data;
 	uint32_t bytes = 0;
-	(void)NtFreeVirtualMemory(&base, &bytes, MEM_RELEASE, 0);
+	const NTSTATUS status = NtFreeVirtualMemory(&base, &bytes, MEM_RELEASE, 0);
+	if (!NT_SUCCESS(status))
+		xsdk_log_write("hevc_queue: records' memory isn't given back: 0x%08X", (unsigned)status);
 }
 #endif
 

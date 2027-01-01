@@ -1,0 +1,9 @@
+Final player, 12 frames ahead, the 1920x800 film on the devkit: gaps in the title's letters, and samples of coloured marks, in each screenshot
+screen 0 title 130 .. 1784 gaps [] marks 0 right 0
+screen 1 title 130 .. 1784 gaps [] marks 0 right 0
+screen 2 title 130 .. 1784 gaps [] marks 0 right 0
+screen 3 title 130 .. 1784 gaps [] marks 0 right 0
+screen 4 title 130 .. 1784 gaps [] marks 0 right 0
+screen 5 title 130 .. 1784 gaps [] marks 0 right 0
+screen 6 title 130 .. 1784 gaps [] marks 0 right 0
+screen 7 title 130 .. 1784 gaps [] marks 0 right 0
