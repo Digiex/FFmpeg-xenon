@@ -358,10 +358,10 @@ with 8 frames ahead, was slowed by screenshots taken meanwhile; `-ahead.log` is 
 **A faster bitstream (2027-01-01).** A trace of each picture in the player showed the lists' thread and the GPU waiting for FFmpeg's threads, and samples
 of those (`xbdm_profile.py`) three places that cost far more than they look:
 
-- the recorder copied coefficients with `AV_COPY64U`, which the compiler makes eight stores of a byte each here (`-mstrict-align`): a quarter of the threads' time.
+- the recorder copied coefficients with `AV_COPY64U`, which the compiler makes eight stores of a byte each here (`-mstrict-align`): 23% of the samples in which a thread ran.
   Both sides are aligned, so it is `AV_COPY64` now;
-- residual decoding cleared 64 bytes of flags with the vector unit, and waited at the first such instruction, 15% of the function's samples. Now the
-  block's own groups are cleared, with plain stores;
+- residual decoding cleared 64 bytes of flags with the vector unit, and 15% of the function's samples lay on its first such instruction; why
+  it waits there wasn't looked into. Now the block's own groups are cleared, with plain stores;
 - each coefficient's scale went through the stack, stored in 32 bits and loaded straight back. The product is made once a block.
 
 | Devkit, 5 threads (`results/2027-01-01-devkit/`) | Pictures a second | Bitstream alone | Lists | GPU |
@@ -369,7 +369,9 @@ of those (`xbdm_profile.py`) three places that cost far more than they look:
 | the film's heavy opening | 37.7, before 29.9 | 19.8 ms, before 28.5 | 15.1 ms (34) | 22.3 ms (133) |
 | 1080p clip | 46.4, before 42.2 | 13.3 ms, before 17.4 | 16.5 ms (22) | 15.4 ms (107) |
 
-VideoApp now shows all 1081 frames of the opening, none late (`hevcgpu-player.log`). The pictures are the same to the bit. FFmpeg's own decoding on the processor is no
+VideoApp now shows all 1081 frames of the opening, none late (`hevcgpu-player.log`), and the 1080p cut's 1057 (`hevcgpu-player-1080p.log`). On
+the devkit nine clips are FFmpeg's to the bit, scaling lists and transform skip among them, and seeks and damage pass (`hevcgpu-verify.log`); so do VideoApp's checks
+with an HEVC clip, but for the one that names the codec (`hevcgpu-player-checks.log`). FFmpeg's own decoding on the processor is no
 faster for it.
 
 ## Files

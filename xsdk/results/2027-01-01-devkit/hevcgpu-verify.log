@@ -1,0 +1,71 @@
+log: game:\default.log
+log: named after \Device\Harddisk0\Partition1\DEVKIT\XzeV\default.xex
+log: no net_log.txt beside the .xex, so not over the network
+verify:b_ep.mkv
+  6 references of 4.9 MB, 6 at most in use, and 18 of 2.4 MB to show; waited: 651.71 ms for one, FFmpeg's threads 0.00 to begin, 0.02 for records
+  chunks used of units, transforms, cells, intra: 31 of 83, 93 of 233, 72 of 118, 71 of 196; b_ep.mkv, 5 threads
+PASS: b_ep.mkv, 5 threads, against FFmpeg: 120 frames of 120, 0 wrong, 0 failed, 0 errors, refused 0
+verify:b_hevc10_b.mkv
+  6 references of 4.9 MB, 6 at most in use, and 15 of 2.4 MB to show; waited: 535.52 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 8 of 83, 13 of 233, 11 of 118, 14 of 196; b_hevc10_b.mkv, 5 threads
+PASS: b_hevc10_b.mkv, 5 threads, against FFmpeg: 44 frames of 44, 0 wrong, 0 failed, 0 errors, refused 0
+verify:scaling.mkv
+  6 references of 0.4 MB, 6 at most in use, and 18 of 0.2 MB to show; waited: 40.73 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 4 of 14, 6 of 23, 6 of 16, 6 of 22; scaling.mkv, 5 threads
+PASS: scaling.mkv, 5 threads, against FFmpeg: 40 frames of 40, 0 wrong, 0 failed, 0 errors, refused 0
+verify:skips.mkv
+  6 references of 0.4 MB, 6 at most in use, and 18 of 0.2 MB to show; waited: 61.02 ms for one, FFmpeg's threads 0.00 to begin, 4.67 for records
+  chunks used of units, transforms, cells, intra: 7 of 14, 18 of 25, 16 of 16, 9 of 22; skips.mkv, 5 threads
+PASS: skips.mkv, 5 threads, against FFmpeg: 40 frames of 40, 0 wrong, 0 failed, 0 errors, refused 0
+verify:weights.mkv
+  6 references of 0.4 MB, 6 at most in use, and 18 of 0.2 MB to show; waited: 35.74 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 4 of 14, 5 of 23, 4 of 16, 4 of 22; weights.mkv, 5 threads
+PASS: weights.mkv, 5 threads, against FFmpeg: 40 frames of 40, 0 wrong, 0 failed, 0 errors, refused 0
+verify:small_blocks.mkv
+  6 references of 0.4 MB, 6 at most in use, and 18 of 0.2 MB to show; waited: 48.41 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 8 of 14, 14 of 25, 12 of 16, 6 of 22; small_blocks.mkv, 5 threads
+PASS: small_blocks.mkv, 5 threads, against FFmpeg: 40 frames of 40, 0 wrong, 0 failed, 0 errors, refused 0
+verify:all_intra.mkv
+  4 references of 0.4 MB, 4 at most in use, and 15 of 0.2 MB to show; waited: 33.14 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 0 of 14, 6 of 23, 4 of 16, 6 of 22; all_intra.mkv, 5 threads
+PASS: all_intra.mkv, 5 threads, against FFmpeg: 40 frames of 40, 0 wrong, 0 failed, 0 errors, refused 0
+verify:twelve.mkv
+  6 references of 0.4 MB, 6 at most in use, and 18 of 0.2 MB to show; waited: 46.15 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 4 of 14, 6 of 23, 4 of 16, 5 of 22; twelve.mkv, 5 threads
+PASS: twelve.mkv, 5 threads, against FFmpeg: 40 frames of 40, 0 wrong, 0 failed, 0 errors, refused 0
+verify:plain.mkv
+  6 references of 0.4 MB, 6 at most in use, and 18 of 0.2 MB to show; waited: 41.18 ms for one, FFmpeg's threads 0.00 to begin, 0.00 for records
+  chunks used of units, transforms, cells, intra: 4 of 14, 8 of 25, 16 of 16, 6 of 22; plain.mkv, 5 threads
+PASS: plain.mkv, 5 threads, against FFmpeg: 40 frames of 40, 0 wrong, 0 failed, 0 errors, refused 0
+abuse:weights.mkv
+[hevc @ 0x108180] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd574a0] Skipping invalid undecodable NALU: 1
+[hevc @ 0xd66c80] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd47f20] Skipping invalid undecodable NALU: 1
+[hevc @ 0x108180] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd47f20] Skipping invalid undecodable NALU: 1
+[hevc @ 0xd574a0] CABAC_MAX_BIN : 7
+[hevc @ 0xd574a0] The cu_qp_delta -1094995529 is outside the valid range [-32, 31].
+[hevc @ 0xd574a0] Skipping invalid undecodable NALU: 1
+[hevc @ 0xd66c80] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd47f20] Skipping invalid undecodable NALU: 1
+[hevc @ 0x108180] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd47f20] Skipping invalid undecodable NALU: 1
+[hevc @ 0xd574a0] CABAC_MAX_BIN : 7
+[hevc @ 0xd574a0] The cu_qp_delta -1094995529 is outside the valid range [-32, 31].
+[hevc @ 0xd574a0] Skipping invalid undecodable NALU: 1
+[hevc @ 0x108180] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd66c80] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd47f20] Skipping invalid undecodable NALU: 1
+[hevc @ 0xd574a0] The cu_qp_delta -38 is outside the valid range [-32, 31].
+[hevc @ 0xd574a0] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd76380] Skipping invalid undecodable NALU: 21
+[hevc @ 0x108180] Skipping invalid undecodable NALU: 0
+[hevc @ 0xd47f20] Skipping invalid undecodable NALU: 1
+[hevc @ 0xd574a0] CABAC_MAX_BIN : 7
+[hevc @ 0xd574a0] The cu_qp_delta -1094995529 is outside the valid range [-32, 31].
+[hevc @ 0xd574a0] Skipping invalid undecodable NALU: 1
+PASS: weights.mkv, 5 threads: 69 frames over seeks, 0 wrong, 0 failed; damaged: 80 frames, 44 failed, 84 substitutes, refused 0; 3 held past the end
+0 of 0 shaders never run:
+hevcgpu: 10 checks, 0 failures
+exit: status 0

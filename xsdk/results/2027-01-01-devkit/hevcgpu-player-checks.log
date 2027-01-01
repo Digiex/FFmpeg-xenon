@@ -1,0 +1,31 @@
+host: main at 19516 ms; starting .NET at 19687 ms (/game:/VideoApp.dll;/game:/VideoApp.ni.dll;/game:/adkmedia.dll;/game:/Adk360.Controls.dll;/game:/Adk360.NativeImages.dll;/game:/Adk360.Platform.dll;/game:/Avalonia.Base.dll;/game:/Avalonia.Controls.dll;/game:/Avalonia.DesignerSupport.dll;/game:/Avalonia.Dialogs.dll;/game:/Avalonia.dll;/game:/Avalonia.Fonts.Inter.dll;/game:/Avalonia.HarfBuzz.dll;/game:/Avalonia.Headless.dll;/game:/Avalonia.Markup.dll;/game:/Avalonia.Markup.Xaml.dll;/game:/Avalonia.Metal.dll;/game:/Avalonia.MicroCom.dll;/game:/Avalonia.OpenGL.dll;/game:/Avalonia.Remote.Protocol.dll;/game:/Avalonia.Skia.dll;/game:/Avalonia.Themes.Simple.dll;/game:/Avalonia.Vulkan.dll;/game:/HarfBuzzSharp.dll;/game:/MicroCom.Runtime.dll;/game:/Microsoft.Win32.Primitives.dll;/game:/SkiaSharp.dll;/game:/System.Collections.Concurrent.dll;/game:/System.Collections.dll;/game:/System.Collections.Immutable.dll;/game:/System.Collections.NonGeneric.dll;/game:/System.Collections.Specialized.dll;/game:/System.ComponentModel.Annotations.dll;/game:/System.ComponentModel.dll;/game:/System.ComponentModel.Primitives.dll;/game:/System.ComponentModel.TypeConver~1.dll*System.ComponentModel.TypeConverter.dll;/game:/System.Console.dll;/game:/System.Diagnostics.DiagnosticSou~1.dll*System.Diagnostics.DiagnosticSource.dll;/game:/System.Diagnostics.FileVersionInfo.dll;/game:/System.Diagnostics.Process.dll;/game:/System.Diagnostics.TraceSource.dll;/game:/System.Diagnostics.Tracing.dll;/game:/System.Drawing.Primitives.dll;/game:/System.Formats.Asn1.dll;/game:/System.IO.Compression.Brotli.dll;/game:/System.IO.Compression.dll;/game:/System.IO.Compression.ZipFile.dll;/game:/System.IO.FileSystem.DriveInfo.dll;/game:/System.IO.MemoryMappedFiles.dll;/game:/System.IO.Pipelines.dll;/game:/System.IO.Pipes.dll;/game:/System.Linq.dll;/game:/System.Linq.Expressions.dll;/game:/System.Memory.dll;/game:/System.Net.Http.dll;/game:/System.Net.NameResolution.dll;/game:/System.Net.NetworkInformation.dll;/game:/System.Net.Primitives.dll;/game:/System.Net.Quic.dll;/game:/System.Net.Security.dll;/game:/System.Net.Sockets.dll;/game:/System.Numerics.Vectors.dll;/game:/System.ObjectModel.dll;/game:/System.Private.CoreLib.dll;/game:/System.Private.Uri.dll;/game:/System.Private.Xml.dll;/game:/System.Private.Xml.Linq.dll;/game:/System.Reflection.Emit.dll;/game:/System.Reflection.Emit.ILGenerat~1.dll*System.Reflection.Emit.ILGeneration.dll;/game:/System.Reflection.Emit.Lightweight.dll;/game:/System.Reflection.Metadata.dll;/game:/System.Reflection.Primitives.dll;/game:/System.Resources.Writer.dll;/game:/System.Runtime.dll;/game:/System.Runtime.InteropServices.dll;/game:/System.Runtime.Intrinsics.dll;/game:/System.Runtime.Loader.dll;/game:/System.Runtime.Numerics.dll;/game:/System.Runtime.Serialization.For~1.dll*System.Runtime.Serialization.Formatters.dll;/game:/System.Security.Claims.dll;/game:/System.Security.Cryptography.dll;/game:/System.Text.Encoding.Extensions.dll;/game:/System.Text.Encodings.Web.dll;/game:/System.Text.Json.dll;/game:/System.Text.RegularExpressions.dll;/game:/System.Threading.Channels.dll;/game:/System.Threading.dll;/game:/System.Threading.Thread.dll;/game:/System.Threading.ThreadPool.dll;/game:/System.Xml.ReaderWriter.dll;/game:/System.Xml.XDocument.dll)
+host: /game:/VideoApp.dll opened at 20932 ms
+VideoApp: PASS a missing file doesn't open: can't play /game:/Assets/none.mp4 (FFmpeg error -2)
+VideoApp: PASS the clip opens: 120 ms: clip.mp4: 854x480, 30 fps, 2 channels at 48000 Hz (hevc aac mov,mp4,m4a,3gp,3g2,mj2)
+VideoApp: FAIL its streams: clip.mp4: 854x480, 30 fps, 2 channels at 48000 Hz (hevc aac mov,mp4,m4a,3gp,3g2,mj2)
+VideoApp: PASS a second player is refused while one is open: another MediaPlayer is open: dispose it first (FFmpeg error -16)
+VideoApp: PASS paused at the start, the first frame shows: 1 copied
+VideoApp: PASS the red corner comes out red (planes): Y 81 U 90 V 240, BT.601, video range
+VideoApp: PASS on the screen, the red corner is red (converted on the GPU): at 368,84 of 1920x1080: B 0 G 0 R 254
+VideoApp: playing, Skia's flush 1.2 ms a frame on average, 2.7 at most, over 60 frames presented
+VideoApp: PASS playing, the position follows the time: 1010 ms after 1013 ms
+VideoApp: PASS playing, frames are shown: 29 copied, MediaStats { FramesDecoded = 48, FramesShown = 31, FramesDropped = 0, AudioFramesQueued = 198, AudioFramesPlayed = 190, AudioFramesSilent = 0, VideoPacketsQueued = 97, AudioPacketsQueued = 186 }
+VideoApp: PASS playing, the subtitle of the moment shows: 'Subtitles from clip.srt'
+VideoApp: PASS playing, the spectrum has the sound in it: loudest band 0.81, level 0.062
+VideoApp: PASS playing, the screen is kept from dimming
+VideoApp: PASS playing, the audio plays: 190 frames played, 0 silent
+VideoApp: PASS paused, the position holds: 1015 then 1015 ms
+VideoApp: PASS paused, a seek shows the frame there: at 1000 ms
+adk_media: video behind, skipping the loop filter at 4872 ms (0 of 16 frames ahead, 226 KB of video queued)
+adk_media: video 813 ms behind at 4879 ms, no key frame queued to jump to
+adk_media: video behind, skipping the loop filter and every other non-reference frame at 4961 ms (0 of 16 frames ahead, 82 KB of video queued)
+VideoApp: PASS played on from 4 s, it ends: Ended at 5000 ms
+adk_media: video caught up, skipping the loop filter at 62 ms (0 of 16 frames ahead, 1740 KB of video queued)
+VideoApp: PASS after the end, it plays again from the start: Playing at 492 ms
+VideoApp: PASS closed while playing and opened again, 5 times: 5 played
+VideoApp: PASS closing gives the native heap back: KB in use with one open: 15498; with none open: 1705, 1703, 1703, 1704, 1707, then 1705
+VideoApp: PASS without sound, the position follows the time: 997 ms after 1011 ms, 25 frames copied
+VideoApp: PASS without sound, it ends: Ended at 1964 ms
+VideoApp: 20 of 21 passed; 999 frames, 950 presented
+host: /game:/VideoApp.dll returned 1
+exit: status 1
